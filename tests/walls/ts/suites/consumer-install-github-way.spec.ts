@@ -89,7 +89,7 @@ describe("consumer-install (the keyless github-way scaffold)", () => {
       expect(patch).toMatch(/stateRoot: .*\.local\/share\/melite\/melite-test/);
       expect(patch).toContain("durableDownloads: true");
 
-      const prov = JSON.parse(readFileSync(join(dshHome, "profiles/melite-test/render-provenance.json"), "utf8"));
+      const prov = JSON.parse(readFileSync(join(dshHome, "profiles/melite-test/render-stamp.json"), "utf8"));
       expect(prov.renderer).toBe("consumer-install");
       expect(prov.packages).toBe(STUDIO_ROWS.length);
     } finally { rmSync(work, { recursive: true, force: true }); }

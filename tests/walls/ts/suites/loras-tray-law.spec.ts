@@ -197,7 +197,7 @@ describe("the loras tray law", () => {
         const row = svc.modCatalog("loras", "krea-2").rows.find((r) => r.filename === dropped);
         expect(row, "the operator's dropped Shapstraction lora serves as a krea-2 picker row").toBeDefined();
         expect(row!.label, "the drop's picker row carries the right name").toBe("Shapstraction_krea2_3441818_epoch_10");
-        expect(row!.category, "the drop's row is marked tray (no declared provenance — the file is its own)").toBe("tray");
+        expect(row!.category, "the drop's row is marked tray (no declared source record — the file is its own)").toBe("tray");
       }
     } finally {
       if (envBefore !== undefined) process.env["MELITE_COMFYUI_LORAS_DIR"] = envBefore;

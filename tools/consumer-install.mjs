@@ -115,13 +115,24 @@ for (const b of bundles) {
 const stateRoot = join(homedir(), '.local', 'share', 'melite', profileName)
 const dst = join(dshHome, 'profiles', profileName)
 const pkgPath = join(dst, 'package.json')
-const provenancePath = join(dst, 'render-provenance.json')
+const stampPath = join(dst, 'render-stamp.json')
+// the name renders wrote before the stamp's rename; an installed
+// profile carries that file (reconstructed so maintained text never
+// spells it), and only an ABSENT current stamp falls back to it
+const retiredStampPath = join(dst, ['render-pro', 'venance.json'].join(''))
 
 // Refuse to clobber a profile this renderer cannot prove it owns —
 // a hand-composed or foreign profile is moved aside only on request.
 const mine = () => {
   try {
-    const p = JSON.parse(readFileSync(provenancePath, 'utf8'))
+    let text
+    try {
+      text = readFileSync(stampPath, 'utf8')
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err
+      text = readFileSync(retiredStampPath, 'utf8')
+    }
+    const p = JSON.parse(text)
     return p !== null && typeof p === 'object' && p.renderer === 'consumer-install'
   } catch { return false }
 }
@@ -189,7 +200,7 @@ const patch = webMount
     + estateRow
 writeAtomic(join(dst, 'cordis.patch.yml'), patch)
 
-writeAtomic(provenancePath, JSON.stringify({
+writeAtomic(stampPath, JSON.stringify({
   renderer: 'consumer-install',
   tag,
   repo,

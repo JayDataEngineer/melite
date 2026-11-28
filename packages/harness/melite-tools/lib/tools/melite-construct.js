@@ -41,7 +41,7 @@ export { liveBenchRows, projectStages };
 //
 // The stage ROW is the runner's shape ({id, engine, params, inputs,
 // outputs} + card for the kinds pass) plus presentation extras the
-// door tolerates and the wire projection strips (provenance,
+// door tolerates and the wire projection strips (authorship,
 // runStatus, result).
 /** The construct verb set — ONE home (the skills-vs-dsh-autodocs
  * audit's cure 1: the set was spelled four ways in this file, the
@@ -1213,7 +1213,7 @@ export function meliteConstruct(estate, opts = {}) {
                 description: 'REQUIRED — the schema refuses a call without it, and no payload ever derives one (a WRITE is never guessed). ' + CONSTRUCT_VERBS.join(' | ') + '.',
             },
             stage: { type: 'string', description: 'patch/remove_stage/rewire/archive/unarchive: the stage id.' },
-            card: { type: 'string', description: 'add_stage: the card id (display + provenance hint).' },
+            card: { type: 'string', description: 'add_stage: the card id (display + authorship hint).' },
             engine: { type: 'string', description: 'add_stage: engine id (default comfyui).' },
             model: {
                 type: 'string',
@@ -1273,7 +1273,7 @@ export function meliteConstruct(estate, opts = {}) {
                     properties: {
                         id: { type: 'string', description: 'The stage id.' },
                         engine: { type: 'string', description: 'Engine id (default comfyui).' },
-                        card: { type: 'string', description: 'The card id (display + provenance hint).' },
+                        card: { type: 'string', description: 'The card id (display + authorship hint).' },
                         description: { type: 'string', description: 'What the stage produces.' },
                         params: { type: 'object', additionalProperties: true, description: 'Stage params (open — the card/engine owns the keys).' },
                         inputs: { type: 'object', additionalProperties: true, description: '{input: {stage, output} | {initial}} wiring.' },
@@ -2214,7 +2214,7 @@ export function meliteConstruct(estate, opts = {}) {
                 if (verb === 'archive' || verb === 'unarchive') {
                     // F11 — THE SPENT-STAGE MARK (2026-11-12): a spent stage
                     // marked archived keeps its row (result + history, the
-                    // provenance remove_stage destroys) but runs NOWHERE — the
+                    // history remove_stage destroys) but runs NOWHERE — the
                     // bench compose and the agent's bench pass both skip it, so
                     // spent stages never re-run ahead of newer work. The door
                     // refuses archiving a stage a LIVE stage wires to (the wire

@@ -548,7 +548,7 @@ describe('melite_view film — the §24 observe arm (fakes for the engine render
   // and never asks a process for anything
   // a fake render seam: PNG bytes back for the sheet ask (the
   // engine-produced decode is the vendored nodes' own pytest — the
-  // TS plane pins the plumbing: probe verdict, attach, provenance)
+  // TS plane pins the plumbing: probe verdict, attach, no run record)
   const fakeProc = (opts?: { ffmpegThrow?: unknown }): MediaSheetRender =>
     async () => {
       // true rides the Error voice; any other value is thrown raw
@@ -578,7 +578,7 @@ describe('melite_view film — the §24 observe arm (fakes for the engine render
     assert.equal(out.image!.name, 'film-sheet.png')
     assert.equal(out.image!.bytes, PNG_BYTES.byteLength)
     assert.equal(attachments.saved.length, 1)
-    // PROVENANCE (a view mints nothing): the run still holds exactly
+    // NO RUN RECORD (a view mints nothing): the run still holds exactly
     // the film — the sheet lived in tmpdir, never the runs tree
     assert.deepEqual(readdirSync(join(root, 'output', 'run-face001-wide')), ['film.mp4'])
     // the render leads with the probe verdict
@@ -994,7 +994,7 @@ describe('melite_view audio — the §33 gap-6 observe arm (fakes for the engine
     assert.equal(out.image!.mediaType, 'image/png')
     assert.ok(out.image!.name!.endsWith('-waveform.png'))
     assert.equal(attachments.saved.length, 1)
-    // PROVENANCE: a view mints nothing — the run still holds exactly the clip
+    // NO RUN RECORD: a view mints nothing — the run still holds exactly the clip
     assert.deepEqual(readdirSync(join(root, 'output', 'run-a0d10-tone')), ['line.wav'])
   })
 

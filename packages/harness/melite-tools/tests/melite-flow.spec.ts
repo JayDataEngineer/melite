@@ -1324,7 +1324,7 @@ describe('melite_flow tile contract — the chat hydrates from the render', () =
   })
 
   test('F11: an ARCHIVED row is skipped on the pass — a spent stage never re-runs ahead of newer work', async () => {
-    // the archived mark keeps the row for provenance and the pass
+    // the archived mark keeps the row for the record and the pass
     // leaves it out: skipped 'archived' in the pass rows, zero
     // starts for it, the live row ahead of it still runs.
     const seen = mockEstate([

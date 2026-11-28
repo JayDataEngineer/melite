@@ -90,7 +90,7 @@ describe("fetchOutputs (the harvest matrix)", () => {
     // studio's filmstrip crowned it the final cut — the operator's burn
     // ("the video preview seems to show the original video"). Products
     // (`output`) and the deliberate temp intermediates still harvest;
-    // the consumed file is provenance (runsSourceEcho), never a product.
+    // the consumed file is a recorded input (runsSourceEcho), never a product.
     const runDir = join(DIR, "consumable");
     const client = clientWith((f) => ({ body: "b:" + f, ct: "application/octet-stream" }));
     const records = await fetchOutputArtifacts(client, runDir, {
@@ -188,7 +188,7 @@ describe("fetchOutputs (the harvest matrix)", () => {
     expect(fileOf(records[0]!.path)).toBe("run-abc_tagger_SaveText.0_tags_00001_.txt");
     expect(readFileSync(records[0]!.path, "utf8")).toBe("1girl, solo");
   });
-  it("semantic records retain producer node provenance", async () => {
+  it("semantic records retain the producer node's name", async () => {
     const runDir = join(DIR, "records");
     const client = clientWith(() => ({ body: "x", ct: "application/octet-stream" }));
     const records = await fetchOutputArtifacts(client, runDir, {

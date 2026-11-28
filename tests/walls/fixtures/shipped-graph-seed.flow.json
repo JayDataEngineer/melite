@@ -158,7 +158,7 @@
         "outputs": {
           "default": "image"
         },
-        "provenance": "user",
+        "authorship": "user",
         "result": {
           "run_id": "run-7d8b051e4e64-bf4ca6bb",
           "url": "/melite-media/runs/run-7d8b051e4e64-bf4ca6bb/generate/SaveImage.0_gen_00001_.png",

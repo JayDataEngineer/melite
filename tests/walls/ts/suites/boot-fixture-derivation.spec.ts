@@ -16,7 +16,7 @@
 //   FRESHNESS   the receipt's census stamp matches the census on disk
 //               — a moved census reds "regen owed" (the fixture is a
 //               derived artifact; its source moved, so it is stale).
-//   PROVENANCE  every fixture class exists in the census (a phantom
+//   DERIVATION  every fixture class exists in the census (a phantom
 //               class — a census that dropped the class — reds named).
 //   COVERAGE    every class the composes address (the probe address
 //               set: every facts row's card, composed through the
@@ -104,7 +104,7 @@ describe("THE BOOT FIXTURE, DERIVED (E8: the double is a census-derived artifact
   // harvest (data/tmp is untracked) — absent on every fresh clone and
   // on CI, present on every development machine, which is the machine
   // class this arm guards (a moved census must red as regen owed).
-  // Absence skips LOUD with the harvest command; the provenance arm
+  // Absence skips LOUD with the harvest command; the derivation arm
   // below owns the same absence with its early return.
   const CENSUS_PRESENT = existsSync(CENSUS);
 
@@ -122,7 +122,7 @@ describe("THE BOOT FIXTURE, DERIVED (E8: the double is a census-derived artifact
   });
 
   it("every fixture class exists in the census — a phantom class reds named", () => {
-    if (!existsSync(CENSUS)) return; // provenance needs its source; freshness names the absence
+    if (!existsSync(CENSUS)) return; // derivation needs its source; freshness names the absence
     const fixture = JSON.parse(readFileSync(FIXTURE, "utf8")) as Record<string, unknown>;
     const census = JSON.parse(readFileSync(CENSUS, "utf8")) as Record<string, unknown>;
     const phantoms = Object.keys(fixture).filter((c) => !(c in census));

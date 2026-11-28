@@ -586,7 +586,7 @@ export function stampUnansweredRows(
             : undefined;
           names = declaredPrimaryFirst(names, stem);
           // (THE DISK-STITCH VALVE DIED, 2026-09-22, the operator's
-          // provenance law: every artifact traces to a composition
+          // traceability law: every artifact traces to a composition
           // of cards — no harness ffmpeg ever owned the film. The
           // film is assembled IN-GRAPH (the film-assemble stage's
           // model-free workflow: MeliteLoadVideo + the Melite audio

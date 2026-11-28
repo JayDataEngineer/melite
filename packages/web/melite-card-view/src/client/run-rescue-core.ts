@@ -51,7 +51,7 @@ export type Rescue =
     /** The DECL's declared size for `file`, when the wire row
      *  carried one (the face's human size, never a guess). */
     sizeBytes?: number,
-    /** THE PROVENANCE FACE (the weight-offer parity cure, operator
+    /** THE FETCHABLE FACE (the weight-offer parity cure, operator
      *  2026-10-22): false ⇔ at least one listed weight carried NO
      *  fetch url on the wire — a HAND-PLACED tree (an operator
      *  merge: no upstream repo exists, the estate's row omits
@@ -100,7 +100,7 @@ export function parseRescue(error: string): Rescue | null {
   // the carried URL stays server-side: names only, always).
   const lane = /lane presence: family '([^']+)' declares \S+ '([\w.-]+\.(?:safetensors|bin|pt|pth|ckpt|gguf))' but no store copy exists/.exec(error)
   if (lane !== null) {
-    // THE PROVENANCE FACE (the weight-offer parity cure, operator
+    // THE FETCHABLE FACE (the weight-offer parity cure, operator
     // 2026-10-22): the gate appends "— fetch it: <url>" ONLY for a
     // provisions-backed weight; a hand-placed tree (an operator
     // merge) gets no anchor. The sentence's own honesty is the
@@ -192,7 +192,7 @@ export function rescueOfLaneDetails(details: Record<string, unknown> | undefined
     || details['kind'] !== 'model') return null
   const rawAll: unknown = details['missing_all']
   let leadSize: number | undefined
-  // THE PROVENANCE FACE: the wire row carries fetch_url ONLY for a
+  // THE FETCHABLE FACE: the wire row carries fetch_url ONLY for a
   // provisions-backed weight — the estate omits it for a hand-placed
   // tree (an operator merge with no upstream repo). Absence of the
   // url IS the hand-only verdict; the face may never offer a fetch

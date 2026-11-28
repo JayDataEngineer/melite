@@ -19,16 +19,16 @@
 //                       carries no fetch anchor for a hand-only tree
 //                       (real qwen3-tts DECL, real builder).
 //   [1]←[4] wire     ← Arm B: the parse keeps the estate's
-//                       provenance (fetchable:false from a fetch-less
+//                       fetchable face (fetchable:false from a fetch-less
 //                       row/sentence) — the seam the cure rides.
-//   DECL plane       ← Arm D: the provenance census — every weight
+//   DECL plane       ← Arm D: the fetchable census — every weight
 //                       tree named by any booted family is
 //                       classified (fetchable-single /
 //                       fetchable-snapshot / hand-only); the
 //                       item-not-found class (an unclassified weight)
 //                       cannot merge.
 //
-// The provenance law: every weight tree a DECL names is classified by
+// The fetchable law: every weight tree a DECL names is classified by
 // the DECL itself — a `provisions` row (fetchable-single), a
 // `snapshot_provisions` row (fetchable-snapshot), or neither
 // (hand-only). The estate emits fetch_url ONLY for a provisions-
@@ -104,7 +104,7 @@ describe("THE WEIGHT-OFFER PARITY WALL — a Download button may exist only wher
     );
   });
 
-  it("Arm B — the parse keeps the estate's provenance: a hand-only sentence parses fetchable:false", () => {
+  it("Arm B — the parse keeps the estate's fetchable face: a hand-only sentence parses fetchable:false", () => {
     // the prose lane anchor judges FILE-shaped weights (the merged
     // TREE rides the structured row path — the dom firing arm's
     // fixture); the anchor's own fetch suffix is the verdict either way
@@ -134,7 +134,7 @@ describe("THE WEIGHT-OFFER PARITY WALL — a Download button may exist only wher
     );
   });
 
-  it("Arm D — THE PROVENANCE CENSUS: every named weight tree is classified across every booted family", () => {
+  it("Arm D — THE FETCHABLE CENSUS: every named weight tree is classified across every booted family", () => {
     const unclassified: string[] = [];
     const handOffered: string[] = [];
     for (const id of modelIds()) {

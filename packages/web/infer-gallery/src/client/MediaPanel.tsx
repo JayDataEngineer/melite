@@ -365,7 +365,7 @@ export function flatten(runs: GalleryRunRow[]): MediaItem[] {
       })
     }
     // THE TUCKED TILES: the archived face emits plain tiles (no
-    // poster/window heuristics — a tucked file is provenance-in-
+    // poster/window heuristics — a tucked file is a tile-in-
     // waiting, not the run's face; face = url, never a sibling).
     // Same label law, same dedupe set, same sort below.
     const tucked = Array.isArray(run.archived) ? run.archived : []
@@ -419,7 +419,7 @@ export interface MediaGroup {
  *  flatten law already flags it); a run with no final keeps its first
  *  tile as hero. Sections keep their shown-list order.
  *  THE TUCKED FACE NEVER FOLDS (the mass-archive law is not the run
- *  grouping): archived tiles are provenance-in-waiting surfaced by
+ *  grouping): archived tiles are tiles-in-waiting surfaced by
  *  their own toggle — each renders flat and selectable into the
  *  restore verb; folding them behind a badge would fight that sweep. */
 export function groupPage(items: MediaItem[]): MediaGroup[] {
@@ -1120,7 +1120,7 @@ export function MediaPanel({ useTabInfo, sessionId }: { useTabInfo?: () => TabIn
 
   /* THE LIVE / TUCKED SPLIT (mass-archive law): chips, the header
    * stat and the tab pill count the LIVE face — tucked rows are
-   * provenance-in-waiting, and counting them as artifacts would
+   * artifacts-in-waiting, and counting them as artifacts would
    * re-inflate the grid the tuck just swept. The toggle pill names
    * the tucked count separately. */
   const liveItems = useMemo(() => items.filter((it) => !it.archived), [items])
@@ -1726,7 +1726,7 @@ export function MediaPanel({ useTabInfo, sessionId }: { useTabInfo?: () => TabIn
                           background: tileBgFor(it.kind),
                           display: 'flex', alignItems: 'center', justifyContent: 'center', color: textTertiary2,
                           textAlign: 'left', fontFamily: 'inherit',
-                          // the tucked face paints dimmed (provenance-
+                          // the tucked face paints dimmed (a tile-
                           // in-waiting, never the run's live face)
                           opacity: it.archived ? 0.55 : undefined,
                         }}

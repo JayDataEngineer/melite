@@ -87,7 +87,7 @@ export interface TimelineSegment {
  * data URL (e.g. `data:image/png;base64,...`) stripped to bare base64
  * when emitted in the diffusers payload as `consistency_anchor_b64`. */
 export interface ConsistencyAnchor {
-    /** Asset-library id (for the thumbnail + provenance). */
+    /** Asset-library id (for the thumbnail + the take's record). */
     assetId: string;
     /** data URL of the reference image (face/character). */
     b64: string;
@@ -109,7 +109,7 @@ export interface CaptionCue {
  * user promote one to the segment's primary `videoUrl`.
  *
  * E3.3: variants carry a `kind` discriminator so the picker can show
- * provenance (a retake vs. a fresh seed vs. a lip-sync pass). kind is
+ * the kind (a retake vs. a fresh seed vs. a lip-sync pass). kind is
  * optional and defaults to 'seed' — that's what E3.2's Generate-4 flow
  * produces, and it keeps the type back-compat with persisted timelines
  * from before E3.3 shipped. */
@@ -127,7 +127,7 @@ export interface VideoVariant {
     createdAt: number;
     /** Optional first-frame thumbnail (for the picker UI). */
     thumbnailUrl?: string | null;
-    /** E3.3: provenance tag for the picker UI. Defaults to 'seed'.
+    /** E3.3: kind tag for the picker UI. Defaults to 'seed'.
     * - 'seed' — produced by Generate Variants (E3.2) or a manual
     * seed-change + regenerate.
     * - 'retake' — produced by the G15 retake flow (inpaints a frame

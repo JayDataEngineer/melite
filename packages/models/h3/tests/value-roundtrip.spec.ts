@@ -2305,8 +2305,8 @@ function servedSharpenCombo(): { base: string; options: Map<string, readonly str
 // tests/walls/fixtures/object_info.boot.json is DERIVED from the live
 // :8188 census (data/tmp/object_info_prod.json) by
 // scripts/regen-node-vocab.mjs --boot — never a hand literal — and its
-// freshness/provenance is judged by boot-fixture-derivation.spec.ts
-// (FORMAT/FRESHNESS/PROVENANCE/COVERAGE arms). ARMs 48-50 above parse
+// freshness/derivation is judged by boot-fixture-derivation.spec.ts
+// (FORMAT/FRESHNESS/DERIVATION/COVERAGE arms). ARMs 48-50 above parse
 // the VENDORED pack source; this home parses what the engine SERVES.
 // The two homes agree today (installed == vendored 1.5.0/e8e88f7); the
 // day the operator's engine moves past the vendored pin — the NEXT

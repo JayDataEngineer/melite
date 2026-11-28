@@ -193,7 +193,7 @@ describe("the qwen-img-edit-21 family doc wall", () => {
     const md = readFileSync(join(FAMILY_DIR, "agents", "skills", "design-sheet", "SKILL.md"), "utf8");
     const ex = md.slice(md.indexOf("## Worked example"));
     // the example is introduced by its own shape law — the exemplar's
-    // density stated up front (served docs carry no run provenance)
+    // density stated up front (served docs carry no run record)
     expect(ex.slice(0, ex.indexOf("\n\n1. "))).toMatch(/1,708 words, ten sections/);
     // and no machine token may ride it (the genericity law arm above
     // already bans /home\/user — this arm pins the section directly)

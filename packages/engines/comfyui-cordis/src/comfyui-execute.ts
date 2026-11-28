@@ -843,7 +843,7 @@ export async function executeSingleInner(
     if (fresh !== null) outputs["voice_freshness"] = fresh;
     // THE CHAIN STORE HARVEST (the F35 write side): a chain's final
     // prompt stamps WHERE the film's per-scene revisions live — three
-    // scalars off the completion row, provenance only (the engine
+    // scalars off the completion row, record only (the engine
     // wrote the checkpoints; the run row merely answers "which
     // store"). Same stamp-the-stage-result posture as the qvoice and
     // loudness receipts above; the merged seat carries the parity
@@ -949,7 +949,7 @@ export function h3ChainCompleteOf(entry: Record<string, EngineJson>): boolean {
   return outputRowsOf(entry, "h3_chain_top_level_complete").length > 0;
 }
 
-/** The chain-store provenance the completion row carries (the F35
+/** The chain-store record the completion row carries (the F35
  * write side): three scalars, the estate's machine-readable answer to
  * "which store did I leave". THE ENGINE WRITES THE CHECKPOINT BYTES
  * (the pack's own SegmentSave/LoopEnd) — this stamp never manufactures

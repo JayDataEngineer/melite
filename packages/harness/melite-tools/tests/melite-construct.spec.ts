@@ -306,7 +306,7 @@ describe('melite_construct validate — compile, no GPU', () => {
     // intent when legal, else 'bench') — the caller never spells one.
     // card RIDES (the phantom-refusal cure): the kinds pass derives
     // wired-input kinds from the card's flowKinds — the doors admit
-    // card (STAGE_KEYS), only provenance/runStatus/result/title strip.
+    // card (STAGE_KEYS), only authorship/runStatus/result/title strip.
     // THE CARD-PORTS LAW (2026-09-26): outputs stay {} on a card
     // stage (channels derive from the card's own ports at compile —
     // the fabricated image default mis-kinded video/tts cards).
@@ -1551,7 +1551,7 @@ describe('projectStages — the wire projection', () => {
           id: 'a', engine: 'custom', params: { p: 1 },
           inputs: { x: { stage: 's', output: 'o' } }, outputs: { default: 'video' },
           expected: { x: 'text' },
-          card: 'c', provenance: 'p', runStatus: 'r', result: 1, title: 't',
+          card: 'c', authorship: 'a', runStatus: 'r', result: 1, title: 't',
         },
         { id: 'b', engine: 5, params: 'nope', inputs: null, outputs: ['arr'], expected: 'nope' },
         { engine: '', params: null, inputs: ['arr'], outputs: null, expected: null },
@@ -1946,17 +1946,17 @@ describe('melite_construct projectStages — card rides (the phantom-refusal cur
   // flowKinds — a projection that stripped `card` manufactured
   // "wired but untyped" refusals on correctly-wired card stages.
   // STAGE_KEYS admit card; only the true extras strip.
-  test('card survives, provenance/runStatus/result/title do not', async () => {
+  test('card survives, authorship/runStatus/result/title do not', async () => {
     const { projectStages } = await import('../src/tools/melite-construct.ts')
     const out = projectStages([{
       id: 's_1', card: 'image-edit', engine: 'comfyui',
       params: { image1: '$image1' }, inputs: { image1: { stage: 's_0', output: 'default' } },
-      provenance: 'x', runStatus: 'done', result: {}, title: 't',
+      authorship: 'x', runStatus: 'done', result: {}, title: 't',
     }])
     assert.equal(out.length, 1)
     assert.equal(out[0]!.card, 'image-edit')
     assert.deepEqual(out[0]!.inputs, { image1: { stage: 's_0', output: 'default' } })
-    for (const k of ['provenance', 'runStatus', 'result', 'title']) {
+    for (const k of ['authorship', 'runStatus', 'result', 'title']) {
       assert.ok(!(k in out[0]!), k + ' strips')
     }
   })

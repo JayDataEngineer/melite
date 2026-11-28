@@ -183,7 +183,7 @@ export declare class ComfyUIService extends Service {
      *  rows serves the UNION of every flavor's declared rows of the
      *  same pack; family rows always win over the union. */
     modRows(pack: string, family: string): readonly LoraRowDecl[];
-    /** The mod catalog rows plus their provenance (the discovery
+    /** The mod catalog rows plus their source notes (the discovery
      *  door's modifier tooltip: union-served rows carry the shared
      *  suffix, family rows do not). ONE spelling of the runtime
      *  catalog law — modRows rides this. */

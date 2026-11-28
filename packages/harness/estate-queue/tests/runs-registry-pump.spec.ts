@@ -310,7 +310,7 @@ describe("pump + engine", () => {
     assert.ok(!row.artifacts.some((a: string) => a.endsWith("film_video_mux.mp4")));
   });
 
-  it.skipIf(!FFMPEG_PRESENT)("THE VALVE IS DEAD (2026-09-22, the operator's provenance law): windows-only films keep the windows — the harness never concats, never mixes (skipped when ffmpeg is unavailable — CI: the film arms need real tiny mp4s)", async () => {
+  it.skipIf(!FFMPEG_PRESENT)("THE VALVE IS DEAD (2026-09-22, the operator's traceability law): windows-only films keep the windows — the harness never concats, never mixes (skipped when ffmpeg is unavailable — CI: the film arms need real tiny mp4s)", async () => {
     needFfmpeg();
     const s = seat();
     const engine = engineSeat(s);

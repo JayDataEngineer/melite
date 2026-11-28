@@ -409,7 +409,7 @@ describe("D-5 THE PROBED WINDOW (defect board 2026-11-16: the refine 2x press on
     assert.throws(
       () => compose(REFINE_ENTRY({})),
       /a 144 f window at refine 2x is TOO LONG — the 2x pass was measured OOM at 141 f \(H3 memory grows with the window; whichever sizing mode upsizes, a window that dies is a window too long\)\. Cut the window \(window_length \/ clip_seconds\) or lower scale below 2 for a same-size pass$/,
-      "the unprobed refusal stays whole — no provenance clause, no leniency",
+      "the unprobed refusal stays whole — no stamp clause, no leniency",
     );
   });
 

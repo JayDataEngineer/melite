@@ -28,12 +28,23 @@
 //                        (`node scripts/concrete-terms-ratchet.mjs
 //                        --write-baseline`): the baseline only shrinks.
 //
+// THE LEDGER IS EMPTY (the drain closed the day the gate was seated):
+// the gate is FLAT — every tracked file outside the roster carries
+// zero uses, so any carrier anywhere is NEW. The comparator stays the
+// shared one (a priced row is debt the wall reds on sight; the drain
+// never re-opens). The wall pins the empty ledger
+// (tests/walls/ts/suites/concrete-terms-ratchet.spec.ts ARM 5).
+//
 // The scan is DSH's (scripts/verify-concrete-terms.ts): every tracked
 // path and every text line, NFKC-normalized, case-insensitive; a PATH
-// carrying the token is one use of its own. Excluded: the vendored
-// upstream tree (its own sync procedure owns its text — DSH excludes
-// vendor/ for the same reason) and this gate's own ledger (a row for a
-// path that carries the token would carry it in turn). The scanner
+// carrying the token is one use of its own. THE ROSTER — exclusions
+// are argued one by one and the wall pins the exact list: the
+// census-derived boot fixture (an upstream node author's tooltip,
+// re-harvested by command — a hand edit reds the fixture wall), the
+// vendor/ tree (another procedure's text — DSH excludes it too), the
+// vendored viser-timeline src + lib twin (its own sync procedure owns
+// its text), and this gate's own ledger (a row's key is a path, so a
+// priced carrier's row would carry the token in turn). The scanner
 // takes its roster and reader as parameters so the wall fires it on a
 // fixture tree without touching the index; the live run is `git
 // ls-files`.
@@ -53,6 +64,11 @@ export const BASELINE = join(ROOT, "scripts/concrete-terms-baseline.json");
 export const BLOCKED_TERM = "prove" + "nance";
 /** Repo-relative prefixes whose text another procedure owns. */
 export const EXCLUDED_PREFIXES = Object.freeze([
+  // a census-derived capture of the engine's own object_info: the
+  // token is an upstream node author's tooltip, re-harvested by command
+  // (boot-fixture-derivation ARM 1 reds a hand edit)
+  "tests/walls/fixtures/object_info.boot.json",
+  "vendor/",
   "packages/web-kit/timeline/src/timeline/viser-timeline/",
   "packages/web-kit/timeline/lib/timeline/viser-timeline/",
   "scripts/concrete-terms-baseline.json",

@@ -19,7 +19,7 @@ export interface SourceRow {
     type?: string;
     repo_id?: string;
     filename?: string;
-    /** The free-form provenance note (schema-declared; the interface
+    /** The free-form source note (schema-declared; the interface
      *  owes it a slot or the pair drifts). */
     note?: string;
 }

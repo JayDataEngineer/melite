@@ -84,7 +84,7 @@ export interface FlowCardsProps {
 /** One FROZEN pass row (the discriminator, cure 1 of the
  *  stale-two-run audit, 2026-11-15): a stage of the press THAT call
  *  made, with its settle-time truth — the tool's presentationMeta
- *  `rows` lift. `runId`/`artifacts` ride for provenance; the row face
+ *  `rows` lift. `runId`/`artifacts` ride for the run's trace; the row face
  *  renders stage, card, status and the lead url. */
 export interface FrozenRow {
   stage: string

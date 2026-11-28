@@ -116,7 +116,7 @@ describe("the refine name's surviving homes (the collapse, slice 4)", () => {
     assert.match(tooltip, /partial denoise only/, "the served switch states the partial-only law");
   });
 
-  it("ARM 5 — THE STAMP LAW (recured by the 2026-11-09 docs audit: provenance narration is history — the leaf states the walled fact and cites no archaeology)", () => {
+  it("ARM 5 — THE STAMP LAW (recured by the 2026-11-09 docs audit: stamp narration is history — the leaf states the walled fact and cites no archaeology)", () => {
     const md = readSkill("refine");
     assert.match(md, /walled/,
       "refine/SKILL.md states its suite-side wall in plain present-tense law");

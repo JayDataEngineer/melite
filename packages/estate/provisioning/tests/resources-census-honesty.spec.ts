@@ -559,7 +559,7 @@ describe("the resources census honesty law (the anima burn)", () => {
       "the detail names the wait, not the fetch");
   });
 
-  test("THE PROVENANCE FACE (weight-offer parity, operator 2026-10-22): a plan-less family's row carries fetchable:false — the roster never offers a fetch no repo serves", async () => {
+  test("THE FETCHABLE FACE (weight-offer parity, operator 2026-10-22): a plan-less family's row carries fetchable:false — the roster never offers a fetch no repo serves", async () => {
     const context = new Context();
     contexts.push(context);
     // a hand-only family: the DECL declares ZERO fetchable rows (every

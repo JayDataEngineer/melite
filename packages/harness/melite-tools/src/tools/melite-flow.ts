@@ -218,7 +218,7 @@ interface StartResult {
 
 /** POST /v1/flows/start — the verbatim-error pattern (the agent
  *  reads the gateway's refusal text, not a transport code). */
-/** THE WIRE-BOOLEAN READ (attempt-035's provenance receipt,
+/** THE WIRE-BOOLEAN READ (attempt-035's evidence receipt,
  * 2026-09-24): the same corruptor that stringifies declared
  *  numerics can stringify the declared boolean — `test: "true"`
  *  failed `=== true` and diagnostic runs landed under output/ as
@@ -682,7 +682,7 @@ async function runBench(
     // a spent stage resting is the operator's own mark, the honest
     // voice names it even when the row also carries a done memory):
     // a spent stage marked archived runs nowhere on the pass (the
-    // row stays for provenance; unarchive restores it to the run
+    // row stays for the record; unarchive restores it to the run
     // set).
     if (row['archived'] === true) {
       pass.push({ stage: stageId, card, skipped: 'archived' })

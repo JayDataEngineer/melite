@@ -25,5 +25,5 @@ otherwise.
 - A lock or state root you name is treated as trusted local state; the
   estate refuses relative roots at boot (one writer per root).
 - The release pipeline mints every tarball in CI with Sigstore
-  build-provenance attestations verifiable via
+  build attestations verifiable via
   `gh attestation verify <tarball> --repo JayDataEngineer/melite`.

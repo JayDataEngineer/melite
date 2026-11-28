@@ -1693,7 +1693,7 @@ export class ProvisioningService extends Service implements ProvisioningServiceD
       ref: copyRef(ref),
       state,
       ...(operationId === undefined ? {} : { operationId }),
-      // THE PROVENANCE FACE (the weight-offer parity cure, operator
+      // THE FETCHABLE FACE (the weight-offer parity cure, operator
       // 2026-10-22): the resolved plan IS the fetchable truth — a
       // family whose DECL declares no fetchable row (every tree an
       // operator merge) plans ZERO items, and the served row says so,

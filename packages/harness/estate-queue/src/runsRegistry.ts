@@ -1219,7 +1219,7 @@ export class RunsRuntimeService extends Service {
       if (typeof st !== "object" || st === null) continue;
       const row = st as Record<string, unknown>;
       // F11 — THE ARCHIVED SKIP (2026-11-12): a spent stage marked
-      // archived composes nowhere — the row keeps its provenance on
+      // archived composes nowhere — the row keeps its history on
       // the bench, the run leaves it out (the friction burn: spent
       // stages re-ran ahead of newer stages, blocking the queue).
       if (row["archived"] === true) continue;

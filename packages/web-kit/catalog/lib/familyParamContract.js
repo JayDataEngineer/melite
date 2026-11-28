@@ -118,9 +118,9 @@ export function isFamilySchemaCachePopulated() {
  * reads it — a silent-drop fossil; the flow lane owns that
  * vocabulary, this generate-surface gate must not bless it).
  * (the old
- * provenance) is DEAD — no successor translates legacy spellings;
+ * family-authorship gate) is DEAD — no successor translates legacy spellings;
  * the "catalog_defaults_violations keeps drift out" claim was
- * fiction too (no such gate exists). This comment is the provenance
+ * fiction too (no such gate exists). This comment is the record
  * now; a key without a consumer cited above is cut on sight.
  */
 const WIRE_RELAXED_KEYS = new Set([

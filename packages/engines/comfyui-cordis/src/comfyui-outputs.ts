@@ -149,7 +149,7 @@ export async function fetchOutputArtifacts(
         // products; `temp` rows stay harvestable because a pack may
         // publish a deliberate intermediate there (the trim/crop
         // previews). The consumed file stays provable from the run's
-        // source echo (runsSourceEcho), which is where provenance
+        // source echo (runsSourceEcho), which is where the record
         // belongs.
         if (ftype === "input") continue;
         const name: string = basename(filename);

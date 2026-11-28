@@ -4,7 +4,7 @@
 // every window's tensors stayed resident until the final CreateVideo
 // (the OOM signature that killed attempt 002's film 3×, a 43h
 // engine). The mix moved disk-side (estate filmMux, ffmpeg) for one
-// day; that died too (2026-09-22, the operator's provenance law —
+// day; that died too (2026-09-22, the operator's traceability law —
 // every artifact traces to a composition of cards, never a harness
 // side-effect). The tail returned IN-GRAPH in FILE form: windows
 // save their own clips, an unload boundary orders + flushes, and the

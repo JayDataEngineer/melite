@@ -155,7 +155,7 @@ interface ResourceView {
   state?: string
   detail?: string
   operation_id?: string
-  // THE PROVENANCE FACE (the weight-offer parity cure, operator
+  // THE FETCHABLE FACE (the weight-offer parity cure, operator
   // 2026-10-22): false ⇔ the family's DECL declares no fetchable row
   // (every tree an operator merge) — the row renders the placement
   // note, never a Download door.

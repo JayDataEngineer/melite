@@ -4,7 +4,7 @@
 // Python-era paths it names (core/params.ts, doors/*, runs.ts,
 // bridges.ts) are gone with the gateway itself; the gates they
 // described are the ones implemented here, and the path references
-// are provenance, not addresses.
+// are citations, not load addresses.
 //
 // CORDIS CORE law: the card plane
 // admits params through schemastery (the card plane's Schemastery

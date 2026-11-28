@@ -686,7 +686,7 @@ export async function executeSingleInner(runDir, nodeParams, nodeOutputs, opts, 
             outputs["voice_freshness"] = fresh;
         // THE CHAIN STORE HARVEST (the F35 write side): a chain's final
         // prompt stamps WHERE the film's per-scene revisions live — three
-        // scalars off the completion row, provenance only (the engine
+        // scalars off the completion row, record only (the engine
         // wrote the checkpoints; the run row merely answers "which
         // store"). Same stamp-the-stage-result posture as the qvoice and
         // loudness receipts above; the merged seat carries the parity

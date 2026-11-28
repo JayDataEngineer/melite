@@ -451,7 +451,7 @@ export class ComfyUIService extends Service {
     modRows(pack, family) {
         return this.modCatalog(pack, family).rows;
     }
-    /** The mod catalog rows plus their provenance (the discovery
+    /** The mod catalog rows plus their source notes (the discovery
      *  door's modifier tooltip: union-served rows carry the shared
      *  suffix, family rows do not). ONE spelling of the runtime
      *  catalog law — modRows rides this. */

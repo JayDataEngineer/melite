@@ -294,7 +294,7 @@ export function imageRefFromValue(image: NonNullable<ViewedImageValue['image']>)
  *  MeliteWaveform — PyAV inside the engine, never a host binary, and
  *  the harness never becomes a codec vendor); the sheet lands in a
  *  scratch dir under os.tmpdir (never the run tree — a view mints no
- *  provenance) and returns as bytes. Tests pin every arm with fakes
+ *  run record) and returns as bytes. Tests pin every arm with fakes
  *  — no engine, no subprocess, nothing to install. */
 export type MediaSheetRender = (
   node: 'MeliteFrameSheet' | 'MeliteWaveform',
@@ -429,7 +429,7 @@ async function delegatedFilmVisual(
  *  summary + frames the model can SEE). Containment rides the walk's
  *  own row (absPath built from runId + name, never caller text); the
  *  sheet lands in os.tmpdir (never the run tree — a view must not
- *  mint provenance). */
+ *  mint a run record). */
 export async function viewFilmArtifact(
   seat: QueueSeatSeam,
   runId: string,
@@ -533,7 +533,7 @@ export async function viewFilmArtifact(
  * renders bars). Containment rides the walk's own row (absPath
  * built from runId + name, never caller text); the sheet lands in
  * os.tmpdir (never the run tree — a view must not mint
- * provenance). */
+ * run record). */
 export async function viewAudioArtifact(
   seat: QueueSeatSeam,
   runId: string,

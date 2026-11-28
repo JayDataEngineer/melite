@@ -175,7 +175,7 @@ export interface ResourceStatus {
   readonly operationId?: string;
   readonly items: readonly ResourceStatusItem[];
   readonly detail?: string;
-  // THE PROVENANCE FACE (the weight-offer parity cure, operator
+  // THE FETCHABLE FACE (the weight-offer parity cure, operator
   // 2026-10-22): model rows only — false ⇔ the family's resolved plan
   // carries ZERO items (the DECL declares no fetchable row; every
   // tree is an operator merge). The roster renders the placement note

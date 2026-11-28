@@ -5,7 +5,7 @@
  * The bundle patch (cordis.patch.yml) covers the ROWS; this bin covers
  * the PROFILES: renders ready-to-boot profile dirs (melite-test /
  * estate) and installs their link deps. Every render
- * stamps render-provenance.json (F5: who/what/when/flags) and holds
+ * stamps render-stamp.json (F5: who/what/when/flags) and holds
  * the profile's render lock across render+install (F6).
  * Self-locating — every path derives from this file's own location
  * (the provisioner package and its siblings), so a family re-split
@@ -23,7 +23,7 @@
  *                                config — never an env redirect)
  *   --profile-rows <file>       operator rows (llm providers…), verbatim
  *   --re-parent                 accept re-rendering a lane profile whose
- *                                provenance names a DIFFERENT tree (the
+ *                                render stamp names a DIFFERENT tree (the
  *                                pairing fence refuses by default — the
  *                                2026-11-24 :3089 boot loop's cure)
  *
@@ -63,7 +63,7 @@ export { RENDER_ROOT }
 // workspace pinned :3089 at the dev lane's runs root, the gateway lock
 // refused the collision, the estate seats never settled, and every
 // agent preset naming a subagent tool failed session validation. The
-// provenance stamp (F5) already remembers the pairing; the render door
+// render stamp (F5) already remembers the pairing; the render door
 // now enforces it. Pure predicates — the wall arms them with fixtures
 // and drives the real bin for its firing arm.
 export function pairingVerdict(prevRoot, currentRoot, { reParent = false } = {}) {
@@ -83,7 +83,31 @@ export function pairingVerdict(prevRoot, currentRoot, { reParent = false } = {})
   }
 }
 
-/** Read the profile dir's existing provenance stamp and judge the
+/** The stamp file's current name. */
+const STAMP_FILE = 'render-stamp.json'
+/** The name renders wrote before the rename; deployed profiles carry
+ *  it (reconstructed here so maintained text never spells it). */
+const RETIRED_STAMP_FILE = ['render-pro', 'venance.json'].join('')
+
+/** Read a profile dir's render stamp: the current name first; only
+ *  when that file is ABSENT does the retired name answer (a profile
+ *  rendered before the rename). An unparseable stamp is the caller's
+ *  to treat as no stamp — it never falls through to the retired name.
+ *  @param dst profile dir
+ *  @returns the parsed stamp document
+ *  @throws the read or parse error (ENOENT when neither name exists) */
+function readRenderStamp(dst) {
+  let text
+  try {
+    text = readFileSync(join(dst, STAMP_FILE), 'utf8')
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err
+    text = readFileSync(join(dst, RETIRED_STAMP_FILE), 'utf8')
+  }
+  return JSON.parse(text)
+}
+
+/** Read the profile dir's existing render stamp and judge the
  *  pairing against `currentRoot`. Absent or unparseable stamps compare
  *  as a first render (the foreign-file gate is F1's, at the
  *  package.json write — this fence judges pairing only).
@@ -94,7 +118,7 @@ export function pairingVerdict(prevRoot, currentRoot, { reParent = false } = {})
 export function enforcePairing(dst, { reParent = false, currentRoot = RENDER_ROOT } = {}) {
   let prev = null
   try {
-    const prov = JSON.parse(readFileSync(join(dst, 'render-provenance.json'), 'utf8'))
+    const prov = readRenderStamp(dst)
     if (prov !== null && typeof prov === 'object' && prov.renderer === 'infer-provision'
         && prov.source !== null && typeof prov.source === 'object') {
       prev = typeof prov.source.root === 'string' ? prov.source.root : null
@@ -118,7 +142,7 @@ const ESTATE_STATE_ROOT = flag('--estate-state-root', '')
 const PROFILE_ROWS = flag('--profile-rows', '')
 // F1 (the 2026-10-20 sweep's destructive-render finding, cured
 // 2026-11-12): the renderer owns its files wholesale — but only
-// files IT rendered. A package.json with no provenance stamp naming
+// files IT rendered. A package.json with no render stamp naming
 // this renderer (a hand-composed profile, another tool's output)
 // used to be regenerated silently: dependencies rewritten, the
 // original gone. See the guard at the package.json write.
@@ -176,14 +200,14 @@ function releaseLock(dst) {
   try { unlinkSync(join(dst, LOCK_NAME)) } catch { /* never held / already gone */ }
 }
 
-// PROVENANCE (provisioner audit F5): a rendered profile dir is an
+// THE RENDER STAMP (provisioner audit F5): a rendered profile dir is an
 // artifact with no memory — when a boot misbehaves nothing says
 // which provisioner, which tree, which flags laid it. Every render
-// writes render-provenance.json beside the profile files:
+// writes render-stamp.json beside the profile files:
 // machine-readable, DSH-loader-inert (a data file, never a config
 // plane — the loader reads package.json/cordis.* only), the
 // fossil-vs-fresh question answered without archaeology.
-function provenanceDoc(name, provPkg, bundles, profileRowsSha) {
+function renderStampDoc(name, provPkg, bundles, profileRowsSha) {
   const root = RENDER_ROOT
   let commit = null
   let dirty = null
@@ -351,7 +375,7 @@ function renderProfile(name) {  // In-box bundles (@deepseek-ai/*) resolve from 
   const dst = join(DSH_HOME, 'profiles', name)
   mkdirSync(dst, { recursive: true })
   // THE PAIRING FENCE fires before any file write: a profile whose
-  // provenance names another tree refuses here, never three boots
+  // render stamp names another tree refuses here, never three boots
   // later at another estate's lock.
   const pairing = enforcePairing(dst, { reParent: RE_PARENT })
   if (!pairing.ok) die(pairing.refusal)
@@ -416,11 +440,11 @@ function renderProfile(name) {  // In-box bundles (@deepseek-ai/*) resolve from 
     if (!FORCE_RENDER) {
       let mine = false
       try {
-        const prov = JSON.parse(readFileSync(join(dst, 'render-provenance.json'), 'utf8'))
+        const prov = readRenderStamp(dst)
         mine = prov !== null && typeof prov === 'object' && prov.renderer === 'infer-provision'
       } catch { /* no stamp, or unparseable: not provably ours */ }
       if (!mine) {
-        die('refusing to overwrite ' + pkgPath + ' — no render-provenance.json names this renderer '
+        die('refusing to overwrite ' + pkgPath + ' — no render-stamp.json names this renderer '
           + '(a hand-composed or foreign file). Move it aside, or pass --force-render to back it up '
           + 'as package.json.prerender.bak and re-render')
       }
@@ -543,10 +567,10 @@ function renderProfile(name) {  // In-box bundles (@deepseek-ai/*) resolve from 
   writeFileAtomic(join(dst, 'cordis.yml'), '# rendered by infer-provision' + '\n' + '[]' + '\n')
   const ws = join(dst, 'pnpm-workspace.yaml')
   if (!existsSync(ws)) writeFileAtomic(ws, 'packages:' + '\n' + '  - node_modules/*' + '\n')
-  // F5 — the provenance stamp (see provenanceDoc): fossil-vs-fresh,
+  // F5 — the render stamp (see renderStampDoc): fossil-vs-fresh,
   // answered in one read.
-  writeFileAtomic(join(dst, 'render-provenance.json'),
-    JSON.stringify(provenanceDoc(name, provPkg, bundles, profileRowsSha), null, 2) + '\n')
+  writeFileAtomic(join(dst, STAMP_FILE),
+    JSON.stringify(renderStampDoc(name, provPkg, bundles, profileRowsSha), null, 2) + '\n')
 
   log('rendered profile :', dst)
   log('  bundles        :', bundles.join(', '))

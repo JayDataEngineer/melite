@@ -1050,7 +1050,7 @@ export async function patchBench(drafts, session, body, admit, migrate, reseat, 
         }
         // admission on the MERGED view (the row's card + the params the
         // NEXT run would compose — a patch that lands poison is as bad
-        // as an add that lands it). NO PROVENANCE RIDES (the audit's
+        // as an add that lands it). NO RESTORED MARK RIDES (the audit's
         // GAP 3): the restored carve is LOAD-TIME grace — "the archive
         // loads; the run teaches" — and forwarding it here made the
         // grace sticky: a restored row patched under restore law

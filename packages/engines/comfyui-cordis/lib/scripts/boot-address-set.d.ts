@@ -27,7 +27,7 @@
  * refuses to write a fixture over an incomplete derivation — never a
  * partial list (the regen-node-vocab law).
  */
-/** The derived address set, with the provenance every judge names. */
+/** The derived address set, with the derivation record every judge names. */
 export interface BootAddressManifest {
     /** class_type → the model/card rows whose compose addresses it. */
     classes: Record<string, string[]>;

@@ -8,7 +8,7 @@ export declare const H3_DEFAULT_LORA_ID = "h3_silver_dareties";
 /** THE PROMOTED SILENT TAIL (timeline-agent brief M-T1, 2026-11-20)
  *  lives in timelineContract.ts (the law's home) — re-exported here
  *  for the compose's own reads; see the contract module for the
- *  provenance. */
+ *  law's statement. */
 export { SILENT_TAIL_FRAMES, SILENT_TAIL_TEXT } from './timelineContract.js';
 /** The absent-bag default as a RESOLVED ROW — the same catalog row the
  *  compose default builds, exposed so the card can serve it as the

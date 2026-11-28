@@ -30,10 +30,14 @@
 //     files (they landed under the gate, so they carry none).
 //   ARM 4 — THE GATE FIRES: a probe file with one use is refused as NEW
 //     by the real scanner and comparator on a fixture tree; the same
-//     tree without it judges green. The live roster guard: discovery
-//     sees the estate, and every exclusion names something real.
-//   ARM 5 — THE LIVE RATCHET IS GREEN: every tracked file sits at or
-//     under its row.
+//     tree without it judges green. THE ROSTER IS EXACT: five argued
+//     exclusions and no sixth (a roster that grows without a wall edit
+//     is the ban relaxing itself), each load-bearing (the excluded tree
+//     really carries the token — a dead exclusion is drift), each
+//     excluding nothing beyond its own path.
+//   ARM 5 — THE GATE IS FLAT: the ledger is EMPTY (the drain closed
+//     2026-11-28 — every tracked file carries zero uses outside the
+//     roster), so a new carrier anywhere is NEW; the live run is green.
 //
 // Run: npx vitest run tests/walls/ts/suites/concrete-terms-ratchet.spec.ts
 
@@ -46,6 +50,8 @@ import { judgeCounts, renderBaseline } from "../../../../scripts/baseline-rows.m
 
 // the token is never spelled in this file: it is scanned like any other
 const T: string = BLOCKED_TERM;
+
+const VENDORED = "packages/web-kit/timeline/src/timeline/viser-timeline/";
 
 describe("concrete-terms-ratchet — the banned origin label only ever falls", () => {
   it("ARM 1a — THE SCANNER: every case variant is a use, reported per line", () => {
@@ -84,13 +90,18 @@ describe("concrete-terms-ratchet — the banned origin label only ever falls", (
       writeFileSync(join(dir, "pkg", "blob.bin"), Buffer.alloc(64, 1));
       writeFileSync(join(dir, "pkg", "blob.zero"), Buffer.concat([Buffer.from([0]), Buffer.alloc(64, 1)]));
       symlinkSync(`../elsewhere/${T}.ts`, join(dir, "pkg", "link.ts"));
-      const counts = scanFiles(dir, ["pkg/clean.ts", "pkg/blob.bin", "pkg/blob.zero", "pkg/link.ts", `${EXCLUDED_PREFIXES[0]}index.ts`]);
+      const counts = scanFiles(dir, ["pkg/clean.ts", "pkg/blob.bin", "pkg/blob.zero", "pkg/link.ts", `${VENDORED}index.ts`]);
       expect(counts["pkg/clean.ts"]).toBe(0);
       expect(counts["pkg/blob.bin"], "a binary without the token reads as text and is clean").toBe(0);
       expect(counts["pkg/blob.zero"], "a binary (NUL in its first 8 KiB) carries no maintained text").toBe(0);
       expect(counts["pkg/link.ts"], "the symlink's target carries the token").toBe(1);
-      expect(counts[`${EXCLUDED_PREFIXES[0]}index.ts`], "an excluded path has no use at all").toBe(0);
-      expect(isExcluded(`${EXCLUDED_PREFIXES[0]}index.ts`)).toBe(true);
+      expect(counts[`${VENDORED}index.ts`], "an excluded path has no use at all").toBe(0);
+      expect(isExcluded(`${VENDORED}index.ts`)).toBe(true);
+      // each exclusion excludes exactly its own path
+      expect(isExcluded("tests/walls/fixtures/object_info.boot.json"), "the census-derived fixture").toBe(true);
+      expect(isExcluded("tests/walls/fixtures/shipped-graph-seed.flow.json"), "a sibling fixture is NOT excluded").toBe(false);
+      expect(isExcluded("vendor/cordis_plugins/README.md"), "the vendored plugins' tree").toBe(true);
+      expect(isExcluded("vendorx/README.md"), "a prefix is a path, not a string start").toBe(false);
       expect(isExcluded("packages/engines/x/src/a.ts")).toBe(false);
       expect(readTrackedSource(dir, "pkg/absent.ts")).toBeNull();
     } finally {
@@ -154,22 +165,51 @@ describe("concrete-terms-ratchet — the banned origin label only ever falls", (
     expect(judgeCounts(scanFiles(ROOT, files, reader), baseline).grew).toEqual([["packages/y/src/priced.ts", 2, 3]]);
   });
 
-  it("ARM 4b — THE ROSTER IS THE ESTATE'S: discovery sees every tracked area, and every exclusion names something real", () => {
+  it("ARM 4b — THE ROSTER IS EXACT AND LOAD-BEARING: discovery sees every tracked area; five argued exclusions, no sixth; each excluded tree really carries the token; each excludes nothing beyond its own path", () => {
     const files = trackedFiles(ROOT);
     expect(files.length).toBeGreaterThan(1000);
     expect(files).toContain("AGENTS.md");
     expect(files.some((f) => f.startsWith("packages/"))).toBe(true);
     expect(files.some((f) => f.startsWith("tests/walls/ts/suites/"))).toBe(true);
+    // THE ROSTER, each row argued (a sixth exclusion is a wall edit, never
+    // a quiet widening):
+    //   the census-derived boot fixture — an upstream node author's
+    //     tooltip, re-harvested by command (a hand edit reds
+    //     boot-fixture-derivation ARM FORMAT);
+    //   vendor/ — another procedure's tree (DSH excludes it too);
+    //   the vendored viser-timeline, src + its lib twin — its own sync
+    //     procedure owns its text;
+    //   this gate's own ledger — a row's key is a path, so a priced
+    //     carrier's row would carry the token in turn.
+    expect([...EXCLUDED_PREFIXES]).toEqual([
+      "tests/walls/fixtures/object_info.boot.json",
+      "vendor/",
+      "packages/web-kit/timeline/src/timeline/viser-timeline/",
+      "packages/web-kit/timeline/lib/timeline/viser-timeline/",
+      relative(ROOT, BASELINE),
+    ]);
     for (const prefix of EXCLUDED_PREFIXES) {
-      if (prefix === relative(ROOT, BASELINE)) {
-        expect(existsSync(BASELINE)).toBe(true);
-        continue;
-      }
-      expect(existsSync(join(ROOT, prefix)), `exclusion ${prefix} names no directory — drift`).toBe(true);
+      expect(existsSync(join(ROOT, prefix)), `exclusion ${prefix} names nothing — drift`).toBe(true);
     }
+    // load-bearing: without the exclusion the estate would carry the token
+    // there (a dead exclusion is drift — delete it)
+    for (const prefix of EXCLUDED_PREFIXES) {
+      if (prefix === relative(ROOT, BASELINE)) continue;
+      const under = files.filter((f) => f.startsWith(prefix));
+      expect(under.length, `exclusion ${prefix} covers no tracked file`).toBeGreaterThan(0);
+      // read WITHOUT the exclusion (the scanner applies it): the token
+      // is really there, so the exclusion is load-bearing
+      const uses = under.reduce((sum, f) => {
+        const text = readTrackedSource(ROOT, f) ?? "";
+        return sum + (containsBlockedTerm(f) ? 1 : 0) + text.split(/\r?\n/u).filter(containsBlockedTerm).length;
+      }, 0);
+      expect(uses, `exclusion ${prefix} carries no use — a dead exclusion`).toBeGreaterThan(0);
+    }
+    expect(isExcluded("scripts/concrete-terms-ratchet.mjs"), "the gate's own script is judged like every other file").toBe(false);
   });
 
-  it("ARM 5 — THE LIVE RATCHET IS GREEN: every tracked file sits at or under its row", async () => {
+  it("ARM 5 — THE GATE IS FLAT: the ledger is empty (the drain closed), so any carrier anywhere is NEW; the live run is green", async () => {
+    expect(readBaseline(), "a priced row is debt — the drain closed 2026-11-28; lower it, never seat one").toEqual({});
     const { verdict, lines } = await judgeEstate();
     expect(verdict.ok, lines.join("\n")).toBe(true);
   }, 120_000);

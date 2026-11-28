@@ -273,7 +273,7 @@ export type FamilyEntryWire = {
  */
 /**
  * MaskLayerKind
- * @description Provenance of a mask-studio output — which producer derived it.
+ * @description The producer that derived a mask-studio output.
  *
  *     The ONE validation surface for both mask producers: a
  *     per-class detector filter (impact-pack SEGS) vs a derived selection

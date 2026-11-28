@@ -3073,7 +3073,7 @@ window.__ModuleLoader__.load({
 		*  flatten law already flags it); a run with no final keeps its first
 		*  tile as hero. Sections keep their shown-list order.
 		*  THE TUCKED FACE NEVER FOLDS (the mass-archive law is not the run
-		*  grouping): archived tiles are provenance-in-waiting surfaced by
+		*  grouping): archived tiles are tiles-in-waiting surfaced by
 		*  their own toggle — each renders flat and selectable into the
 		*  restore verb; folding them behind a badge would fight that sweep. */
 		function groupPage(items) {

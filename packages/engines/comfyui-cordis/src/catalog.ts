@@ -123,7 +123,7 @@ let CACHE: CatalogModel[] | null = null;
  *  manage rail's row shape; resolveArtifactRows below is UNCHANGED
  *  (the legacy texts ARE the wire).
  *
- *  Provenance receipt: h3's audio-vae provision URL differs from
+ *  Derivation receipt: h3's audio-vae provision URL differs from
  *  the dead provisions.json (deAPI-ai mirror -> Comfy-Org) — the
  *  unit at 034e1f97 carries Comfy-Org with the SAME sha256 (a
  *  mirror swap the compile predated); the registry is the fresher

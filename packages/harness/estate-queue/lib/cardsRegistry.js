@@ -1928,7 +1928,7 @@ export class CardRegistryService extends Service {
      *  compose wrote route-address ids the running board never
      *  offered, so the archive died at the restore gesture). ONE
      *  repair law, namespaced to RESTORES (the admission caller
-     *  gates on provenance 'restored' — a live composer's typo still
+     *  gates on authorship 'restored' — a live composer's typo still
      *  gets the loud refusal with the board). Two ladders, first
      *  match wins:
      *  1. THE ROUTE LADDER (the DECL's own truth): a facts variant

@@ -315,11 +315,11 @@ gate("--profile-rows splices operator rows verbatim", () => {
   // the seat pin still renders alongside the operator rows
   assert.ok(rows.some((r) => r["id"] === "melite-estate"),
     "the estate seat pin renders beside the operator rows");
-  // F5 (same render): the provenance stamp records the operator
+  // F5 (same render): the render stamp records the operator
   // rows by path + content hash — a re-render with edited rows is
   // distinguishable from this one without diffing the profile.
   const prov = JSON.parse(readFileSync(
-    join(home, "profiles", "melite-test", "render-provenance.json"), "utf8",
+    join(home, "profiles", "melite-test", "render-stamp.json"), "utf8",
   )) as { flags?: { profileRows?: { path?: unknown; sha256?: unknown } | null } };
   const rowsBytes: string = readFileSync(rowsFile, "utf8");
   assert.equal(prov.flags?.profileRows?.path, rowsFile, "the stamp names the rows file");
@@ -674,7 +674,7 @@ test("the provisioner's web base mounts every self-registering web face (base �
 // ── F5/F6 (provisioner audit, cured 2026-10-22) ─────────────────────
 // F5: a rendered profile dir was an artifact with no memory — no
 // stamp of who/what/when/flags laid it. Every render writes
-// render-provenance.json; the arm below judges the stamp against
+// render-stamp.json; the arm below judges the stamp against
 // the tree it rendered from (own package.json, own git HEAD).
 // F6: the install ran with no timeout/catch and both callers
 // ignored the `false` return. The failure arms run with hermetic
@@ -682,12 +682,12 @@ test("the provisioner's web base mounts every self-registering web face (base �
 // pnpm is reached, so they run as plain tests outside the
 // pnpm-health gate above.
 
-gate("every render stamps render-provenance.json with the source and flags (F5)", () => {
+gate("every render stamps render-stamp.json with the source and flags (F5)", () => {
   const home: string = mkdtempSync(join(tmpdir(), "provisioner-wall-"));
   const route = "opencode-go/muse-spark-1.3-contributor";
   render(home, "melite-test", "--estate-agent-route", route);
   const dir: string = join(home, "profiles", "melite-test");
-  const prov = JSON.parse(readFileSync(join(dir, "render-provenance.json"), "utf8")) as {
+  const prov = JSON.parse(readFileSync(join(dir, "render-stamp.json"), "utf8")) as {
     renderedAt?: unknown; renderer?: unknown;
     provisioner?: { name?: unknown; version?: unknown };
     source?: { root?: unknown; commit?: unknown; dirty?: unknown };
@@ -758,7 +758,7 @@ test("a failed pnpm install dies loud naming the manual command (F6)", () => {
     `the failure names the install and the profile dir (got: ${stderr.slice(0, 300)})`);
   assert.ok(stderr.includes(`(cd ${dir} && pnpm install)`),
     "the failure hands the exact manual command");
-  assert.ok(existsSync(join(dir, "package.json")) && existsSync(join(dir, "render-provenance.json")),
+  assert.ok(existsSync(join(dir, "package.json")) && existsSync(join(dir, "render-stamp.json")),
     "the render landed BEFORE the install ran (render-then-install order)");
   assert.ok(!existsSync(join(dir, ".render.lock")), "the lock releases on the failure path too");
 });
@@ -795,7 +795,7 @@ gate("a stale render lock is taken with a warning (F6)", () => {
     { encoding: "utf8", cwd: REPO, timeout: 300_000 });
   assert.ok(stdout.includes("stale render lock"),
     `the take says so on stdout (got: ${stdout.slice(0, 300)})`);
-  assert.ok(existsSync(join(dir, "render-provenance.json")), "the render proceeded after the stale take");
+  assert.ok(existsSync(join(dir, "render-stamp.json")), "the render proceeded after the stale take");
   assert.ok(!existsSync(join(dir, ".render.lock")), "the taken lock releases after");
 });
 
@@ -818,10 +818,10 @@ test("the install carries a timeout and the writes go through temp+rename (F6, s
 // documented no-drift law — but a file the provisioner never wrote
 // (a hand-composed profile, another tool's output) was destroyed
 // silently with it. The refuse-or-backup guard rides F5's own stamp:
-// no render-provenance naming this renderer → DIE loud; --force-render
+// no render-stamp.json naming this renderer → DIE loud; --force-render
 // backs the original up beside the render. Our own stamped files
 // re-render freely (the no-drift law unchanged).
-gate("F1: a package.json without our provenance stamp is REFUSED, not clobbered", () => {
+gate("F1: a package.json without our render stamp is REFUSED, not clobbered", () => {
   const home: string = mkdtempSync(join(tmpdir(), "provisioner-f1-"));
   const dir: string = join(home, "profiles", "estate");
   mkdirSync(dir, { recursive: true });
@@ -839,7 +839,7 @@ gate("F1: a package.json without our provenance stamp is REFUSED, not clobbered"
     const e = err as { stderr?: string };
     stderr = e.stderr ?? "";
   }
-  assert.match(stderr, /refusing to overwrite .*package\.json — no render-provenance/,
+  assert.match(stderr, /refusing to overwrite .*package\.json — no render-stamp\.json/,
     "the refusal names the file and the missing stamp");
   assert.match(stderr, /--force-render/,
     "the refusal names the operator's door out");
@@ -848,7 +848,7 @@ gate("F1: a package.json without our provenance stamp is REFUSED, not clobbered"
   const after = readFileSync(join(dir, "package.json"), "utf8");
   assert.ok(after.includes("hand-composed-profile"),
     "the foreign package.json is untouched by the refusal");
-  assert.ok(!existsSync(join(dir, "render-provenance.json")),
+  assert.ok(!existsSync(join(dir, "render-stamp.json")),
     "a refused render stamps nothing");
 });
 

@@ -13,7 +13,7 @@
  * registrar is therefore a READER: the completion row
  * (`h3_chain_top_level_complete`, carrying run_name/scene/end_clip)
  * is stamped onto the stage result as `chain_store`
- * {run_name, scenes, end_clip} — provenance only, the same
+ * {run_name, scenes, end_clip} — record only, the same
  * stamp-the-stage-result posture as the qvoice/loudness/freshness
  * receipts.
  *

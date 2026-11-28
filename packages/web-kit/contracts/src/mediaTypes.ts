@@ -8,7 +8,7 @@ export interface MediaRun {
   created_at?: number;
   params?: Record<string, unknown>;
   artifacts?: Array<{ url: string; type?: string; size?: number }>;
-  /** Distinct brick families that executed (provenance, 2026-08-09).
-   *  Absent on pre-provenance runs — consumers treat [] as "no trace". */
+  /** Distinct brick families that executed (an execution record, 2026-08-09).
+   *  Absent on runs recorded before it — consumers treat [] as "no trace". */
   families?: string[];
 }

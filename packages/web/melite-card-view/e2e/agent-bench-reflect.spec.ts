@@ -6,7 +6,7 @@
  *
  * WHAT BURNED: not the code — the SERVED bytes. The morning's agent
  * h3 stages landed on their conversation benches (disk-proven,
- * provenance agent, full calls), and the repo's studio hydrates them
+ * authorship agent, full calls), and the repo's studio hydrates them
  * perfectly in-process — but the lane's pre-reboot client bundles
  * predates the per-conversation bench law, so the tab the operator
  * opened streamed a bench that was not the agent's conversation

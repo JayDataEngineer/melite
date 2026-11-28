@@ -18,7 +18,7 @@
 // runs no longer share coverage/.tmp), json-summary rides every run,
 // and the gate chains scripts/coverage-rows-tripwire.mjs so an empty
 // table is a LOUD refusal, never a silent 0% pass. The rows below
-// hold the scoped faces with their provenance until a full-pool
+// hold the scoped faces with their measured rows until a full-pool
 // regeneration re-pins them.
 // Regenerated 2026-10-23: 45 rows re-pinned at the stable measured
 // faces (three same-tree runs agreed; five load-jitter rows pinned at
@@ -918,7 +918,7 @@ export const COVERAGE_BASELINE: Record<string, {
   // 2026-11-05 merge: the F1 viser zoom re-home created this file;
   // measured 0 across its own package's suite — the re-home moved
   // the zoom cluster to exported API surface with NO direct test
-  // (vendored-provenance judges the copy's origin, not its
+  // (vendored-upstream judges the copy's identity, not its
   // behavior). The 0-row is the honest debt: a behavior wall for
   // the scrollbar (drag/zoom math) is OWED (roadmap row).
   '**/packages/web-kit/timeline/src/timeline/TimelineScrollbar.tsx': { statements: 81.25, branches: 45, functions: 50, lines: 81.25 },

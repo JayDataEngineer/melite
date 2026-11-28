@@ -157,7 +157,7 @@ describe("DraftView", () => {
       draft_id: "bench-default",
       intent: "h3-timeline",
       stages: [
-        { id: "s_0", engine: "comfyui", params: {}, inputs: {}, outputs: { default: "image" }, provenance: "agent" },
+        { id: "s_0", engine: "comfyui", params: {}, inputs: {}, outputs: { default: "image" }, authorship: "agent" },
       ],
     })
     const owners: Array<Record<string, unknown>> = []

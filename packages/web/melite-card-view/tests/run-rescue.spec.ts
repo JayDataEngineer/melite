@@ -151,7 +151,7 @@ describe('parseRescue (the estate refusal shapes, nothing else)', () => {
 
 describe('rescueOfLaneDetails (the structured lane miss, exact at the press site)', () => {
   it('the door\'s details row reads into a model rescue with the family target', () => {
-    // the provenance face rides (the weight-offer parity law): a
+    // the fetchable face rides (the weight-offer parity law): a
     // fetch_url row is fetchable:true; a fetch-less row is hand-placed.
     expect(rescueOfLaneDetails({ family: 'f1', slot: 'text_encoder', missing: 't.safetensors', folders: ['clip'], fetch_url: 'https://example/t', kind: 'model' }))
       .toEqual({ kind: 'model', file: 't.safetensors', target: 'f1', fetchable: true, folders: ['clip'] })

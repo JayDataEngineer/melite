@@ -84,7 +84,7 @@ export declare function h3RequeueRowOf(entry: Record<string, EngineJson>): H3Req
 /** Whether the entry is a chain's FINAL prompt (the pack emits
  * `h3_chain_top_level_complete` only when the last scene lands). */
 export declare function h3ChainCompleteOf(entry: Record<string, EngineJson>): boolean;
-/** The chain-store provenance the completion row carries (the F35
+/** The chain-store record the completion row carries (the F35
  * write side): three scalars, the estate's machine-readable answer to
  * "which store did I leave". THE ENGINE WRITES THE CHECKPOINT BYTES
  * (the pack's own SegmentSave/LoopEnd) — this stamp never manufactures

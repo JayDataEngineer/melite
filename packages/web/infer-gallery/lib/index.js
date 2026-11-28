@@ -69,7 +69,7 @@ function isRunRelative(target) {
     return rest.split('/').every(segmentConfined);
 }
 /** Sidecar/shadow guard for the MUTATING doors (delete + rename +
- *  archive + restore): any `_`-prefixed segment names provenance,
+ *  archive + restore): any `_`-prefixed segment names a run record,
  *  never media — the runs tree's own convention (`_flow.json`,
  *  `_request.json`, `_thumb/…`). A mutating door that unlinks/renames/
  *  archives one would eat the run's own record; refuse LOUD before
@@ -488,7 +488,7 @@ export function apply(ctx, config = {}) {
      * a prefetcher can never mutate by URL. Both doors share the
      * read door's confinement (isRunRelative + realpath containment)
      * plus the sidecar guard (isProtectedSidecar): `_`-prefixed names
-     * are provenance, never media. Cross-host relays the same JSON
+     * are run records, never media. Cross-host relays the same JSON
      * upstream and passes its answer through untouched. */
     ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
@@ -506,7 +506,7 @@ export function apply(ctx, config = {}) {
                     return;
                 }
                 if (isProtectedSidecar(target)) {
-                    fail(res, 400, 'protected_sidecar', { message: 'sidecar files are provenance, never media — refusing', path: target });
+                    fail(res, 400, 'protected_sidecar', { message: 'sidecar files are run records, never media — refusing', path: target });
                     return;
                 }
                 if (gatewayUrl !== '') {
@@ -573,7 +573,7 @@ export function apply(ctx, config = {}) {
                     return;
                 }
                 if (isProtectedSidecar(target)) {
-                    fail(res, 400, 'protected_sidecar', { message: 'sidecar files are provenance, never media — refusing', path: target });
+                    fail(res, 400, 'protected_sidecar', { message: 'sidecar files are run records, never media — refusing', path: target });
                     return;
                 }
                 if (!isBareFileName(name)) {
@@ -715,7 +715,7 @@ export function apply(ctx, config = {}) {
                 const target = parsed.target;
                 // POSITION FIRST (the voice law): an archived path carries
                 // the `_archived` segment, which the sidecar guard below
-                // would misname as provenance — the tuck's own shape answers
+                // would misname as a run record — the tuck's own shape answers
                 // first. Exact-segment match (a mid-name `…_archived…` is
                 // not the tuck and falls through to the guard).
                 if (tailSegs(target).some((s) => s === ARCHIVED_SEG)) {
@@ -723,7 +723,7 @@ export function apply(ctx, config = {}) {
                     return;
                 }
                 if (isProtectedSidecar(target)) {
-                    fail(res, 400, 'protected_sidecar', { message: 'sidecar files are provenance, never media — refusing', path: target });
+                    fail(res, 400, 'protected_sidecar', { message: 'sidecar files are run records, never media — refusing', path: target });
                     return;
                 }
                 if (gatewayUrl !== '') {

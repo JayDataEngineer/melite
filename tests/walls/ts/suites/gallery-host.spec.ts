@@ -231,7 +231,7 @@ test('the artifact grammar accepts subdir names and refuses traversal (the live-
 // (a)): the tuck's two doors ride the same loop — archive shares
 // all three laws plus its already_archived position voice, while
 // restore's position law answers not_archived (even for sidecars —
-// the tuck's shape is judged before provenance, the door's own
+// the tuck's shape is judged before the sidecar guard, the door's own
 // comment).
 test('the delete + rename + archive routes round-trip their refusal laws; restore answers not_archived', async () => {
   const galleryMod = (await import('../../../../packages/web/infer-gallery/src/index.ts')) as {
@@ -263,11 +263,11 @@ test('the delete + rename + archive routes round-trip their refusal laws; restor
     await byPath(route).handler(post(JSON.stringify({ path: '/etc/passwd', name: 'x.png' })) as never, abs)
     assert.equal(abs.status, 400, route + ': non-run-relative path refuses')
     assert.match(String(abs.body), /forbidden_path/, route + ': names the containment law')
-    // provenance: sidecars are never media
+    // the sidecar law: sidecars are never media
     const side = new FakeRes()
     await byPath(route).handler(post(JSON.stringify({ path: 'run-abc123-word/_request.json', name: 'x.png' })) as never, side)
     assert.equal(side.status, 400, route + ': protected sidecar refuses')
-    assert.match(String(side.body), /protected_sidecar/, route + ': names the provenance law')
+    assert.match(String(side.body), /protected_sidecar/, route + ': names the sidecar law')
   }
   // the tuck's own position voice: an archived path is already
   // tucked — restore brings it back, never a second tuck.
@@ -277,7 +277,7 @@ test('the delete + rename + archive routes round-trip their refusal laws; restor
   assert.match(String(tucked.body), /already_archived/, 'archive: names the position law')
   // the restore half: method + containment ride the shared laws,
   // but EVERY non-tucked shape — live files AND sidecars alike —
-  // answers not_archived (the position check precedes provenance).
+  // answers not_archived (the position check precedes the sidecar guard).
   const restore = '/infer-gallery/artifact-restore'
   const rWrong = new FakeRes()
   await byPath(restore).handler({ method: 'GET', url: restore } as never, rWrong)

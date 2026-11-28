@@ -589,7 +589,7 @@ describe("registerCompiledRun", () => {
     assert.deepEqual(run.warnings ?? [], []);
   });
 
-  it("THE PROVENANCE HEAD (2026-09-25): a bench with a log rides its head on the snapshot; a log-less doc rides no fabricated label", async () => {
+  it("THE BENCH-HEAD STAMP (2026-09-25): a bench with a log rides its head on the snapshot; a log-less doc rides no fabricated label", async () => {
     const root = tmp();
     const body = { model: "m" };
     // the bench's OWN log head — who wrote the bench the run was

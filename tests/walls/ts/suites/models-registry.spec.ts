@@ -158,7 +158,7 @@ describe("the resurrected model registry (families/variants/cells/links)", () =>
     // untyped mass is a DELIBERATE carve, visible here: those
     // atoms' origins live in the provisioner catalog (provision
     // rows / lane_inputs), outside the DECL — typing them here
-    // would fabricate provenance, so the wall names them instead
+    // would fabricate a source record, so the wall names them instead
     // of pretending the column is full.
     const TYPED_IDS = ["music3", "music3-int8", "yue2"]; // huggingface — the DECL-stated origins
     // pair -> quad (2026-10-13, the four audio families' URL

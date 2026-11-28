@@ -259,15 +259,15 @@ if (PORT !== "3088") {
 }
 console.log(`   render verified: llm-pi-ai rows + agentRoute present in ${PATCH}`);
 
-// THE RENDER-PROVENANCE FRESHNESS GATE (HMR audit 009 F5, 2026-10-24):
+// THE RENDER-STAMP FRESHNESS GATE (HMR audit 009 F5, 2026-10-24):
 // the receipts at [6/6] prove the BOOT — this gate proves the RENDER.
-// The provisioner stamps render-provenance.json (who/what/when) beside
+// The provisioner stamps render-stamp.json (who/what/when) beside
 // the profile; a render that silently failed (or a profile tree a hand
 // `pnpm add` mutated after the fact) leaves a stale stamp naming a
 // DIFFERENT tree than HEAD, and every downstream receipt would still
 // go green over the stale bytes. The stamp must name THIS commit and
 // carry a fresh renderedAt (the render ran seconds ago in step 3).
-const PROV = path.join(DSH_HOME, "profiles", PROFILE, "render-provenance.json");
+const PROV = path.join(DSH_HOME, "profiles", PROFILE, "render-stamp.json");
 const PROV_HEAD = (() => {
   const rev = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
   if (rev.status !== 0) process.exit(rev.status ?? 1);
@@ -282,15 +282,15 @@ const PROV_HEAD = (() => {
     process.exit(1);
   }
   if (p.source?.commit !== PROV_HEAD) {
-    console.error(`RENDER REFUSED: render-provenance names commit ${p.source?.commit} but HEAD is ${PROV_HEAD} — the profile renders a different tree; re-run the render (never hand-cp into ~/.dsh-dev)`);
+    console.error(`RENDER REFUSED: the render stamp names commit ${p.source?.commit} but HEAD is ${PROV_HEAD} — the profile renders a different tree; re-run the render (never hand-cp into ~/.dsh-dev)`);
     process.exit(1);
   }
   const ageMin = (Date.now() - Date.parse(p.renderedAt)) / 60000;
   if (!(ageMin >= 0 && ageMin < 10)) {
-    console.error(`RENDER REFUSED: render-provenance renderedAt ${p.renderedAt} is not fresh (${ageMin.toFixed(1)} min old) — a stale render serves stale bytes under green receipts`);
+    console.error(`RENDER REFUSED: the render stamp's renderedAt ${p.renderedAt} is not fresh (${ageMin.toFixed(1)} min old) — a stale render serves stale bytes under green receipts`);
     process.exit(1);
   }
-  console.log(`   render provenance fresh: ${p.source.commit.slice(0, 9)} rendered ${ageMin.toFixed(1)} min ago${p.source.dirty ? " (dirty tree — uncommitted bytes ride the render)" : ""} ✓`);
+  console.log(`   render stamp fresh: ${p.source.commit.slice(0, 9)} rendered ${ageMin.toFixed(1)} min ago${p.source.dirty ? " (dirty tree — uncommitted bytes ride the render)" : ""} ✓`);
 }
 
 // command -v <name> (PATH scan) — no shell builtin in argv-array land

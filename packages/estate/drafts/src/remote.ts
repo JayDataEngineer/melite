@@ -1191,10 +1191,10 @@ export class DraftsRemoteService extends TypertRemoteService {
         reseated === null ? migrated : reseated.params
       const admit = this.benchAdmit()
       if (stageCard !== "" && admit !== undefined) {
-        // NO PROVENANCE (the audit's GAP 3): the restored carve is
+        // NO RESTORED MARK (the audit's GAP 3): the restored carve is
         // load-time grace; a patch is a live compose act judged by
         // the DECL the next run composes from. Forwarding the row's
-        // the row's authorship here made the grace sticky forever.
+        // authorship here made the grace sticky forever.
         // THE JUDGE SEES THE STORED ROW (2026-10-10, the write-seat
         // audit's row 7): the same self-naming strip every bench
         // door judges through — a model key naming the row's own

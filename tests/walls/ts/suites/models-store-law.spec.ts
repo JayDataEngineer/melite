@@ -361,7 +361,7 @@ describe("THE MODELS-STORE LAW — real artifacts, no unnamed bytes", () => {
       // there are served vocabulary under the mods fate (the estate
       // never fetches them; the engine's lora door enumerates the
       // whole tree and the loras flavor serves them), never dead
-      // downloads. Static flavor rows keep their provenance links;
+      // downloads. Static flavor rows keep their source links;
       // the tray needs no tracked-text blessing per file — the
       // loras-mod-serves-the-tray wall owns the serve side.
       if (rel.startsWith("loras/") && weightsFile.test(base)) continue;

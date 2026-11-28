@@ -16,7 +16,7 @@
 // THE MODS FATE (2026-10-17, model-families audit fix 7, option b).
 // These rows are operator-supplied picker vocabulary.
 // They are never auto-provisioned.
-// Their source_url is provenance documentation.
+// Their source_url records where the file lives.
 // It is not a download declaration.
 // The estate never fetches them.
 // The ghost wall proves the split.

@@ -8,7 +8,7 @@ import type {} from '@melite/comfyui-card-kit/service-faces'
 // strength 1 (lower lets drift back). HONEST LIMITS (the author's
 // own): it holds the EXISTING pose — movement edits and big
 // removals switch it off; it can soften edit strength slightly.
-// THE PROVENANCE: the row's fetch truth is the DECL's provisions
+// THE FETCH TRUTH: it is the DECL's provisions
 // entry (sha256 + size there, one truth — the h3 law); the file
 // lands in loras/qwen-img-edit-21/. Registered as an effect on the
 // boot fiber: dispose retracts the flavor. Boarding gated ≡

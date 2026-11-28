@@ -376,7 +376,7 @@ describe("the benches the census does not walk", () => {
   it("an ARCHIVED row composes nowhere on the bench run — the spent stage never re-runs (F11)", async () => {
     // THE FRICTION BURN: spent stages re-ran ahead of newer stages,
     // blocking the queue. The archived mark keeps the row on the
-    // bench (provenance) and the compose leaves it out: the run's
+    // bench (the record) and the compose leaves it out: the run's
     // composed stage list carries the live rows only.
     const s = seat({}, {
       stages: [

@@ -45,7 +45,7 @@ const PROBE_ROUNDS = 14;
 /** A composed graph as the address walk reads it. */
 type Graph = Record<string, { class_type?: unknown } | undefined>;
 
-/** The derived address set, with the provenance every judge names. */
+/** The derived address set, with the derivation record every judge names. */
 export interface BootAddressManifest {
   /** class_type → the model/card rows whose compose addresses it. */
   classes: Record<string, string[]>;

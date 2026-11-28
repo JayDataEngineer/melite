@@ -1,8 +1,8 @@
-// skill-doc-stamps — THE SERVED-DOC PROVENANCE BAN WALL (operator
+// skill-doc-stamps — THE SERVED-DOC HISTORY BAN WALL (operator
 // 2026-11-15: served docs are not skills — they are tied to files and
-// cruft, and provenance like git history does not belong on them):
+// cruft, and archaeology like git history does not belong on them):
 // agent docs are PROMPT MATERIAL served to LLM agents at runtime —
-// they teach current capability law only. Provenance archaeology
+// they teach current capability law only. Archaeology
 // (VERIFIED LIVE stamps, receipt paths, run ids, dated operator
 // orders, friction-report cites, commit shas) is BANNED from every
 // served SKILL.md/AGENT.md; the forensic record lives in
@@ -43,7 +43,7 @@ function rowDoc(): string {
 }
 
 const BANNED: ReadonlyArray<{ name: string; re: RegExp; why: string }> = [
-  { name: 'VERIFIED LIVE stamp', re: /VERIFIED LIVE/, why: 'a stamp is provenance, not law — earn trust in dev_docs, teach law in the doc' },
+  { name: 'VERIFIED LIVE stamp', re: /VERIFIED LIVE/, why: 'a stamp is history, not law — earn trust in dev_docs, teach law in the doc' },
   { name: 'receipt path', re: /receipts\/[a-z0-9-]+\.md/, why: 'receipt files are the forensic plane (dev_docs), never served prompt copy' },
   { name: 'run id', re: /run-[0-9a-f]+-[0-9a-f]+/, why: 'a historical run id teaches nothing an agent can press — teach the press shape' },
   { name: 'dated order', re: /2026-\d{2}-\d{2}|operator 2026/, why: 'dates and operator stamps are history; the law stands on its own' },
@@ -51,8 +51,8 @@ const BANNED: ReadonlyArray<{ name: string; re: RegExp; why: string }> = [
   { name: 'commit sha', re: /commit [0-9a-f]{9}/, why: 'git history is not capability law' },
 ];
 
-describe('THE SERVED-DOC PROVENANCE BAN WALL (agent docs teach law, never history)', () => {
-  it('no served SKILL.md/AGENT.md carries any banned provenance pattern', () => {
+describe('THE SERVED-DOC HISTORY BAN WALL (agent docs teach law, never history)', () => {
+  it('no served SKILL.md/AGENT.md carries any banned history pattern', () => {
     const docs = servedDocs();
     expect(docs.length, 'the walk finds the served corpus (a zero walk is a broken walk)').toBeGreaterThan(50);
     for (const rel of docs) {
@@ -76,7 +76,7 @@ describe('THE SERVED-DOC PROVENANCE BAN WALL (agent docs teach law, never histor
   const REGISTRY_PRESENT = existsSync(join(ROOT, 'dev_docs', 'contracts', 'registry', 'cards-tier.yaml'));
   it.skipIf(!REGISTRY_PRESENT)('the registry row states the ban (the law has a seat; skipped on the clone shape — dev_docs/ is developer-local and absent on CI)', () => {
     const invariant = rowDoc();
-    expect(invariant, 'the row names the ban').toMatch(/provenance|archaeology|stamp/i);
+    expect(invariant, 'the row names the ban').toMatch(/history|archaeology|stamp/i);
     expect(invariant, 'the row names the banned classes').toMatch(/receipt/i);
     expect(invariant, 'the row names the forensic plane').toMatch(/dev_docs/);
   });

@@ -121,7 +121,7 @@ function channelsOf(decl: ModelDecl) {
 
 /** A mod lora row's fetch fate (the MODS FATE seat: "never" with a
  *  reason is the ruled channel; anything else must be fetchable —
- *  a provenance-only source_url is NOT a channel). */
+ *  a documentation-only source_url is NOT a channel). */
 interface LoraFate { never: boolean; reason: string }
 
 function loraFate(row: Record<string, unknown>): LoraFate {

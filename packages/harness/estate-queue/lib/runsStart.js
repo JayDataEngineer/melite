@@ -556,7 +556,7 @@ export async function registerCompiledRun(args) {
             ];
         }
         else if (benchStages !== undefined && benchStages.length > 0) {
-            // THE PROVENANCE HEAD (2026-09-25, the maker's fabrication
+            // THE BENCH-HEAD STAMP (2026-09-25, the maker's fabrication
             // finding): card-mode runs MINT their bench (the CARD BIRTH
             // law wants a doc-backed draft) while a studio user HAND-
             // COMPOSES one through melite_construct — and the snapshot
@@ -576,7 +576,7 @@ export async function registerCompiledRun(args) {
             // way we know 100% if it will load again"): the writer stamps
             // bench_snapshot THROUGH the shared contract in
             // @melite/contracts/benchSnapshot, never raw — run memory and
-            // the era's self-naming model strip AT SAVE, provenance rides
+            // the era's self-naming model strip AT SAVE, authorship rides
             // 'restored' (the admission repair law's coordinate), and a
             // row that cannot load is DROPPED with a warning on the
             // sidecar (visible loss, never persisted-unloadable). The

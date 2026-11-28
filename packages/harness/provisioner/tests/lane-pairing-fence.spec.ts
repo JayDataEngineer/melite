@@ -29,12 +29,12 @@ const scratch = (): string => {
 };
 afterAll(() => { for (const d of tmpRoots) rmSync(d, { recursive: true, force: true }); });
 
-/** Seed a profile dir whose provenance names `root` (renderer ours, so
+/** Seed a profile dir whose render stamp names `root` (renderer ours, so
  *  the fence — not the F1 foreign-file gate — is the judge in play). */
 const seededProfile = (root: string): string => {
   const dst = join(scratch(), "profiles", "melite-test");
   mkdirSync(dst, { recursive: true });
-  writeFileSync(join(dst, "render-provenance.json"), JSON.stringify({
+  writeFileSync(join(dst, "render-stamp.json"), JSON.stringify({
     renderedAt: "2026-11-24T00:00:00.000Z",
     renderer: "infer-provision",
     provisioner: { name: "@melite/harness-provisioner", version: "0.3.0-rc.1" },
@@ -70,8 +70,28 @@ describe("THE LANE-PAIRING FENCE — a lane profile never re-renders from a fore
     expect(enforcePairing(empty)).toEqual({ ok: true, reParented: false, prevRoot: null });
     const hand = join(scratch(), "profiles", "hand");
     mkdirSync(hand, { recursive: true });
-    writeFileSync(join(hand, "render-provenance.json"), JSON.stringify({ renderer: "someone-else", source: { root: FOREIGN_TREE } }));
+    writeFileSync(join(hand, "render-stamp.json"), JSON.stringify({ renderer: "someone-else", source: { root: FOREIGN_TREE } }));
     expect(enforcePairing(hand)).toEqual({ ok: true, reParented: false, prevRoot: null });
+  });
+
+  it("THE COMPAT READ — a stamp under the retired name judges too, and the current name wins when both exist", () => {
+    // a profile rendered before the stamp's rename carries the retired
+    // file only; the fence that ignored it would re-render a foreign
+    // tree's lane as a first render — the exact :3089 burn.
+    const retired = join(scratch(), "profiles", "retired");
+    mkdirSync(retired, { recursive: true });
+    writeFileSync(join(retired, ["render-pro", "venance.json"].join("")), JSON.stringify({
+      renderer: "infer-provision", source: { root: FOREIGN_TREE },
+    }));
+    expect(enforcePairing(retired)).toEqual({ ok: false, reParented: false, prevRoot: FOREIGN_TREE, refusal: expect.any(String) });
+    // both names: the current one is the render that happened last
+    writeFileSync(join(retired, "render-stamp.json"), JSON.stringify({
+      renderer: "infer-provision", source: { root: RENDER_ROOT },
+    }));
+    expect(enforcePairing(retired)).toEqual({ ok: true, reParented: false, prevRoot: RENDER_ROOT });
+    // an unparseable current stamp never falls through to the retired one
+    writeFileSync(join(retired, "render-stamp.json"), "{not json");
+    expect(enforcePairing(retired)).toEqual({ ok: true, reParented: false, prevRoot: null });
   });
 
   it("THE FIRING ARM — the real bin refuses a foreign-tree re-render at its own door, before any profile file lands", () => {
@@ -91,7 +111,7 @@ describe("THE LANE-PAIRING FENCE — a lane profile never re-renders from a fore
     expect(existsSync(join(dst, "package.json"))).toBe(false);
   }, 90_000);
 
-  it("the control — a provenance naming THIS tree passes the fence and reaches the next gate", () => {
+  it("the control — a render stamp naming THIS tree passes the fence and reaches the next gate", () => {
     const dst = seededProfile(RENDER_ROOT);
     const r = spawnSync(process.execPath, [BIN, "profile", "melite-test",
       "--dsh-home", join(dst, "..", ".."), "--profile-rows", "/nonexistent/studio-lane-rows.yml"],

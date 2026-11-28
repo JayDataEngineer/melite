@@ -242,7 +242,7 @@ describe("THE EXTENSION CENSUS (install side ⇔ check side ⇔ card requires)",
   // THE CORE-SERVED LAW (2026-10-15, the phantom-pack cure): a node
   // class the pinned engine CORE serves is keyed in core_node_types,
   // never in extension_node_types — a phantom extension key lies
-  // about provenance and blocks fresh estates from packs they do not
+  // about the core's identity and blocks fresh estates from packs they do not
   // need (the comfyui-core-trellis2 / FrameInterpolate / CreateVideo
   // receipts).
   it("no core-served class rides an extension key (the phantom-pack law)", () => {

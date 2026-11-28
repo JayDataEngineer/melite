@@ -1147,7 +1147,7 @@ describe("THE ARCHIVED FACE (mass-archive law, operator ruling 2026-11-14 item (
     mkdirSync(join(dir, "_archived", "gen"), { recursive: true });
     writeFileSync(join(dir, "_archived", "old.png"), "old");
     writeFileSync(join(dir, "_archived", "gen", "deep.mp4"), "deep");
-    writeFileSync(join(dir, "_archived", "_flow.json"), "{}"); // provenance: never media
+    writeFileSync(join(dir, "_archived", "_flow.json"), "{}"); // a run record: never media
     const arts = runArchivedArtifacts(dir, "./output/run-tuck");
     assert.equal(arts.length, 2);
     for (const a of arts) {

@@ -49,7 +49,7 @@
 // effect on the boot fiber: dispose retracts the flavor.
 //
 // Every row carries its upstream source_url — no link, no row (the
-// provisions rows in src/index.ts are the provenance; the sha256s
+// provisions rows in src/index.ts are the fetch truth; the sha256s
 // live there, one truth). Files land in COMFYUI loras/h3/<filename>.
 import type { Context } from '@melite/comfyui-card-kit/card-definition'
 import { ComfyUIServiceFace } from '@melite/comfyui-card-kit/service-faces'

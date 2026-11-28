@@ -302,7 +302,7 @@ async function delegatedFilmVisual(seat, runId, row, absPath, probe, exec, ctx, 
  *  summary + frames the model can SEE). Containment rides the walk's
  *  own row (absPath built from runId + name, never caller text); the
  *  sheet lands in os.tmpdir (never the run tree — a view must not
- *  mint provenance). */
+ *  mint a run record). */
 export async function viewFilmArtifact(seat, runId, artifact, exec, ctx, attachments, render = defaultMediaSheetRender, read = defaultBytesReader) {
     // §23 CROSS-ROOTS: the video walk spans the manifest (own root
     // first); the miss names every searched tree.
@@ -400,7 +400,7 @@ export async function viewFilmArtifact(seat, runId, artifact, exec, ctx, attachm
  * renders bars). Containment rides the walk's own row (absPath
  * built from runId + name, never caller text); the sheet lands in
  * os.tmpdir (never the run tree — a view must not mint
- * provenance). */
+ * run record). */
 export async function viewAudioArtifact(seat, runId, artifact, exec, ctx, attachments, render = defaultMediaSheetRender, read = defaultBytesReader) {
     const found = await firstRootWithRun(seat, 'audio', runId);
     if (found === null) {

@@ -74,7 +74,7 @@ export const H3_DEFAULT_LORA_ID = 'h3_silver_dareties'
 /** THE PROMOTED SILENT TAIL (timeline-agent brief M-T1, 2026-11-20)
  *  lives in timelineContract.ts (the law's home) — re-exported here
  *  for the compose's own reads; see the contract module for the
- *  provenance. */
+ *  law's statement. */
 export { SILENT_TAIL_FRAMES, SILENT_TAIL_TEXT } from './timelineContract.ts'
 
 /** The absent-bag default as a RESOLVED ROW — the same catalog row the
@@ -591,7 +591,7 @@ function renderH3Film(
   // window's tensors until the final CreateVideo — the OOM signature
   // that killed positioned-clips films 3× (a 43h engine); (2) the
   // one-day disk-side valve (estate ffmpeg) died of the operator's
-  // provenance law — every artifact traces to a composition of
+  // traceability law — every artifact traces to a composition of
   // cards, never a harness side-effect; (3) the FILE FORM now below:
   // each window saves its own clip, an unload boundary orders +
   // flushes, and a file-decoding tail assembles the film IN-GRAPH —
@@ -1120,7 +1120,7 @@ function renderH3Film(
     if (h.savePassthrough !== undefined) windowSaves.push(h.savePassthrough)
   })
   // ── THE FILM TAIL, FILE FORM (§20's amendment, 2026-09-22 — the
-  // operator's provenance law: every artifact traces to a
+  // operator's traceability law: every artifact traces to a
   // composition of cards, never a harness side-effect) ──────────────
   //
   // The ORIGINAL tail consumed every window's tensors as graph data

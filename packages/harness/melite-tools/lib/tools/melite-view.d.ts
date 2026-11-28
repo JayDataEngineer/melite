@@ -141,7 +141,7 @@ export declare function imageRefFromValue(image: NonNullable<ViewedImageValue['i
  *  MeliteWaveform — PyAV inside the engine, never a host binary, and
  *  the harness never becomes a codec vendor); the sheet lands in a
  *  scratch dir under os.tmpdir (never the run tree — a view mints no
- *  provenance) and returns as bytes. Tests pin every arm with fakes
+ *  run record) and returns as bytes. Tests pin every arm with fakes
  *  — no engine, no subprocess, nothing to install. */
 export type MediaSheetRender = (node: 'MeliteFrameSheet' | 'MeliteWaveform', inputs: Record<string, EngineJson>, signal: AbortSignal) => Promise<Uint8Array>;
 /** Default render: one utility graph through executeSingle (the
@@ -162,7 +162,7 @@ export declare const defaultBytesReader: BytesReader;
  *  summary + frames the model can SEE). Containment rides the walk's
  *  own row (absPath built from runId + name, never caller text); the
  *  sheet lands in os.tmpdir (never the run tree — a view must not
- *  mint provenance). */
+ *  mint a run record). */
 export declare function viewFilmArtifact(seat: QueueSeatSeam, runId: string, artifact: string, exec: ViewExec, ctx: {
     get(name: string): unknown;
 }, attachments: AttachmentsSeam, render?: MediaSheetRender, read?: BytesReader): Promise<ViewedImageValue>;
@@ -175,7 +175,7 @@ export declare function viewFilmArtifact(seat: QueueSeatSeam, runId: string, art
  * renders bars). Containment rides the walk's own row (absPath
  * built from runId + name, never caller text); the sheet lands in
  * os.tmpdir (never the run tree — a view must not mint
- * provenance). */
+ * run record). */
 export declare function viewAudioArtifact(seat: QueueSeatSeam, runId: string, artifact: string, exec: ViewExec, ctx: {
     get(name: string): unknown;
 }, attachments: AttachmentsSeam, render?: MediaSheetRender, read?: BytesReader): Promise<ViewedImageValue>;

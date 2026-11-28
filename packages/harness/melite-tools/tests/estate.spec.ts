@@ -220,7 +220,7 @@ describe('card compose lane (POST /v1/flows/drafts)', () => {
     })
     await r('POST', '/v1/flows/drafts', { intent: 'my idea' }, SIG, 1000)
     // intent stays the identity key verbatim (the studio consult
-    // keys off it); the tool-mint provenance rides the snapshot's
+    // keys off it); the tool-mint stamp rides the snapshot's
     // bench_head instead (runsStart's write, walled there).
     assert.equal(ensured['intent'], 'my idea')
     assert.equal('expect_rev' in ensured, false)

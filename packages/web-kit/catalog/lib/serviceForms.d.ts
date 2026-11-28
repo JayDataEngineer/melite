@@ -15,7 +15,7 @@ export interface FormEntry {
     /** Lucide icon name (the plugin rail's closed vocabulary; null/absent
      * → the genre header icon governs, as today). */
     icon?: string | null;
-    /** The owning plugin id (rail-owned vocabulary provenance). */
+    /** The owning plugin id (the rail-owned vocabulary's owner). */
     plugin?: string;
 }
 export type FormsData = Record<string, FormEntry>;

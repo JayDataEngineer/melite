@@ -237,7 +237,7 @@ describe("the h3-timeline compose gate", () => {
     assert.ok(["t4_chain", "t4r"].includes(String(chained.variant)), "chains derive a family");
   });
 
-  it("THE FILM TAIL, FILE FORM (§20's amendment, 2026-09-22 — the operator's provenance law; the valve's second arm, 2026-09-24; GAP 1 CLOSED same night — the clips arm emits the film mp4): every multi-window film emits windows + MeliteUnload boundaries (orders the saves, flushes the allocator, KEEPS the weights); clips-free films assemble in-graph (MeliteConcatVideos → SaveVideo h3_t4_film), clips-carrying films compose audio post-generation (MeliteFilmAudioMix → SaveAudio h3_t4_film_audio) AND emit the same file-tail video join with the mixed audio wired in; no accumulation node exists (each window's tensors die at its own SaveVideo)", () => {
+  it("THE FILM TAIL, FILE FORM (§20's amendment, 2026-09-22 — the operator's file-form law; the valve's second arm, 2026-09-24; GAP 1 CLOSED same night — the clips arm emits the film mp4): every multi-window film emits windows + MeliteUnload boundaries (orders the saves, flushes the allocator, KEEPS the weights); clips-free films assemble in-graph (MeliteConcatVideos → SaveVideo h3_t4_film), clips-carrying films compose audio post-generation (MeliteFilmAudioMix → SaveAudio h3_t4_film_audio) AND emit the same file-tail video join with the mixed audio wired in; no accumulation node exists (each window's tensors die at its own SaveVideo)", () => {
     const nodeRows = (params: Record<string, unknown>) => {
       const g = new GraphBuilder();
       def.compose(def.schema(params), model, g, "run_valve");

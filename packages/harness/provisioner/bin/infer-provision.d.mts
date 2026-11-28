@@ -16,7 +16,7 @@ interface PairingVerdict {
   refusal?: string;
 }
 
-/** Judge a previous provenance root against the current one (the
+/** Judge a previous render stamp's root against the current one (the
  *  lane-pairing fence): same or absent passes; a mismatch passes only
  *  with reParent, else refuses with the standing sentence. */
 export declare function pairingVerdict(
@@ -25,7 +25,8 @@ export declare function pairingVerdict(
   opts?: { reParent?: boolean },
 ): PairingVerdict;
 
-/** Read dst's render-provenance stamp and judge the pairing (the
+/** Read dst's render stamp (render-stamp.json, the retired name
+ *  compat-read) and judge the pairing (the
  *  bin's render door throws on the refused verdict; this export
  *  returns it): the pairing-verdict shape plus the previous stamp
  *  root (null when absent or unparseable). */

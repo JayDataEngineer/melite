@@ -1323,7 +1323,7 @@ const PROVISION_ROW_COUNT = 120; // 101→120 2026-11-17: seed-vc provisions 19 
     // H3 folds its loras into DECL.provisions (the in-tree precedent).
     // Krea-2 and z-image take the audit's option b instead.
     // Their rows are operator-supplied picker vocabulary.
-    // Their source_url is provenance documentation.
+    // Their source_url records where the file lives.
     // The estate never fetches them.
     // This arm proves the split both ways.
     // No mods source_url rides the provision union.
@@ -1378,7 +1378,7 @@ const PROVISION_ROW_COUNT = 120; // 101→120 2026-11-17: seed-vc provisions 19 
     // arm rides the real DECL + the real catalog (never a roster):
     // h3 is the estate's catalog-folded family (mods/loras.ts rows
     // ARE provision rows by filename); krea-2/z-image are the
-    // operator-supplied carve (their source_urls are provenance, the
+    // operator-supplied carve (their source_urls are records, the
     // arm above pins they leak into NO union).
     const { H3_LORA_ROWS } = await import(
       "../../../../packages/models/h3/mods/loras.ts"

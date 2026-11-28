@@ -21,7 +21,7 @@
  * press itself offers only fetchable files — a hand-only file in the
  * list can never land and the run can never start.
  *
- * JOURNEY (§2): [4] compose door emits the provenance row → this arm
+ * JOURNEY (§2): [4] compose door emits the fetchable row → this arm
  * rides [1] the UI seat — the felt hop — through the REAL parse
  * (rescueOfLaneDetails) and the REAL face (RunRescue). Toggle: drop
  * the fetchable gate in run-rescue.tsx / the field in
@@ -102,7 +102,7 @@ test('Arm 2 — a provisions-backed rescue keeps its Download press (the lawful 
   expect(getByTestId('weight-download')).toBeTruthy()
 })
 
-test('Arm 3 — the parse keeps provenance both ways: fetchable when the row carries the url, hand-only when it does not', () => {
+test('Arm 3 — the parse keeps fetchability both ways: fetchable when the row carries the url, hand-only when it does not', () => {
   const hand = rescueOfLaneDetails(handOnlyDetails()) as { fetchable?: boolean } | null
   expect(hand).not.toBeNull()
   expect(hand!.fetchable).toBe(false)

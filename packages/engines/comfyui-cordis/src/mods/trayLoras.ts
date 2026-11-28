@@ -12,7 +12,7 @@
 // THE LAWS THIS KEEPS (nothing is relitigated):
 // - NOTHING is fetched (the mods fate): the tray only ever SERVES
 //   what is already on disk; a tray row carries no source_url
-//   because the drop has none — the file is its own provenance.
+//   because the drop has none — the file is its own source record.
 // - DECLARED ROWS WIN: the tray registers LAST (composeModPlane
 //   composes family flavors and the user rows file first) and skips
 //   every filename a registered loras flavor already names, so a
