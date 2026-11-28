@@ -83,6 +83,7 @@ import { prepareCardParams } from "../../../../packages/harness/estate-queue/src
 import { selectCardVariant, stampCardOverlay } from "../../../../packages/harness/estate-queue/src/cardsVariant.ts";
 import { emitParamsSchema } from "../../../../packages/engines/comfyui-card-kit/src/params-emit.ts";
 import type { ModelFactsRow } from "../../../../packages/harness/estate-queue/src/cardsFacts.ts";
+import { owningAtom } from "@melite/comfyui-cordis";
 import type { CardDeclRow } from "../../../../packages/harness/estate-queue/src/cardsFacts.ts";
 
 let svc: CardRegistryService;
@@ -200,7 +201,9 @@ describe("THE DOOR-DEPTH resolver_defaults STAMP (axis-unification P1#5)", () =>
     const stripped: Record<string, ModelFactsRow> = structuredClone(facts);
     const row = stripped["anima"]!;
     const turbo = (row.variants ?? []).find((v) => v.id === "turbo")!;
-    turbo.resolver_defaults = {};
+    // the row is readonly on the type; the stripped clone is this
+    // arm's own — the stamp is removed through Object.assign
+    Object.assign(turbo, { resolver_defaults: {} });
     // the same seat, the same body — the stamp's SOURCE gone
     const composed = prepareCardParams(
       svc,
@@ -222,7 +225,8 @@ describe("THE DOOR-DEPTH resolver_defaults STAMP (axis-unification P1#5)", () =>
     let lawFamilies = 0;
     let lawVariants = 0;
     for (const [fam, row] of Object.entries(facts)) {
-      if ((row.family ?? fam) !== fam) continue; // family rows only (routes derive)
+      // family rows only (routes derive): the address→owner door decides
+      if (owningAtom(fam) !== fam) continue;
       const def = defs.get(row.card);
       expect(def, `${fam}: the booted card '${row.card}' exists`).toBeTruthy();
       const carrier = (def as { schemaCarrier?: unknown }).schemaCarrier ?? (def as { schema?: unknown }).schema;

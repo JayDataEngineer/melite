@@ -121,7 +121,7 @@ describe("every cardPackages row registers one honest row on the live registry",
       const identity = row.identity;
       assert.ok(identity !== undefined, "identity present on the row");
       for (const key of ["label", "description", "genre", "icon"] as const) {
-        const text = identity?.[key];
+        const text: unknown = identity?.[key];
         assert.equal(typeof text, "string", `${card.pkg} identity.${key} is a string`);
         assert.ok((text as string).length > 0, `${card.pkg} identity.${key} is non-empty`);
       }

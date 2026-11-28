@@ -166,7 +166,7 @@ describe("img-to-mesh official-template fidelity (the default-workflow contract)
       });
 
       it("the surviving lane declares the sampler pair, never a resolution tier (one value, one owner)", () => {
-        const variants = (fam.DECL as { variants?: Array<{ id: string; group?: string; resolver_defaults?: Record<string, unknown> }> }).variants ?? [];
+        const variants = (fam.DECL as { variants?: Array<{ id: string; group?: string; resolver_defaults?: Record<string, unknown>; wire_defaults?: Record<string, unknown> }> }).variants ?? [];
         const lanes = variants.filter((v) => v.group !== "Recipe");
         assert.equal(lanes.length, 1, `${fam.id}: exactly one variant lane (the 1024 row; the 1536/512 routes retired with the trio)`);
         assert.equal(lanes[0]?.id, "1024");

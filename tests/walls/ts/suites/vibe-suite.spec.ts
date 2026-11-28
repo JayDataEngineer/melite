@@ -57,6 +57,7 @@ import { fileURLToPath } from "node:url";
 import { loadCardDefs } from "../../../../packages/engines/comfyui-cordis/src/cardDefs.ts";
 import { getModel } from "../../../../packages/engines/comfyui-cordis/src/index.ts";
 import { laneContractOf } from "../../../../packages/web-kit/contracts/src/laneRelations.ts";
+import type { JsonValue } from "../../../../packages/estate/drafts/src/remote.ts";
 import { searchCards, searchFlows, flowSummaryRows } from "../../../../packages/harness/estate-queue/src/discloseRegistry.ts";
 import { fieldsOf } from "@melite/card-base/client";
 import { loadCard } from "../../../../packages/harness/estate-queue/src/loadPlane.ts";
@@ -493,8 +494,10 @@ describe("THE LIVE WALK — the measured door cost of the ideal path (the ratche
     const construct = meliteConstruct(estate);
     const skill = skillRead(estate);
     const exec = fakeExec(AbortSignal.timeout(5000), { agent: { id: 'session-vibe-walk' } });
-    const render = (tool: typeof load, args: unknown, value: unknown): string =>
-      (tool.output.render(args, value) as Array<{ text?: string }>).map((p) => p?.text ?? "").join("\n");
+    // the execute seat's result is the tool's own value type; the render
+    // door takes the tool's args as JsonValue
+    const render = (tool: typeof load, args: JsonValue, value: unknown): string =>
+      (tool.output.render(args, value as JsonValue) as Array<{ text?: string }>).map((p) => p?.text ?? "").join("\n");
 
     // 1. DISCOVER — the user's own sentence is the query (one call;
     // a miss falls back to the modality tag, the door's own taught

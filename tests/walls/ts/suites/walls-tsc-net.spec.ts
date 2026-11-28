@@ -153,7 +153,12 @@ describe("walls-tsc-net — the walls tier is typed, ratcheted, and rides the te
       return { verdict: judgeCounts(counts, readBaseline()), total: Object.values(counts).reduce((a, b) => a + b, 0) };
     })();
     expect(clean.ok, JSON.stringify({ fresh: clean.fresh, grew: clean.grew, stale: clean.stale })).toBe(true);
-    expect(total).toBeGreaterThan(0); // the priced census is non-empty — the ratchet has teeth to show
+    // THE DRAINED CENSUS (2026-11-28, the walls tsc drain's last batch):
+    // the baseline is empty and the tree types clean, so the priced
+    // total IS zero — pinned, so a row can never quietly grow back
+    // (the ratchet only lowers; the probe above is the teeth).
+    expect(total, "the walls tier carries no priced error").toBe(0);
+    expect(Object.keys(readBaseline()), "the baseline is empty — no row prices anything").toEqual([]);
     expect(existsSync(join(FACE_DIR, `.tsconfig.probe.${process.pid}.json`)), "the probe config is removed in a finally").toBe(false);
   }, 600_000);
 });

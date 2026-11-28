@@ -34,10 +34,12 @@ import type { LlmStreamSeam } from "../../../../packages/harness/melite-tools/sr
 /** The structural seam fake (the real LlmRuntime's Pick, test-light). */
 function seam(providers: Array<{ id: string; models: string[] }>): LlmStreamSeam {
   return {
-    listProviders: () => providers.map((p) => ({ id: p.id })),
+    // the fake advertises the id as its label — LlmProviderInfo/LlmModelInfo
+    // both carry a required human-readable name
+    listProviders: () => providers.map((p) => ({ id: p.id, name: p.id })),
     listModels: async (provider: string) => {
       const p = providers.find((row) => row.id === provider);
-      return (p?.models ?? []).map((id) => ({ id, provider }));
+      return (p?.models ?? []).map((id) => ({ id, provider, name: id }));
     },
     stream: () => {
       throw new Error("not exercised by this wall");

@@ -45,7 +45,7 @@ import { Context } from "@deepseek-ai/cordis";
 import "../../../helpers/boot-models.ts";
 import { modelsService } from "../../../../packages/engines/comfyui-cordis/src/models/models.ts";
 import { loadCardDefs, cardPackages } from "../../../../packages/engines/comfyui-cordis/src/cardDefs.ts";
-import type { CardDefinition } from "../../../../packages/engines/comfyui-cordis/src/service.ts";
+import type { CardDefinition } from "@melite/comfyui-card-kit/card-definition";
 import { CardRegistryService } from "../../../../packages/harness/estate-queue/src/cardsRegistry.ts";
 import { prepareCardParams } from "../../../../packages/harness/estate-queue/src/cardsCompose.ts";
 
@@ -97,14 +97,16 @@ export type CoverageRow = {
  *  the booted table, the card defs, and the consumer scan. */
 export function coverageCensus(defs: Map<string, CardDefinition>): { rows: CoverageRow[]; dead: CoverageRow[]; phantomBoards: string[] } {
   const svc = modelsService();
-  const families = [...svc.table.keys()].sort();
+  // the PUBLIC reads: registryIds() is the sorted table (one row per
+  // atom), modelIds() the served enumeration (ids ∪ their routes)
+  const families = svc.registryIds();
   const dirs = familyDirs();
-  const routes = svc.routes instanceof Map ? svc.routes : new Map(Object.entries(svc.routes as object));
+  const served = new Set(svc.modelIds());
   const boardedBy = new Map<string, string[]>();
   const phantom: string[] = [];
   for (const [cid, def] of defs) {
     for (const b of def.boarded ?? []) {
-      if (!families.includes(b) && !routes.has(b)) phantom.push(`${b} (boarded by card '${cid}' — resolves to no family and no route)`);
+      if (!families.includes(b) && !served.has(b)) phantom.push(`${b} (boarded by card '${cid}' — resolves to no family and no route)`);
       boardedBy.set(b, [...(boardedBy.get(b) ?? []), cid]);
     }
   }
@@ -112,7 +114,7 @@ export function coverageCensus(defs: Map<string, CardDefinition>): { rows: Cover
   const dead: CoverageRow[] = [];
   for (const fam of families) {
     const boards = boardedBy.get(fam) ?? [];
-    const unoffered = (svc.table.get(fam) as { unoffered?: boolean }).unoffered === true;
+    const unoffered = svc.registryModel(fam).unoffered === true;
     let boundBy: string[] = [];
     if (unoffered && boards.length === 0) {
       const selfDir = dirs.get(fam) ?? "";
@@ -163,7 +165,7 @@ describe("family-coverage (every family is reachable through the card plane)", (
     const WEIGHTS_FREE_LANES = [
       "input", // form_input passthrough — no weights vocabulary at all
     ];
-    const ENGINE_SIDE_OFFERS = [
+    const ENGINE_SIDE_OFFERS: string[] = [
       // the taggers name their checkpoints engine-side (variant
       // resolver_defaults.checkpoint); no estate channel promises
       // the bytes — the Run press works only on a hand-stocked
@@ -184,12 +186,15 @@ describe("family-coverage (every family is reachable through the card plane)", (
     ];
     const defs = await loadCardDefs();
     const svc = modelsService();
+    const served = new Set(svc.modelIds());
     const unpinned: string[] = [];
     const deadOffers: string[] = [];
     for (const [cid, def] of defs) {
       for (const b of def.boarded ?? []) {
-        const fam = svc.table.has(b) ? b : (svc.routes instanceof Map ? svc.routes.get(b) : undefined);
-        const decl = fam !== undefined ? svc.table.get(fam) : undefined;
+        // a board is an atom or a route; owningAtom folds a route to
+        // its atom (an atom owns itself), registryModel is the raw read
+        const fam = svc.owningAtom(b);
+        const decl = served.has(b) ? svc.registryModel(fam) : undefined;
         if (decl === undefined) continue; // phantom boards fire in arm 1
         const channel =
           decl.unoffered === true ? "unoffered" :
@@ -217,7 +222,7 @@ describe("family-coverage (every family is reachable through the card plane)", (
     for (const def of defs.values()) for (const b of def.boarded ?? []) boardedIds.add(b);
     for (const id of [...WEIGHTS_FREE_LANES, ...ENGINE_SIDE_OFFERS]) {
       if (!boardedIds.has(id)) unpinned.push(`${id}: pinned but no card boards it — the pin is stale`);
-      const decl = svc.table.get(id);
+      const decl = served.has(id) ? svc.registryModel(svc.owningAtom(id)) : undefined;
       if (decl === undefined) continue;
       const hasChannel =
         decl.unoffered === true ||
@@ -261,10 +266,12 @@ describe("family-coverage (every family is reachable through the card plane)", (
     // it into a vacuous green (the probe caught exactly that, so the
     // stub is the arm's soundness, not a convenience)
     const ctx = new Context();
-    (ctx as unknown as { queue: unknown }).queue = {
-      stateRoot: mkdtempSync(join(tmpdir(), "famcov-")),
-      stateRoots: [] as string[],
-    };
+    Object.assign(ctx, {
+      queue: {
+        stateRoot: mkdtempSync(join(tmpdir(), "famcov-")),
+        stateRoots: [] as string[],
+      },
+    });
     const registry = new CardRegistryService(ctx);
     await registry.prime();
     const deadLanes: string[] = [];
@@ -286,7 +293,6 @@ describe("family-coverage (every family is reachable through the card plane)", (
     }
     expect(probes, "the lane probe must drive at least one boarded pair — an empty loop is a vacuous green").toBeGreaterThan(0);
     expect(deadLanes, `boarded offers the run's own compose code cannot resolve:\n${deadLanes.join("\n")}`).toEqual([]);
-    await registry.dispose?.();
   }, 120_000);
 
   // F1, kill-residue audit 2026-10-12-audit-kill-residue: the

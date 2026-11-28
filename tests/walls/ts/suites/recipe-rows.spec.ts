@@ -356,8 +356,9 @@ const ACTION_CARDS_WITHOUT_ENVELOPE: string[] = [];
     // stateRoots manifest — mount the REAL queue on a temp root so
     // the admission judges with its trees (a seat-less registry
     // stands its sweep down, and a stood-down door admits anything)
-    const registry = new CardRegistryService(new Context());
-    new QueueService(registry.ctx, { stateRoot: mkdtempSync(join(tmpdir(), "recipe-rows-")) });
+    const ctx = new Context();
+    const registry = new CardRegistryService(ctx);
+    new QueueService(ctx, { stateRoot: mkdtempSync(join(tmpdir(), "recipe-rows-")) });
     await registry.prime();
     const lawful = registry.admitStageRelations("image-edit", {
       model: "qwen-img-edit-21",

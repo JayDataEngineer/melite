@@ -28,7 +28,7 @@ import { paramSchema } from "../../../../packages/models/h3/src/schema.ts";
 describe("THE H3 WINDOW PROJECTION SEAM — carrier, served envelope, and film rows are one surface", () => {
   it("the seam serves the three universes, sorted", () => {
     const spec = serveWindowSpec();
-    for (const [name, arr] of Object.entries({ carrierKeys: spec.carrierKeys, envelope: spec.envelope, filmRows: spec.filmRows }) as const) {
+    for (const [name, arr] of Object.entries({ carrierKeys: spec.carrierKeys, envelope: spec.envelope, filmRows: spec.filmRows })) {
       assert.deepEqual(arr, [...arr].sort(), `${name} is sorted — the wall diffs sets, never order`);
       assert.ok(arr.length > 20, `${name} is the full surface (saw ${arr.length} keys — a surface that empties is a hole, not a pass)`);
     }

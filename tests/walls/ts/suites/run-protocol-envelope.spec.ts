@@ -31,21 +31,18 @@ import { CARD_ENVELOPE_KEYS } from "../../../../packages/harness/estate-queue/sr
 import { DOOR_KNOB_PROBES } from "../../../../packages/harness/estate-queue/src/queueSubmit.ts";
 import { prepareCardParams } from "../../../../packages/harness/estate-queue/src/cardsCompose.ts";
 import type { ComposeSeat } from "../../../../packages/harness/estate-queue/src/cardsCompose.ts";
-import { deriveDecls } from "../../../../packages/harness/estate-queue/src/cardsFacts.ts";
-import type { ModelFactsRow } from "../../../../packages/harness/estate-queue/src/cardsFacts.ts";
+import { CardRegistryService } from "../../../../packages/harness/estate-queue/src/cardsRegistry.ts";
+import { QueueService } from "../../../../packages/harness/estate-queue/src/service.ts";
+import { Context } from "@deepseek-ai/cordis";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { LOADED_WAIT } from "../../../helpers/loaded-wait.ts";
 import { loadCardDefs } from "@melite/comfyui-cordis";
-import { loadFacts } from "@melite/comfyui-card-kit/facts";
-import { getModel, registryIds, registryModel } from "../../../../packages/engines/comfyui-cordis/src/models/models.ts";
 
 const QUEUE_SUBMIT_SRC = join(
   dirname(fileURLToPath(import.meta.url)),
   "..", "..", "..", "..",
   "packages", "harness", "estate-queue", "src", "queueSubmit.ts",
-);
-const FACTS_PATH = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..", "..", "..", "..",
-  "packages", "engines", "comfyui-cordis", "data", "model-facts.json",
 );
 
 /** The submit door's protocol vocabulary, pinned by the sweep arm:
@@ -85,17 +82,17 @@ describe("the run-protocol envelope (the press_key live red's wall)", () => {
     const defs = await loadCardDefs();
     assert.ok(defs.has("image-edit"), "the image-edit card is registered");
     const fam = [...defs.get("image-edit")!.boarded][0];
-    const factsRows = loadFacts(FACTS_PATH, { getModel, registryIds, registryModel }).models;
-    const seat: ComposeSeat = {
-      // the REAL projection — real defs x real facts rows, the same
-      // deriveDecls the registry serves (the live admission surface)
-      cardDecls: () => deriveDecls(defs, factsRows as unknown as Record<string, ModelFactsRow>),
-      modelFacts: () => factsRows as unknown as Record<string, ModelFactsRow>,
-      modelMids: () => new Set<string>([fam]),
-      resolveCardFamily: (mid: string) => (getModel(mid) !== undefined ? mid : fam),
-      objectInfo: () => ({}),
-      stateRoots: () => [],
-    } as ComposeSeat;
+    // THE LIVE SEAT (2026-11-28, the walls tsc drain): the real
+    // CardRegistryService primed the way the estate primes it, on a
+    // real QueueService's state root — its own deriveDecls, its own
+    // facts rows, its own address→family door. The retired hand fake
+    // cast two missing doors over (primeObjectInfo, readsSync) and
+    // re-spelled resolveCardFamily; the real seat has nothing to cast.
+    const ctx = new Context();
+    const registry = new CardRegistryService(ctx);
+    new QueueService(ctx, { stateRoot: mkdtempSync(join(tmpdir(), "run-protocol-envelope-")) });
+    await registry.prime();
+    const seat: ComposeSeat = registry;
     const body: Record<string, unknown> = {
       draft_id: "d1",
       test: false,
@@ -116,7 +113,7 @@ describe("the run-protocol envelope (the press_key live red's wall)", () => {
     for (const k of SUBMIT_BODY_KEYS) {
       assert.ok(!(k in prep.params), `protocol key '${k}' never rides the prepared card's params`);
     }
-  });
+  }, LOADED_WAIT());
 
   it("THE SWEEP: every key the submit door reads off the body is envelope-registered", () => {
     // The class contract: the submit door is the one place protocol

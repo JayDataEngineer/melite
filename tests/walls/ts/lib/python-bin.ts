@@ -9,7 +9,7 @@
 // ran must never look like a pass.
 import { spawnSync } from "node:child_process";
 
-let cached: string | null | undefined;
+let cached: string | undefined;
 
 /** The runnable python interpreter for this host, or a throw naming
  *  every candidate tried (never a silent skip). */

@@ -48,7 +48,7 @@ describe("the loras tray law", () => {
       writeFileSync(join(dir, "root_level.safetensors"), "names no family — never a row");
       const rows = trayLoraRows(dir);
       assert.deepEqual(
-        rows.map((r: { id: string, filename: string, families: string[], label: string, category: string, default_strength: number }) =>
+        rows.map((r) =>
           ({ id: r.id, filename: r.filename, families: r.families, label: r.label, category: r.category, default_strength: r.default_strength })),
         [
           {

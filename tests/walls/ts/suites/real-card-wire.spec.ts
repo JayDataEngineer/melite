@@ -305,10 +305,15 @@ describe("a wire between REAL composed cards resolves to a node that EXISTS", ()
     assert.ok(crossed, "the backward arrangement of two REAL cards did not resolve");
     // and the boundary the wire rides THROUGH aims at the producer:
     // the seam's eviction stays output-reachable in this arrangement too
+    const throughOf = (node: unknown): unknown => {
+      const inputs = (node as { inputs?: Record<string, unknown> }).inputs;
+      const through = inputs?.["through"];
+      return Array.isArray(through) ? (through[0] ?? "") : "";
+    };
     const boundary = Object.entries(plan.workflow).find(([key, node]) =>
       key.startsWith("__unload$") &&
       String((node as { class_type?: string }).class_type ?? "") === "MeliteBoundary" &&
-      String(((node as { inputs?: Record<string, unknown> }).inputs ?? {})["through"]?.[0] ?? "").startsWith("s_0::"),
+      String(throughOf(node)).startsWith("s_0::"),
     );
     assert.ok(boundary, "no __unload$ boundary mediates the backward wire with its through aimed at s_0");
   }, 120_000);

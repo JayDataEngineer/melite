@@ -142,6 +142,9 @@ interface GpuRow {
    *  IS the family declaration), else the model/card-def literal
    *  under its alias. Empty = no family named (not billable). */
   family: string
+  /** the it-block's raw span text — the h3 multi-window filter
+   *  counts its end_frame literals (h3Window keeps only the last) */
+  spanRaw: string
 }
 
 function rowsOf(file: string, src: string): GpuRow[] {

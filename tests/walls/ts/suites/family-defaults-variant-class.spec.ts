@@ -71,8 +71,8 @@ type DeclRow = {
 
 /** The family's default row — the DECL walk's own law (first
  *  declared = the default; the resolver and the walls pin it). */
-function defaultRow(decl: DeclRow): DeclRow["variants"][number] | undefined {
-  return (decl.variants ?? [])[0];
+function defaultRow(decl: DeclRow): NonNullable<DeclRow["variants"]>[number] | undefined {
+  return decl.variants?.[0];
 }
 
 let svc: CardRegistryService;

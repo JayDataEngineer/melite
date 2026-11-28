@@ -214,9 +214,9 @@ export default defineConfig({
   // 30s is the honest budget for a boot; nothing here takes 30s to
   // fail, and nothing here should be re-run instead of read. Under
   // the gate's loaded pool the BOOT_BUDGET stretch above carries the
-  // same law here at the root.
-  testTimeout: 30_000 * BOOT_POOL_STRETCH,
-  hookTimeout: 30_000 * BOOT_POOL_STRETCH,
+  // same law into every project below. (A root-level testTimeout is
+  // not a vite user config key — the copy that sat here typed red in
+  // the walls face and read nothing; removed 2026-11-28.)
   test: {
     projects: [
       {

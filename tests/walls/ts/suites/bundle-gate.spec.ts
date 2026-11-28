@@ -21,12 +21,18 @@
 import { afterEach, beforeEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import {
-  GUTTED_LANE_ENV,
   LANE_HEALTH_SERVICE,
   checkBundleGate,
   findMissingBundles,
   resolveAllowGuttedLane,
 } from "../../../../packages/web/melite-estate/src/bundle-gate.ts";
+
+/** The RETIRED env plane's variable name (deleted from src by
+ *  fb4989259 — "env plane joins the Config law"). Cited here as a
+ *  literal, never imported: the constant is gone, and a wall that
+ *  imported it was setting `process.env[undefined]` — four arms
+ *  judged the env plane dead through a key nobody reads. */
+const GUTTED_LANE_ENV = "MELITE_ALLOW_GUTTED_LANE";
 
 const TOOLS = "@melite/harness-tools";
 const DOORS = "@melite/harness-tools/doors";
@@ -42,9 +48,9 @@ function loaderWith(names: readonly string[]): { loader: { entries(): Array<{ op
   return { loader: { entries: () => names.map((name) => ({ options: { name } })) } };
 }
 
-// Ambient-env law (dsh-ci-test-reliability): a shell carrying the
-// opt-out would flip every refusal arm to degraded, so the wall owns
-// the variable — stashed once, cleared per case, restored after.
+// Ambient-env law (dsh-ci-test-reliability): the retired variable
+// is owned by the wall — stashed once, cleared per case, restored
+// after — so a shell carrying it can never mask the arms below.
 let envBefore: string | undefined;
 beforeEach(() => {
   envBefore = process.env[GUTTED_LANE_ENV];
@@ -144,7 +150,10 @@ describe("checkBundleGate — the broken tree refuses loud (the incident replay)
         assert.match(error.message, /gutted lane/);
         assert.match(error.message, /@melite\/harness-tools/);
         assert.match(error.message, /cannot resolve profile bundle/);
-        assert.match(error.message, new RegExp(GUTTED_LANE_ENV));
+        // the way out is the CONFIG field (fb4989259) — the retired
+        // env name would be a lie in the refusal's own words
+        assert.match(error.message, /allowGuttedLane/);
+        assert.doesNotMatch(error.message, new RegExp(GUTTED_LANE_ENV));
         return true;
       },
     );

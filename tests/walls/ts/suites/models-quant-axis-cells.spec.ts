@@ -68,7 +68,7 @@ const facts = factsFile.models
 const defs = await loadCardDefs()
 const BOARDED = new Set<string>()
 for (const def of defs.values()) {
-  for (const address of def.boarded ?? []) BOARDED.add(factsFile.owners[address] ?? address)
+  for (const address of def.boarded ?? []) BOARDED.add(factsFile.owners?.[address] ?? address)
 }
 
 // THE CELL-LESS VOICE (cards-variant.spec.ts:112-133 pins it as the
@@ -212,7 +212,7 @@ describe('THE QUANT-AXIS CELLS WALL — every offered coordinate serves (audit 0
         servedRows += 1
         const owner = (r as { owner?: string }).owner
         const quant = (r as { quant?: string }).quant
-        if (owner === undefined || !(byVariant.get(owner)?.has(quant))) {
+        if (owner === undefined || quant === undefined || !(byVariant.get(owner)?.has(quant))) {
           failures.push(`${decl.id}: the served spec carries a Quant row (owner ${String(owner)}, quant ${String(quant)}) no DECL cell declares — the projection invented a cell`)
         }
       }

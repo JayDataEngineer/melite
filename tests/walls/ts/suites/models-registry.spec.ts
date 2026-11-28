@@ -23,8 +23,8 @@ import {
   mergedDefaults,
   resolve,
   getModel,
-  ModelError,
 } from "../../../../packages/engines/comfyui-cordis/src/models/models.ts";
+import { ModelError } from "@melite/comfyui-card-kit/model-contract";
 
 
 // ── the DERIVED expectations (the flake audit, 2026-10-15) ───────

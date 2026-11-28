@@ -114,7 +114,7 @@ const defs = await loadCardDefs()
 const ROSTER: Array<{ card: string; family: string }> = []
 for (const [card, def] of defs) {
   for (const address of def.boarded ?? []) {
-    const family = owners[address] ?? address
+    const family = owners?.[address] ?? address
     if (!ROSTER.some((p) => p.card === card && p.family === family)) ROSTER.push({ card, family })
   }
 }

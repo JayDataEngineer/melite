@@ -43,6 +43,7 @@ import queuePlugin, {
 import type { RunsRuntimeService } from "../../../../packages/harness/estate-queue/src/runsRegistry.ts";
 import { runsRemotePlugin } from "@melite/estate-runs";
 import type { RunStartDoc } from "@melite/estate-runs";
+import { draftIdOf } from "@melite/contracts/benchStage";
 
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
@@ -234,7 +235,7 @@ test("W11 THE STOP-PUMP CONTRACTS: the running stop converges its draft row thro
     for (const [doc, receipt] of [["d_ok", a], ["d_two", b]] as const) {
       let row: Record<string, unknown> = {};
       for (let i = 0; i < 100; i++) {
-        const served = await ctx.draftsRemote.get(doc, sig) as Record<string, unknown>;
+        const served = await ctx.draftsRemote.get(draftIdOf(doc), sig) as Record<string, unknown>;
         row = ((served["stages"] as Array<Record<string, unknown>>).find((s) => s["id"] === "s_0"))!;
         if (row["runStatus"] === "stopped") break;
         await new Promise((r) => setTimeout(r, 50));

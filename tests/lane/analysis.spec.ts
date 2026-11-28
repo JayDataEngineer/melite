@@ -338,7 +338,11 @@ describe.skipIf(!REALS_SEATED)('the analyst — the PATH verdicts (the runbook r
     mintRun(root, { runId: 'run-mesh', status: 'completed', files: { 'img-to-mesh/creature.glb': realMesh } })
     const verdict = assessPath('3d', scanRunTree([root]))
     expect(verdict.state).toBe('pass')
-    expect(verdict.facts_placeholder).toBeUndefined()
+    // the pass carries its facts: the ok mirror and NO blocking reason
+    // (the retired `facts_placeholder` read a field PathVerdict never
+    // carried — an always-undefined assertion that judged nothing)
+    expect(verdict.ok).toBe(true)
+    expect(verdict.reasons).toEqual([])
   })
 
   it('a still-running run is NOT a receipt', () => {

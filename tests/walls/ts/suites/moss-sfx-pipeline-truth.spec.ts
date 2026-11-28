@@ -228,7 +228,7 @@ describe("THE PIPELINE-TRUTH WALL — every moss-sfx stated surface equals the v
     );
     // (b) the DECL's declared bound — the family door judges variant
     // presets against this row, so a looser ceiling admits dead runs.
-    const sfxAction = DECL.actions.find((a) => a.id === "sfx");
+    const sfxAction = DECL.actions?.find((a) => a.id === "sfx");
     assert.ok(sfxAction, "the DECL declares the sfx action");
     const durationRow = sfxAction.params.find((row) => row.name === "duration");
     assert.ok(durationRow?.bounds, "the DECL sfx action states duration bounds");

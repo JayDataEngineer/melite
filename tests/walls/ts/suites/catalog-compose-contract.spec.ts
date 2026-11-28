@@ -15,7 +15,7 @@
 import '../../../../tests/helpers/boot-models.ts'
 import { describe, it, expect } from 'vitest'
 import { loadCardDefs } from '@melite/comfyui-cordis'
-import type { CardDefinition } from '@melite/comfyui-cordis'
+import type { CardDefinition } from '@melite/comfyui-card-kit/card-definition'
 import { validateCatalogContract } from '@melite/catalog'
 import {
   cardSections,

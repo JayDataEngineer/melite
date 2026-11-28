@@ -90,7 +90,7 @@ describe("the models plane feeds the compose/flows plane (A2)", () => {
     };
     const roster = new Set(Object.keys(raw.rows ?? {}));
     const expected = new Set<string>(roster);
-    for (const [address, owner] of Object.entries(facts.owners)) {
+    for (const [address, owner] of Object.entries(facts.owners ?? {})) {
       if (roster.has(owner) && raw.rows?.[owner]?.frozen === undefined) expected.add(address);
     }
     assert.deepEqual(

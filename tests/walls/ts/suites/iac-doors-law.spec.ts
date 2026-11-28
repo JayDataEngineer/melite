@@ -102,14 +102,15 @@ function storeRoot(): string | undefined {
 
 describe("THE IAC LAW — the store is reconstructable from DECLs, through real doors", () => {
   it("the fresh-machine doors exist and are wired in package.json", () => {
-    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as Record<string, { scripts?: Record<string, string> }>;
-    const scripts = pkg.scripts!;
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { scripts?: Record<string, string> };
+    const scripts = pkg.scripts;
+    expect(scripts, "package.json carries a scripts table").toBeTypeOf("object");
     const doors: [string, string][] = [
       ["probe:fresh-clone", "tools/fresh-clone-probe.mjs"],
       ["rehearse:first-image", "tools/first-image-rehearsal.mjs"],
     ];
     for (const [door, tool] of doors) {
-      const line = scripts[door];
+      const line = scripts?.[door];
       expect(line, `package.json door ${door} names its tool`).toContain(tool);
       expect(existsSync(join(ROOT, tool)), `${tool} exists on disk`).toBe(true);
     }

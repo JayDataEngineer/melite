@@ -115,7 +115,7 @@ describe("the discovery door arms (live /v1 derivation)", () => {
     assert.notEqual(lora, undefined, "the lora modifier pack rides the spec");
     assert.ok(KREA_ROWS.length > 0, "krea-2 declares lora rows (census floor — the import rotted)");
     const want = KREA_ROWS.map((r) => r.id).sort();
-    const got = [...(lora!.options as Array<{ value: string }>)]
+    const got = [...(lora!.options ?? [])]
       .map((o) => o.value).sort();
     assert.deepEqual(got, want, "lora option values == the family's DECLARED row ids (KREA_ROWS)");
     // EVERY declared default_strength rides its option — ALL rows,
@@ -127,11 +127,11 @@ describe("the discovery door arms (live /v1 derivation)", () => {
     assert.ok(KREA_ROWS.some((r) => r.default_strength !== undefined),
       "krea-2's lora rows declare a default_strength (the wall requires the law to be there)");
     for (const row of KREA_ROWS) {
-      const opt = (lora!.options as Array<{ value: string; defaults: { strength?: number } }>)
+      const opt = (lora!.options ?? [])
         .find((o) => o.value === row.id)!;
       assert.notEqual(opt, undefined, `${row.id} has an option (the declared rows all ride)`);
       if (row.default_strength === undefined) continue;
-      assert.equal(opt?.defaults.strength, row.default_strength,
+      assert.equal(opt?.defaults?.strength, row.default_strength,
         `${row.id}: the option defaults carry the family's declared strength`);
     }
   });
@@ -314,7 +314,7 @@ describe("the discovery door arms (live /v1 derivation)", () => {
       assert.notEqual(opt, undefined, `${row.id} has an option (the declared rows all ride)`);
       assert.equal(opt.model, row.filename, `${row.id} stamps the union file`);
       assert.equal(opt.preprocessor, row.preprocessor, `${row.id} stamps the upstream-map note`);
-      assert.equal(opt.defaults.strength, row.default_strength, `${row.id} seeds its declared strength`);
+      assert.equal(opt.defaults?.strength, row.default_strength, `${row.id} seeds its declared strength`);
       assert.ok((opt.tooltip ?? "").length > 0, `${row.id} serves its tooltip`);
     }
     // the pack envelope rides mod_schemas under the pack name (the

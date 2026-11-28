@@ -110,6 +110,7 @@ function numericStamps(values: Record<string, unknown>): Record<string, number> 
 function mirrorSpec(row: ModelFactsRow): FormSpecDoc {
   const variants = (row.variants ?? []).map((v): FormVariantRow => ({
     id: v.id,
+    label: v.id, // the facts row carries no label; the mirror names the id
     group: v.group,
     route: v.route,
     defaults: { ...row.defaults, ...v.resolver_defaults },
@@ -184,7 +185,7 @@ describe("THE RUN-SIDE COMPOSABILITY WALL (the cure's own lane)", () => {
     for (const { fam, row } of envelopeFamilies()) {
       for (const v of variantRows(row)) {
         const stamps = { ...row.defaults, ...v.resolver_defaults };
-        const off = judgeSamplerEnvelope(stamps, v.sampler_envelope, { id: v.id, route: v.route });
+        const off = judgeSamplerEnvelope(stamps, v.sampler_envelope ?? null, { id: v.id, route: v.route });
         judged += 1;
         if (off !== null) {
           failures.push(`${fam} variant ${v.id}: the UNSTATED base rides ${off.knob}=${String((stamps as Record<string, unknown>)[off.knob])} outside its own declared envelope — the door stamps it unjudged (silent)`);

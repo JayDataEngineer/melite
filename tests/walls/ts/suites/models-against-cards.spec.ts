@@ -2228,7 +2228,7 @@ describe("THE SNAPSHOT↔MERGE SPLIT (no lying snapshot rows)", () => {
 
   /** The snapshot rows of one family, keyed by tree name. */
   function snapshotsOf(id: string) {
-    return new Map(getModel(id).snapshot_provisions.map((r) => [r.name, r]));
+    return new Map((getModel(id).snapshot_provisions ?? []).map((r) => [r.name, r]));
   }
 
   it("exactly four snapshot rows exist: the two TTS trees, the kimodo rig, and the joycaption tree", () => {
@@ -2340,7 +2340,7 @@ describe("THE SNAPSHOT↔MERGE SPLIT (no lying snapshot rows)", () => {
     // (judged by the linkability wall's register arm); this arm
     // keeps the split itself: fetchable trees dual-declared, merges
     // hand-only.
-    const names = (id: string): string[] => getModel(id).hand_placed_weights.map((w) => w.name);
+    const names = (id: string): string[] => (getModel(id).hand_placed_weights ?? []).map((w) => w.name);
     const ttsPlaced = names("qwen3-tts");
     assert.ok(
       ttsPlaced.some((w) => w.endsWith("Qwen3-TTS-12Hz-0.6B-Base")),

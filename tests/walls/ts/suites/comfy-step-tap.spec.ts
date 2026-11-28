@@ -163,7 +163,7 @@ const runAgainstFake = async (
       },
       engine.url,
     );
-    return { folds, replaySuspect: out.replaySuspect, engine };
+    return { folds, replaySuspect: out.replaySuspect === true, engine };
   } catch (e) {
     engine.close();
     throw e;

@@ -37,7 +37,7 @@ const VENV_PYTHON = "/home/user/tools/comfyui/.venv/bin/python";
  *  template absent); ENOENT is an absent venv BINARY (the CI box —
  *  the spawn never exits, so status is null). Every other failure is
  *  the probe's red and must surface. */
-function venvStandDown(failure: { status?: number | null; code?: string }): boolean {
+function venvStandDown(failure: { status?: number | null; code?: string; signal?: string }): boolean {
   return failure.status === 3 || failure.code === "ENOENT";
 }
 

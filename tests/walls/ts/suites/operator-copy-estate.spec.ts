@@ -88,8 +88,8 @@ interface Seat {
  *  function as `undefined`). Only a PLAIN-OBJECT extra counts: the
  *  serialized envelope's sibling, else the live bag under meta. */
 function bagOf(node: SchemaNode): Record<string, unknown> {
-  const own = node.extra as unknown;
-  if (own !== null && typeof own === "object") return own;
+  const own: unknown = node.extra;
+  if (own !== null && typeof own === "object") return own as Record<string, unknown>;
   const meta = node.meta as { extra?: unknown } | undefined;
   if (meta !== undefined && meta.extra !== null && typeof meta.extra === "object") {
     return meta.extra as Record<string, unknown>;

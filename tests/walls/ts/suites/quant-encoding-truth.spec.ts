@@ -108,7 +108,11 @@ for (const id of registryIds()) {
   const familyServed = new Set<string>()
   const familyLane = decl.lane_inputs ?? {}
   for (const variant of decl.variants) {
-    const variantLane = { ...familyLane, ...(variant.lane_inputs ?? {}) }
+    // DIFFUSION_KEYS spans unet | dit | checkpoint; no lane type spells all
+    // three (and a lane carries numbers too — sampling_shift), so the
+    // merged lane is read as the mixed map it is; the string guard below
+    // is the judge
+    const variantLane: Record<string, unknown> = { ...familyLane, ...(variant.lane_inputs ?? {}) }
     for (const cell of variant.cells) {
       const seat = `${id}/${variant.id} quant '${cell.quant}'`
       // [1] TRUTH — the download truth first, then the inherited
@@ -118,7 +122,7 @@ for (const id of registryIds()) {
         names.push(cell.artifact.source_url.split('/').pop() ?? '')
       }
       if (!cell.artifact) {
-        const cellLane = cell.lane_inputs ?? {}
+        const cellLane: Record<string, unknown> = cell.lane_inputs ?? {}
         for (const key of DIFFUSION_KEYS) {
           const v = cellLane[key] ?? variantLane[key]
           if (typeof v === 'string' && v) names.push(v)

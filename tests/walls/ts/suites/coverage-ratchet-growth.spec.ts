@@ -175,7 +175,10 @@ describe("ciFloorRows — CI'S OWN FACE, READ OFF THE SUMMARY", () => {
     for (const [rel, metric, pct] of readings) frozen[`${REPO}/${rel}`][metric] = face(pct, 100, 100);
     const rows = ciFloorRows(frozen, real);
     const expected = readings
-      .filter(([rel, metric, pct]) => (real[`**/${rel}`]?.[metric] ?? null) !== null && real[`**/${rel}`][metric] > pct)
+      .filter(([rel, metric, pct]): boolean => {
+        const reading = real[`**/${rel}`]?.[metric] ?? null;
+        return reading !== null && reading > pct;
+      })
       .map(([file, metric, pct]) => ({ file, metric, pct, floor: real[`**/${file}`][metric] }));
     expect(rows).toEqual(expected);
     // The burn is still a burn: all four readings sit below their floors today.

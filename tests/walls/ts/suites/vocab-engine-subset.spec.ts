@@ -37,7 +37,7 @@ const FIXTURE = new URL("../../fixtures/pinned-combos.min.json", import.meta.url
 
 type VocabFixture = Record<string, string[]>;
 
-const deadNames = (served: string[], engine: string[]) =>
+const deadNames = (served: readonly string[], engine: readonly string[]) =>
   served.filter((n) => !engine.includes(n));
 
 describe("THE ENGINE-SUBSET WALL — the kit's vocabularies name only what the engine runs", () => {

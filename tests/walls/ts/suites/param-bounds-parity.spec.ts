@@ -498,7 +498,7 @@ describe("THE PARAM-BOUNDS PARITY WALL — the card's schema and the action's ro
     // SCHEMA PLANE (the zod vocabulary members, read off the
     // schema's own dict — the fieldDomains structural read): a
     // vocabulary→z.string regression stops being a union here.
-    const dict = (inputPrepSchema as unknown as { dict: Record<string, { type?: string; list?: ReadonlyArray<{ value?: unknown }> }> }).dict;
+    const dict = (inputPrepSchema as unknown as { dict: Record<string, { type?: string; list?: ReadonlyArray<{ value?: unknown }>; meta?: Record<string, unknown> }> }).dict;
     const mediaField = dict["media_type"];
     assert.ok(mediaField !== undefined, `input-prep's schema dict carries no "media_type" field`);
     assert.equal(

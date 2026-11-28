@@ -214,6 +214,7 @@ describe("U1 PRODUCER AGREEMENT: every flow producer is bound (declared bindings
           inputNames[sid] = namesFor;
           rows.push({
             stageId: sid,
+            card: undefined, // run-commissioned, not card-commissioned
             workflow: params["workflow"] as MergeRow["workflow"],
             outputs: (st["outputs"] ?? {}) as MergeRow["outputs"],
             outputNodes: ((params["output_nodes"] ?? {}) as MergeRow["outputNodes"]),

@@ -191,7 +191,7 @@ describe("run-door single resolve + strict resurrect (purge §7 P7)", () => {
       // (journey SR MINOR: an orphan+order double-listing cure would
       // pass the arm above — the ghost rides ONE surface, orphans.)
       assert.ok(
-        !plan.order.includes("run-ghost"),
+        !plan.order.some((id) => id === "run-ghost"),
         "unreadable sidecar double-listed — orphans only, got: " + JSON.stringify(plan),
       );
     } finally {

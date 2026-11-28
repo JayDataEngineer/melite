@@ -59,7 +59,7 @@ import type { ModelFacts } from "@melite/comfyui-card-kit/facts";
 import type { CardDefinition } from "@melite/comfyui-card-kit/card-definition";
 import { getModel, registryIds, registryModel } from "../../../../packages/engines/comfyui-cordis/src/models/models.ts";
 import { fieldsOfEnvelope } from "../../../../packages/web/card-base/src/spec.ts";
-import { film as _filmSentinel } from "../../../../packages/models/h3/src/index.ts";
+import _filmSentinel from "../../../../packages/models/h3/src/index.ts";
 import { paramSchema } from "../../../../packages/models/h3/src/schema.ts";
 import { REF_CAPS } from "../../../../packages/models/h3/src/timelineContract.ts";
 import { H3_LORA_ROWS } from "../../../../packages/models/h3/mods/loras.ts";

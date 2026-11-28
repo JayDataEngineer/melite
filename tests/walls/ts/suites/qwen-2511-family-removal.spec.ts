@@ -42,7 +42,7 @@
  * Run: npx vitest run tests/walls/ts/suites/qwen-2511-family-removal.spec.ts
  */
 import { describe, it, expect } from "vitest";
-import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, existsSync, type Dirent } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -151,7 +151,7 @@ describe("the qwen-img-edit-2511 family removal (operator 2026-11-09)", () => {
 function servedDocs(): string[] {
   const out: string[] = [];
   const walk = (dir: string): void => {
-    let entries: ReturnType<typeof readdirSync>;
+    let entries: Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {

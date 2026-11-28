@@ -208,7 +208,7 @@ describe("the defaults cascade is the cordis primitive (A3)", () => {
   it("the framework symbol is the REAL one (no reimplementation)", async (): Promise<void> => {
     // resolveConfig must exist on a plain Service subclass built
     // the same way — proving we ride the shipped class, not a copy
-    class Probe extends Service {
+    class Probe extends Service<{ steps?: number; cfg?: number }> {
       constructor(ctx: Context) {
         super(ctx, "probe.a3");
       }
@@ -227,8 +227,7 @@ describe("the defaults cascade is the cordis primitive (A3)", () => {
     // the framework's OWN resolver, invoked on a live service the
     // way the models plane invokes it, must merge the two layers.
     const probe = new Probe(ctx);
-    const merged = probe[symbols.resolveConfig]({ steps: 9 }, { steps: 52, cfg: 3.5 }) as
-      { steps?: unknown; cfg?: unknown };
+    const merged = probe[symbols.resolveConfig]({ steps: 9 }, { steps: 52, cfg: 3.5 });
     assert.equal(merged.steps, 52, "the head layer wins (the cascade's own law)");
     assert.equal(merged.cfg, 3.5, "the head's own keys ride");
     // E-C4 (the wall audit, 2026-09-28): the grep used to read

@@ -43,6 +43,7 @@ import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { installLaneStoreOverlay, restoreLaneStoreOverlay } from "../../../helpers/lane-store-overlay.ts";
 import { Context } from "@deepseek-ai/cordis";
 import { CardRegistryService } from "../../../../packages/harness/estate-queue/src/cardsRegistry.ts";
+import { factsPath } from "../../../../packages/harness/estate-queue/src/cardsFacts.ts";
 import { FlowsSeatService } from "../../../../packages/harness/estate-queue/src/flowsData.ts";
 import { selectCardVariant } from "../../../../packages/harness/estate-queue/src/cardsVariant.ts";
 import { prepareCardParams } from "../../../../packages/harness/estate-queue/src/cardsCompose.ts";
@@ -226,11 +227,16 @@ describe("THE OFFERED-CELLS CONTRACT — no bad variants, no bad quants, no bad 
   it("COMPOSE: every offered cell composes a real, engine-owned graph", async () => {
     const defs = await loadCardDefs();
     const facts = svc.modelFacts();
+    // compose() takes the card-kit's ModelFacts view of the SAME
+    // facts document the registry serves (its ModelFactsRow spelling
+    // is the other name for these rows) — derived through the same
+    // loadFacts door the registry reads, never cast across
+    const composeFacts = loadFacts(factsPath(), svc.readsSync()).models;
     const bad: string[] = [];
     for (const cell of roster) {
       const def = defs.get(cell.card)!;
       const famRow = facts[cell.atom]!;
-      const modelDoc = facts[cell.atom]!;
+      const modelDoc = composeFacts[cell.atom]!;
       // the run path's own merged view for this cell (overlay stamps
       // and all) — the params the compose would actually receive
       let prepared: Record<string, unknown> = {};

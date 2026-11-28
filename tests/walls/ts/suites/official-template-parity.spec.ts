@@ -83,6 +83,10 @@ describe.each([
       canonical: CANON,
       leg,
       ours,
+      // the same lane spec the leg was walked with (the CLI contract:
+      // compareLane carries it for symmetry with activePipeline)
+      lanePrimitive: 'Switch to Trellis2',
+      laneValue: lane === 'trellis',
       absentAllowed: ABSENT_ALLOWED,
       extraAllowed: EXTRA_ALLOWED,
       inputIgnore: INPUT_IGNORE,

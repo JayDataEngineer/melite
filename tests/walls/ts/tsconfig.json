@@ -7,8 +7,12 @@
     // DOM: suites reach client-plane sources (card-base, the h3
     // timeline UI) through the facade — without the DOM lib every
     // document/window touch TS2503s/TS2812s under this face while the
-    // package's own client face types it clean.
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // package's own client face types it clean. ES2024 (2026-11-28,
+    // the walls tsc drain): the repo's base lib (tsconfig.base.json)
+    // — the vendored timer source the suites load types
+    // Promise.withResolvers under its own es2024 face, and a face one
+    // lib lower reds vendor source it never owns.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     // the same client plane: .tsx sources and the suites that import
     // them (TS6142 without it).
     "jsx": "react-jsx",

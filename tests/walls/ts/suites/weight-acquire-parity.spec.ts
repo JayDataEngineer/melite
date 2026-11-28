@@ -144,7 +144,9 @@ describe("THE WEIGHT-OFFER PARITY WALL — a Download button may exist only wher
         ...(decl.provisions ?? []).map((p) => p.name),
         ...(decl.snapshot_provisions ?? []).map((p) => p.name),
       ]);
-      const hand = new Set(decl.hand_placed_weights ?? []);
+      // the hand class is keyed by the leaf NAME (the row's own name is
+      // the path leaf the lane spells) — a Set of rows never held a string
+      const hand = new Set((decl.hand_placed_weights ?? []).map((w) => w.name));
       // every lane's model_path leaf must land in a class
       const lanes = (decl as { lane_inputs?: Record<string, unknown> }).lane_inputs ?? {};
       for (const [lane, inputs] of Object.entries(lanes)) {

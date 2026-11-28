@@ -277,7 +277,7 @@ export function findCopyViolations(file: string, sourceText: string): CopyViolat
     // JSX children. Only the child positions (index 2+) count — the
     // tag and props arguments are structure, never prose.
     if (ts.isCallExpression(node) && node.arguments.length > 2
-      && (node.expression.kind === ts.SyntaxKind.Identifier && (node.expression as ts.Identifier).text === 'h')) {
+      && (node.expression.kind === ts.SyntaxKind.Identifier && (node.expression as tsType.Identifier).text === 'h')) {
       for (const arg of node.arguments.slice(2)) {
         if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
           report(arg, arg.text, 'h() child', true)

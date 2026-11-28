@@ -82,7 +82,7 @@ interface VariantDecl {
 
 interface FamilyDeclShape {
   variants?: VariantDecl[];
-  runtime?: { name: string; rel: string[]; sentinel: string[]; command: string };
+  runtime?: { name: string; rel: string[]; sentinel: string[]; command: string; consuming_param?: string };
 }
 
 const defs = await loadCardDefs();

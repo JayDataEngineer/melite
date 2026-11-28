@@ -48,7 +48,7 @@ function roster(): { addresses: Set<string>; variants: Set<string>; quants: Set<
     const row = registryModel(fam);
     for (const variant of row.variants ?? []) {
       variants.add(variant.id);
-      for (const cell of variant.cells ?? []) quants.add(cell.id);
+      for (const cell of variant.cells ?? []) quants.add(cell.quant);
     }
   }
   return { addresses, variants, quants };
