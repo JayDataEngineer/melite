@@ -30,6 +30,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { LOADED_WAIT } from "../../../../tests/helpers/loaded-wait.ts";
 import { Context } from "@deepseek-ai/cordis";
 import { ProvisioningService } from "../src/index.ts";
 import type {
@@ -364,10 +365,16 @@ describe("the stall auto-recovery loop (the \"will never finish\" burn, 2026-11-
       // the wire opens via the declaration resolve + lock handoff —
       // advance fake time in small steps while flushing the real-i/o
       // hops between steps (the watchdog tickles safely: its stall
-      // arm needs a LATE byte count, far past the open rounds)
+      // arm needs a LATE byte count, far past the open rounds). The
+      // ROUNDS bound fake time (the step count is the arm's design);
+      // the HOPS per round are real i/o and ride the loaded budget —
+      // a fixed ten starved the open under the full gate's load
+      // (push #7, 2026-11-28: "the first flight opened", 0 !== 1,
+      // load ~28 on 24 cores; green alone every time).
+      const hopsPerRound = LOADED_WAIT() / 30;
       for (let round = 0; calls === 0 && round < 100; round += 1) {
         await vi.advanceTimersByTimeAsync(10);
-        for (let hop = 0; hop < 10; hop += 1) {
+        for (let hop = 0; hop < hopsPerRound; hop += 1) {
           await new Promise((resolve) => { setImmediate(resolve); });
         }
       }
@@ -387,7 +394,7 @@ describe("the stall auto-recovery loop (the \"will never finish\" burn, 2026-11-
       let midPause = service.progressOf(id);
       for (let round = 0; !/re-opening the fetch at the kept offset/.test(String(midPause?.detail ?? "")) && round < 160; round += 1) {
         await vi.advanceTimersByTimeAsync(25);
-        for (let hop = 0; hop < 10; hop += 1) {
+        for (let hop = 0; hop < hopsPerRound; hop += 1) {
           await new Promise((resolve) => { setImmediate(resolve); });
         }
         midPause = service.progressOf(id);
@@ -401,7 +408,9 @@ describe("the stall auto-recovery loop (the \"will never finish\" burn, 2026-11-
       // and aborts its own attempt controller BEFORE the wire opens
       await context.fiber.dispose();
       for (let round = 0; calls === 1 && round < 100; round += 1) {
-        await new Promise((resolve) => { setImmediate(resolve); });
+        for (let hop = 0; hop < hopsPerRound; hop += 1) {
+          await new Promise((resolve) => { setImmediate(resolve); });
+        }
       }
       assert.equal(calls, 2, "the re-open ran and died instantly on its pre-aborted attempt (the already-aborted guard)");
       const settled = service.progressOf(id);
