@@ -14,8 +14,8 @@
  * — and TimelineScrollbar, whose ONLY consumer is the cluster's own
  * Timeline — is VENDORED-INERT: zero product mounts (superseded by
  * MotionTimelineBar at the h3 studio header), kept deliberately as
- * the vendored upstream reference (provenance-walled at
- * test/vendored-provenance.spec.ts, exercised by its own draw/
+ * the vendored upstream reference (upstream-fidelity-walled at
+ * test/vendored-upstream.spec.ts, exercised by its own draw/
  * interactions/primitives specs). The coverage baseline's sub-100
  * rows over this subtree are the vendored-inert intent, not
  * test-owing debt — the wave spends no tests on corpses.)

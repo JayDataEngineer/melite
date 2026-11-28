@@ -1,7 +1,7 @@
 // timelineScrollbar.spec.tsx — THE SCROLLBAR GEOMETRY LAW (the
 // 2026-11-05 merge row's debt 1: the F1 visor zoom re-home created
 // exported API surface with NO direct behavior test — 0% measured;
-// vendored-provenance judged origin, not behavior). This wall pins
+// vendored-upstream judged the tree's identity, not behavior). This wall pins
 // the math the operator's hand feels: the thumb covers the visible
 // window as a fraction of the full envelope (clamped 8–97%, capped
 // below 100 so it never reads as a divider), pans left-to-right

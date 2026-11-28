@@ -132,7 +132,7 @@ describe("the playhead loop is single-tenant (R-E1)", () => {
 // end-of-timeline reset, the mid-cue offset/skip-past-end start law,
 // and scheduleFadeAutomation's four regions + offset translation +
 // dur/2 clamp (the export whose JSDoc said "Public for unit testing"
-// while no test imported it — the provenance lie).
+// while no test imported it — the JSDoc's false claim).
 import { scheduleFadeAutomation } from "../src/playback/useAudioPlayback.ts"
 import type { AudioCue, AudioTrackDef } from "@melite/contracts"
 

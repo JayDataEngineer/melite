@@ -28,17 +28,23 @@
 //                          headroom lets a cure pay for a relapse in
 //                          the same file. The baseline only shrinks.
 //
-// The comparator is pure and exported (the wall judges each arm on
-// its own path); the runner is the one tsc invocation both seats share.
+// The comparator, the ledger's reader and its renderer are the shared
+// law (scripts/baseline-rows.mjs — concrete-terms-ratchet rides it too);
+// the runner is the one tsc invocation both seats share.
 //
 //   node scripts/walls-tsc-ratchet.mjs                   judge (exit 1 red)
 //   node scripts/walls-tsc-ratchet.mjs --write-baseline   lower the rows
 
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
+// THE SHARED LEDGER LAW (scripts/baseline-rows.mjs): the comparator, the
+// ledger's reader and its renderer are one implementation for every
+// per-file ratchet the estate seats (concrete-terms rides it too).
+import { judgeCounts, readBaselineRows, renderBaseline } from "./baseline-rows.mjs";
+export { judgeCounts, renderBaseline };
 
 const execFileP = promisify(execFile);
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,6 +54,12 @@ export const BASELINE = join(ROOT, "scripts/walls-tsc-baseline.json");
 const tscPath = () => execFileSync(process.execPath, [join(ROOT, "tools", "tsc-path.mjs")], { encoding: "utf8" }).trim();
 
 const ERROR_LINE = /^(.+?)\(\d+,\d+\): error TS\d+:/;
+
+/** The walls ledger's rows, validated by the shared reader.
+ *  @returns {Record<string, number>} */
+export function readBaseline() {
+  return readBaselineRows(BASELINE, ROOT, "walls-tsc");
+}
 
 /** Per-file error counts from tsc's stdout — repo-relative paths, the
  *  face run from the repo root so package sources the face reaches key
@@ -64,30 +76,6 @@ export function parseTscOutput(text) {
     counts[file] = (counts[file] ?? 0) + 1;
   }
   return counts;
-}
-
-/** THE LAW. Three refusals, each reported on its own list so a red
- *  names its class: `fresh` (an erring file no row prices), `grew`
- *  (above the row), `stale` (below the row — lower it). Files the
- *  baseline prices at zero are ordinary rows: a single error is growth.
- *  @param {Record<string, number>} actual
- *  @param {Record<string, number>} baseline
- *  @returns {{ok: boolean, fresh: Array<[string, number]>, grew: Array<[string, number, number]>, stale: Array<[string, number, number]>, priced: number}} */
-export function judgeCounts(actual, baseline) {
-  const fresh = [];
-  const grew = [];
-  const stale = [];
-  for (const [file, count] of Object.entries(actual)) {
-    if (count === 0) continue;
-    if (!(file in baseline)) fresh.push([file, count]);
-    else if (count > baseline[file]) grew.push([file, baseline[file], count]);
-  }
-  for (const [file, row] of Object.entries(baseline)) {
-    const count = actual[file] ?? 0;
-    if (count < row) stale.push([file, row, count]);
-  }
-  const priced = Object.keys(baseline).filter((f) => (actual[f] ?? 0) > 0).length;
-  return { ok: fresh.length === 0 && grew.length === 0 && stale.length === 0, fresh, grew, stale, priced };
 }
 
 /** Run the face once. With `extraFiles` (the wall's firing probe) a
@@ -133,28 +121,6 @@ export async function runWallsTsc(opts = {}) {
   } finally {
     if (probe) rmSync(probe, { force: true });
   }
-}
-
-/** The tracked rows, validated: every key a file that exists, every
- *  value a positive integer (a zero row is a stale row).
- *  @returns {Record<string, number>} */
-export function readBaseline() {
-  const raw = JSON.parse(readFileSync(BASELINE, "utf8"));
-  const out = {};
-  for (const [file, count] of Object.entries(raw)) {
-    if (!Number.isInteger(count) || count <= 0) throw new Error(`walls-tsc-baseline: row '${file}' carries ${count} — a row is a positive integer (a clean file has no row)`);
-    if (!existsSync(join(ROOT, file))) throw new Error(`walls-tsc-baseline: row '${file}' names no file — a ghost row is a ratchet nobody can lower`);
-    out[file] = count;
-  }
-  return out;
-}
-
-/** The rows sorted by key, one trailing newline (the file-end law).
- *  @param {Record<string, number>} counts
- *  @returns {string} */
-export function renderBaseline(counts) {
-  const rows = Object.fromEntries(Object.keys(counts).filter((f) => counts[f] > 0).sort().map((f) => [f, counts[f]]));
-  return JSON.stringify(rows, null, 2) + "\n";
 }
 
 /** One judged run — the tier both seats print. Returns the verdict

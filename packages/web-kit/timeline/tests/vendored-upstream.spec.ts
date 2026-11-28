@@ -1,5 +1,5 @@
 /**
- * vendored-provenance.spec.ts — THE VENDORED PROVENANCE LAW (F2, the
+ * vendored-upstream.spec.ts — THE VENDORED UPSTREAM LAW (F2, the
  * nativity audit 2026-11-05). The kit's pull-diff claim ("the
  * `viser-timeline/` subtree keeps upstream structure so later upstream
  * pulls diff clean", the viser barrel's own header) was FALSE: the
@@ -37,7 +37,7 @@ const readSrc = (dir: string, f: string): string => readFileSync(join(dir, f), "
 const codeOnly = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(?<!:)\/\/[^\n]*/g, "")
 
-describe("the vendored provenance law (viser-timeline carries upstream files only)", () => {
+describe("the vendored upstream law (viser-timeline carries upstream files only)", () => {
   it("no vendored file imports estate atoms, carries a testid, breaches outward for CSS, or owns copy (F2)", () => {
     const offenders: string[] = []
     for (const f of viserFiles()) {
@@ -69,7 +69,7 @@ describe("the vendored provenance law (viser-timeline carries upstream files onl
       try { ok = !readSrc(TIMELINE, f).startsWith("// SPDX-FileCopyrightText:") } catch { ok = false }
       if (!ok) offenders.push(`${f}: missing beside the vendored dir (or wrongly SPDX'd) — the melite module must live outside`)
     }
-    expect(offenders, `provenance drift:\n${offenders.join("\n")}`).toEqual([])
+    expect(offenders, `upstream drift:\n${offenders.join("\n")}`).toEqual([])
   })
 
   it("the zoom cluster's copy rides timelineCopy (one owner), never the component", () => {

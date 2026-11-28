@@ -77,7 +77,7 @@ export function createVariantSlice(set, get) {
                 // comes from the segment's params (the seed used to generate the
                 // current primary); if absent, fall back to 0. E3.3: the demoted
                 // entry's kind defaults to 'seed' — we don't track the primary's
-                // provenance separately, so this loses kind info on demote. That's
+                // kind separately, so this loses kind info on demote. That's
                 // acceptable: variants IN the list always carry their true kind.
                 const demotedEntry = target.videoUrl
                     ? {
@@ -85,7 +85,7 @@ export function createVariantSlice(set, get) {
                         // THE FAMILY DEFAULT, NOT ZERO (the census's M9): a
                         // seedless persisted segment demoted to 0 recorded a REAL
                         // deterministic seed 0 — a different render, which the
-                        // picker then misreports as provenance. The film clock's
+                        // picker then misreports as the recorded seed. The film clock's
                         // default lives in DEFAULT_SEGMENT_PARAMS (42).
                         seed: target.params?.seed ?? DEFAULT_SEGMENT_PARAMS.seed,
                         videoUrl: target.videoUrl,

@@ -626,7 +626,7 @@ describe("variants", () => {
     // THE FAMILY DEFAULT, NOT 0 (the census's M9): a seedless
     // segment's promoted take inherits the declared segment seed; a
     // literal 0 recorded a real deterministic seed 0 — a different
-    // render, misreported as provenance in the picker.
+    // render, misreported as the recorded seed in the picker.
     assert.equal(got.variants?.[0]?.seed, DEFAULT_SEGMENT_PARAMS.seed);
   });
   it("setVariants no-ops on unknown segments", () => {
