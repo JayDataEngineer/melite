@@ -28,6 +28,11 @@
       # base64 class — coverage debt references, never keys. The TS
       # seed above is the same table's source home.
       '''tools/coverage-baseline\.json$''',
+      # the banned-origin-label ratchet's ledger
+      # (scripts/concrete-terms-baseline.json): per-file rows whose
+      # slash-bearing keys run past 32 chars in the base64 class —
+      # the drain's priced counts, never keys.
+      '''scripts/concrete-terms-baseline\.json$''',
       '''tests/walls/ts/suites/coverage-baseline-ratchet\.spec\.ts''',
       '''(^|/)package\.json$''',
       '''packages/engines/comfyui-cordis/models/(.*/)?nodes\.yaml$''',
@@ -64,7 +69,7 @@
       '''packages/models/h3/''',
       '''packages/video/h3-timeline/''',
       # web client bundles and contracts: slash-joined event-key
-      # chains (provenance/runStatus/result/title).
+      # chains (authorship/runStatus/result/title).
       '''packages/web-kit/contracts/''',
       '''packages/(motion/motion|web/card-base|web/infer-gallery|web/melite-card-view|web/melite-card-deck)/lib/client\.js$''',
       # three-client's bundle (2026-11-19): three.js import path

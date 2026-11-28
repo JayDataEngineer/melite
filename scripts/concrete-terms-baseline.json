@@ -1,6 +1,5 @@
 {
   ".github/workflows/release-publish.yml": 4,
-  ".gitleaks.toml": 1,
   "SECURITY.md": 1,
   "packages/engines/comfyui-card-kit/lib/model-contract.d.ts": 1,
   "packages/engines/comfyui-card-kit/src/model-contract.ts": 1,
