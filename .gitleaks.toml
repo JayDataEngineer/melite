@@ -67,6 +67,12 @@
       # h3 model family + timeline card code and tests: node class
       # names and the family's census SHAs ride src, lib, and specs.
       '''packages/models/h3/''',
+      # krea-2's DECL rows (mods/loras.ts + its lib emit): the mods
+      # rows' HuggingFace URLs — slash-bearing repo/resolve paths in
+      # the base64 class — are fetch references, never keys (the
+      # banned-origin-label drain re-touched every row line,
+      # 2026-11-28).
+      '''packages/models/krea-2/''',
       '''packages/video/h3-timeline/''',
       # web client bundles and contracts: slash-joined event-key
       # chains (authorship/runStatus/result/title).
