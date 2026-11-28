@@ -97,7 +97,7 @@ function spawnTee(cmd, args, opts = {}) {
       cwd: REPO,
       stdio: ["ignore", "pipe", "pipe"],
       shell: opts.shell ?? false,
-      env: opts.env,
+      env: opts.env ?? batteryEnv,
     });
     let out = "";
     const tee = (chunk) => { out += chunk; process.stdout.write(chunk); };
@@ -257,6 +257,20 @@ if (!existsSync(vitest)) {
 }
 
 const shell = process.platform === "win32";
+
+// THE BATTERY'S CEILING (2026-11-28, push #7): the battery runs the
+// WHOLE fleet beside the box's standing load, and its vitest tiers
+// inherited no ceiling — the walls tier's default test timeout and
+// every LOADED_WAIT-keyed arm sat at the scoped 30s while the leased
+// walls seat (tools/hook-walls-leased.mjs) already declared 60s for
+// the same class: sweep-benches and manage-lora-fetch starved past
+// 30s in one run, each a different victim. Every vitest tier the
+// battery spawns now rides the same slower-box door (loaded-wait's
+// MELITE_LOADED_WAIT_MS); an operator-set ceiling stands.
+const batteryEnv = {
+  ...process.env,
+  MELITE_LOADED_WAIT_MS: process.env.MELITE_LOADED_WAIT_MS ?? "60000",
+};
 
 await tier("tsc", () => {
   let next = 0;

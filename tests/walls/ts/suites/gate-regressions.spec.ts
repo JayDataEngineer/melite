@@ -122,11 +122,21 @@ describe("THE FRESH-CLONE HOOK (GT-01/GT-02, the round-5 gate audit)", () => {
   // The seat declares its pool through loaded-wait's slower-box door
   // and the config's default budget follows that door — two seats,
   // one law; either half missing rebuilds the starvation.
+  // THE FULL BATTERY IS THE THIRD SEAT (push #7, same day): its
+  // `vitest run` tier spawned with the bare process env, so the same
+  // two victims starved again at 30s while the leased seat beside it
+  // held 60s. Every vitest tier the battery spawns rides the same
+  // door, an operator-set ceiling standing.
   it("the leased quick seat declares its ceiling through the slower-box door, and the boot budget follows it", () => {
     expect(hook).toMatch(/env\.MELITE_LOADED_WAIT_MS \?\?= "60000"/);
     const config = read("vitest.config.ts");
     expect(config).toMatch(/testTimeout: Math\.max\(30_000 \* BOOT_POOL_STRETCH, LOADED_WAIT\(\)\)/);
     expect(config).toMatch(/hookTimeout: Math\.max\(30_000 \* BOOT_POOL_STRETCH, LOADED_WAIT\(\)\)/);
+    const battery = read("tools/hook-full-battery.mjs");
+    expect(battery, "the battery's vitest tiers inherit no ceiling: the spawn's default env must carry the door")
+      .toMatch(/env: opts\.env \?\? batteryEnv/);
+    expect(battery, "an operator-set ceiling must stand over the battery's default")
+      .toMatch(/MELITE_LOADED_WAIT_MS: process\.env\.MELITE_LOADED_WAIT_MS \?\? "60000"/);
   });
 
   it("the walls job stages the whole tree (no glob:) and keeps the log on red", () => {
