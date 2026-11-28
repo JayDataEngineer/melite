@@ -9,10 +9,9 @@
  * lives in motion-studio-gate-tails.spec.tsx under the same pattern.)
  * Standard no-act mounting (vi.waitFor polls, resetStudio() after).
  */
-import { LOADED_WAIT } from '../../../../tests/helpers/loaded-wait.ts';
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { useToastStore } from '@melite/card-base/client'
-import { mounted, resetStudio, stubLoads, mountEditor } from './helpers.ts'
+import { mounted, resetStudio, stubLoads, mountEditor, reStubFetch } from './helpers.ts'
 
 function unmountAll(): void {
   while (mounted.length > 0) mounted.pop()!.unmount()
@@ -27,33 +26,22 @@ function heldGate(): { gate: Promise<Response>; release: (r: Response) => void }
   return { gate, release }
 }
 
-function reStubFetch(
-  handler: (url: string) => Promise<Response | null>,
-): void {
-  const orig = globalThis.fetch as typeof fetch
-  vi.stubGlobal('fetch', async (input: unknown, init?: RequestInit) => {
-    const u = typeof input === 'string' ? input : (input as Request).url ?? String(input)
-    const served = await handler(u)
-    if (served) return served
-    return orig(input as RequestInfo, init)
-  })
-}
-
 afterEach(() => resetStudio())
 
 describe('media: direct-fallback cancellation (cold skin cache)', () => {
   test('a direct fallback cancelled inside its catch stays veilless', async () => {
     stubLoads({ bodies: { 'missing.glb': 404 } })
     const { gate, release } = heldGate()
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('/v1/models/kimodo/provisions/skin_standard.npz')) return gate
       return null
     })
     mountEditor({ params: { preview_glb: 'https://host/missing.glb' } })
-    await vi.waitFor(() => {
-      const fell = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))
-      if (!fell) throw new Error('no fallback toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // THE FALLBACK TOAST IS TRANSIENT (the store dismisses on its own
+    // timer): await the one async edge — the stub's settled 404 — and
+    // assert at once; a poll sampling the toast was the load-6 flake.
+    await loads.settledFor('missing.glb')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))).toBe(true)
     unmountAll()
     release(new Response('bad', { status: 404 }))
     await new Promise((r) => setTimeout(r, 800))
@@ -69,15 +57,16 @@ describe('media: direct-fallback cancellation (cold skin cache)', () => {
     // flies, gets held, and only resolves after the unmount below.
     stubLoads({ bodies: { 'missing.glb': 404 } })
     const { gate, release } = heldGate()
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('/v1/models/kimodo/provisions/skin_standard.npz')) return gate
       return null
     })
     mountEditor({ params: { preview_glb: 'https://host/missing.glb' } })
-    await vi.waitFor(() => {
-      const fell = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))
-      if (!fell) throw new Error('no fallback toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // THE FALLBACK TOAST IS TRANSIENT (the store dismisses on its own
+    // timer): await the one async edge — the stub's settled 404 — and
+    // assert at once; a poll sampling the toast was the load-6 flake.
+    await loads.settledFor('missing.glb')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))).toBe(true)
     unmountAll()
     const { skinResponse } = await import('./fixtures.ts')
     release(skinResponse())

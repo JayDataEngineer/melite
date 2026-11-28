@@ -21,7 +21,7 @@ import * as THREE from '@melite/three-client/client'
 import { useToastStore } from '@melite/card-base/client'
 import { waitForText } from './harness.tsx'
 import { MOTION_URL } from './fixtures.ts'
-import { resetStudio, stubLoads, mountEditor } from './helpers.ts'
+import { resetStudio, stubLoads, mountEditor, drained } from './helpers.ts'
 
 const viewerCtl = vi.hoisted(() => ({
   ctx: null as unknown,
@@ -300,9 +300,18 @@ describe('joint moves', () => {
     const { onSave } = await mountedRun('joint-fk-bound')
     await refine()
     fireEvent.click(railButton('Stamp'))
+    // the stamp handler pushes its toast synchronously — assert at once
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Stamped authored pose'))).toBe(true)
+    // THE BIND IS THE RENDERED KEYFRAME (the mount is outside act, so
+    // the stamp's re-render lands on a later task): the live-bind below
+    // rides the handler the re-render seats, so wait for the lane's
+    // empty-well to give way to the stamped keyframe before the drag.
+    // (The retired toast poll paid this wait by accident — its 50 ms
+    // first sample — and the drag landed on the unbound handler without it.)
     await vi.waitFor(() => {
-      const hit = useToastStore.getState().toasts.some((t) => t.message.includes('Stamped authored pose'))
-      if (!hit) throw new Error('no stamp yet')
+      if (document.body.querySelector('[data-lane="fullbody"] [data-testid="kf-drop-well"]')) {
+        throw new Error('stamped keyframe not rendered yet')
+      }
     }, { timeout: 10000 })
     const constraints = () =>
       onSave.mock.calls
@@ -347,7 +356,8 @@ describe('joint moves', () => {
 
 describe('body file reads', () => {
   test('an unreadable GLB toasts the read error', async () => {
-    readCtl.fn = async () => { throw new Error('disk blew up') }
+    const read = Promise.withResolvers<void>()
+    readCtl.fn = async () => { read.resolve(); throw new Error('disk blew up') }
     stubLoads()
     mountEditor()
     await waitForText('No motion yet')
@@ -355,14 +365,17 @@ describe('body file reads', () => {
     const file = new File(['glb-bytes'], 'body.glb', { type: 'model/gltf-binary' })
     Object.defineProperty(input, 'files', { value: [file], configurable: true })
     fireEvent.change(input)
-    await vi.waitFor(() => {
-      const hit = useToastStore.getState().toasts.some((t) => t.message.includes('Could not read GLB: disk blew up'))
-      if (!hit) throw new Error('no read toast yet')
-    }, { timeout: 10000 })
+    // the read is the test's own stub: its call is the edge, and the
+    // consumer's catch (the toast) drains before the next macrotask —
+    // the toast is a transient, never a thing to poll
+    await read.promise
+    await drained()
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Could not read GLB: disk blew up'))).toBe(true)
   }, 30000)
 
   test('an off-Error read failure toasts the raw value', async () => {
-    readCtl.fn = async () => { throw 'string-disk-blowup' }
+    const read = Promise.withResolvers<void>()
+    readCtl.fn = async () => { read.resolve(); throw 'string-disk-blowup' }
     stubLoads()
     mountEditor()
     await waitForText('No motion yet')
@@ -370,10 +383,9 @@ describe('body file reads', () => {
     const file = new File(['glb-bytes'], 'body.glb', { type: 'model/gltf-binary' })
     Object.defineProperty(input, 'files', { value: [file], configurable: true })
     fireEvent.change(input)
-    await vi.waitFor(() => {
-      const hit = useToastStore.getState().toasts.some((t) =>
-        t.message.includes('Could not read GLB: string-disk-blowup'))
-      if (!hit) throw new Error('no raw read toast yet')
-    }, { timeout: 10000 })
+    await read.promise
+    await drained()
+    expect(useToastStore.getState().toasts.some((t) =>
+      t.message.includes('Could not read GLB: string-disk-blowup'))).toBe(true)
   }, 30000)
 })

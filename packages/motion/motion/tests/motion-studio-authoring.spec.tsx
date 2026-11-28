@@ -21,7 +21,7 @@ import { schemaEnvelope } from '@melite/card-base/client'
 import { runCompiledGeneration } from '@melite/catalog'
 import { waitForText } from './harness.tsx'
 import { SKIN_URL, MOTION_URL, skinResponse, motionResponse } from './fixtures.ts'
-import { resetStudio, mounted, mkStage, stubLoads, mountEditor } from './helpers.ts'
+import { resetStudio, mounted, mkStage, stubLoads, mountEditor, latchToasts } from './helpers.ts'
 
 afterEach(() => resetStudio())
 
@@ -561,36 +561,37 @@ describe('timeline (prompts + keyframes)', () => {
     // straight gates while every smaller pool stayed green. The user
     // gesture "pull past the end" is a pull that clears the envelope
     // at ANY scale: 1000px > MAX_PPF × envelope-gap by construction.
-    fireEvent.pointerDown(edge, { clientX: 30, button: 0 })
-    fireEvent.pointerMove(window, { clientX: 1030 })
-    fireEvent.pointerUp(window, { clientX: 1030 })
     // (2026-11-06, the pool-load receipt) judge the toast RIGHT AFTER
     // the pull that fires it: polling after the second drag let the
     // first toast's TTL expire under the full pool (deterministic
-    // 'no extend toast yet' at 6G while standalone stayed green).
-    await vi.waitFor(() => {
-      const toasted = useToastStore.getState().toasts.some((t) => t.message.includes('Timeline extended to'))
-      if (!toasted) {
-        // THE LOST-PULL CURE (2026-11-06, gates B+C receipts): under the
-        // full pool the single dispatched trio can land on a node the
-        // mount has since replaced — the store never changes and no
-        // budget fixes a lost event (this arm red at 30s twice with the
-        // wave-2 budget cure already in place). A failed check RE-PULLS
-        // the current tree's last edge: a delivered pull toasts
-        // synchronously (the store set sits inside the handler), so at
-        // most one extend toast ever exists and the count assertion
-        // below stays exact; the component's 1s toast throttle covers a
-        // re-delivered pull.
-        const clipsN = [...document.body.querySelectorAll('[data-prompt-clip]')] as HTMLElement[]
-        const edgeN = clipsN[clipsN.length - 1]?.querySelector('[data-prompt-edge="r"]') as HTMLElement | null
-        if (edgeN) {
-          fireEvent.pointerDown(edgeN, { clientX: 30, button: 0 })
-          fireEvent.pointerMove(window, { clientX: 1030 })
-          fireEvent.pointerUp(window, { clientX: 1030 })
-        }
-        throw new Error('no extend toast yet')
-      }
-    }, { timeout: LOADED_WAIT() })
+    // 'no extend toast yet' at 6G while standalone stayed green). The
+    // judge is the PUSH LATCH (helpers.ts): a pushed toast never expires,
+    // while the store's list is a transient it dismisses on its timer.
+    const pushed = latchToasts()
+    const pull = (node: HTMLElement, from: number, to: number) => {
+      fireEvent.pointerDown(node, { clientX: from, button: 0 })
+      fireEvent.pointerMove(window, { clientX: to })
+      fireEvent.pointerUp(window, { clientX: to })
+    }
+    const extended = () => pushed().some((m) => m.includes('Timeline extended to'))
+    pull(edge, 30, 1030)
+    // THE LOST-PULL CURE (2026-11-06, gates B+C receipts): under the full
+    // pool the single dispatched trio can land on a node the mount has
+    // since replaced — the store never changes and no budget fixes a
+    // lost event (this arm red at 30s twice with the wave-2 budget cure
+    // already in place). An undelivered pull is RE-PULLED on the current
+    // tree's last edge: a delivered pull toasts synchronously (the push
+    // sits inside the handler), so the latch reads it on the next check;
+    // the component's 1s toast throttle keeps a re-delivered pull from
+    // pushing a second toast, so the count assertion below stays exact.
+    const pullDeadline = Date.now() + LOADED_WAIT()
+    while (!extended()) {
+      if (Date.now() > pullDeadline) throw new Error('no extend toast yet')
+      await new Promise((r) => setTimeout(r, 50))
+      const clipsN = [...document.body.querySelectorAll('[data-prompt-clip]')] as HTMLElement[]
+      const edgeN = clipsN[clipsN.length - 1]?.querySelector('[data-prompt-edge="r"]') as HTMLElement | null
+      if (edgeN) pull(edgeN, 30, 1030)
+    }
     // THE FLAKE CURE (flake-slowness-wave2 class 5, 2026-11-06): a
     // 10s real-timer rAF-poll budget on this arm reds under gate
     // load (gate22: the typecheck lane's concurrent tsc passes now
@@ -604,8 +605,7 @@ describe('timeline (prompts + keyframes)', () => {
     fireEvent.pointerDown(edge2, { clientX: 1030, button: 0 })
     fireEvent.pointerMove(window, { clientX: 2030 })
     fireEvent.pointerUp(window, { clientX: 2030 })
-    const extendToasts = useToastStore.getState().toasts.filter((t) => t.message.includes('Timeline extended to'))
-    expect(extendToasts.length).toBe(1)
+    expect(pushed().filter((m) => m.includes('Timeline extended to')).length).toBe(1)
     expect(onSave.mock.calls.some(([p]) => (p as Record<string, unknown>).duration_sec !== undefined)).toBe(true)
   })
 
@@ -664,11 +664,12 @@ describe('edit mode (refine / stamp / repose / reset)', () => {
   test('stamp writes the pose into the timeline', async () => {
     await enteredEdit()
     fireEvent.click(getByText(document.body, 'Stamp').closest('button') as HTMLButtonElement)
+    // the stamp handler pushes its toast synchronously — assert at once;
+    // the keyframe itself renders on the mount's next task (outside act)
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Stamped authored pose'))).toBe(true)
     await vi.waitFor(() => {
-      const stamped = useToastStore.getState().toasts.some((t) => t.message.includes('Stamped authored pose'))
-      if (!stamped) throw new Error('no stamp toast yet')
+      if (!document.body.querySelector('[data-kf]')) throw new Error('no stamped keyframe rendered yet')
     }, { timeout: 10000 })
-    expect(document.body.querySelector('[data-kf]')).toBeTruthy()
   })
 
   test('repose chains the edited pose', async () => {
@@ -679,10 +680,12 @@ describe('edit mode (refine / stamp / repose / reset)', () => {
       getByRole(document.body, 'button', { name: 'Repose' })
     }, { timeout: 10000 })
     fireEvent.click(getByRole(document.body, 'button', { name: 'Repose' }))
+    // the write (a CompressionStream) spans real tasks; the mock's call
+    // record is the stable latch, and the toast is pushed in the same
+    // synchronous block as the save — assert it at once after the record
     await vi.waitFor(() => {
-      const reposed = useToastStore.getState().toasts.some((t) => t.message.includes('Reposed from edited pose'))
-      if (!reposed) throw new Error('no repose toast yet')
+      expect(onSave.mock.calls.some(([p]) => (p as Record<string, unknown>).prev_motion_artifact !== undefined)).toBe(true)
     }, { timeout: 10000 })
-    expect(onSave.mock.calls.some(([p]) => (p as Record<string, unknown>).prev_motion_artifact !== undefined)).toBe(true)
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Reposed from edited pose'))).toBe(true)
   })
 })

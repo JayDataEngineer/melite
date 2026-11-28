@@ -17,6 +17,7 @@ import {
   DEFAULT_STAGE_RECT, MotionExportDialog, type StageRect,
 } from '../src/ui/studio/MotionExportDialog.tsx'
 import { useToastStore } from '@melite/card-base/client'
+import { latchToasts, releaseToastLatches } from './toast-latch.ts'
 import { act, cleanup19, render19 } from './harness.tsx'
 
 const SHOT = 'data:image/png;base64,SHOT'
@@ -40,6 +41,7 @@ afterEach(async () => {
   await cleanup19()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  releaseToastLatches()
   useToastStore.setState({ toasts: [] })
   localStorage.clear()
 })
@@ -180,6 +182,17 @@ async function mountDialog(over: Record<string, unknown> = {}) {
 
 function exportBtn(label: string | RegExp): HTMLElement {
   return getByRole(document.body, 'button', { name: label })
+}
+
+/** An export chain's TERMINAL state: the button has left its parked
+ *  "Exporting…" label (handleExport's finally, after the terminal toast
+ *  — a fail-fast chain never parks, so this resolves at once). Every
+ *  arm ends here; the toast itself is judged on the push latch, never
+ *  polled off the store's transient list. */
+async function exportSettled(label: string | RegExp): Promise<void> {
+  await vi.waitFor(() => {
+    exportBtn(label)
+  }, { timeout: LOADED_WAIT() })
 }
 
 async function enableMode(label: string): Promise<void> {
@@ -495,12 +508,12 @@ describe('single-view exports', () => {
     stub2d()
     await mountDialog({ threeCtxRef: { current: null } })
     await enableMode('Raw mesh')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.message.startsWith('Export failed:'))).toBe(true)
-    })
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Export failed:'))).toBe(true)
     expect(downloads).toHaveLength(0)
   })
 
@@ -511,12 +524,12 @@ describe('single-view exports', () => {
     const { props } = await mountDialog()
     const ref = props.threeCtxRef as { current: { gl: ReturnType<typeof makeGl>; scene: THREE.Scene } }
     await enableMode('Raw mesh')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.type === 'success')).toBe(true)
-    })
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Exported the framed rect'))).toBe(true)
     expect(downloads.map((d) => d.download)).toEqual(['stage_mesh.png'])
     expect(downloads[0]!.href).toContain('data:image/png')
     // the buffer restores the live size after the upscale
@@ -535,6 +548,7 @@ describe('single-view exports', () => {
       fireEvent.click(getByText(document.body, 'Transparent'))
     })
     await enableMode('OpenPose')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
@@ -542,9 +556,8 @@ describe('single-view exports', () => {
       expect(downloads.map((d) => d.download)).toEqual(['stage_openpose.png'])
     })
     expect(downloads[0]!.href).toBe('blob:fake')
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.message.includes('openpose'))).toBe(true)
-    })
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.includes('openpose') && m.startsWith('Exported'))).toBe(true)
   })
 
   test('depth: grayscale pass, material singleton survives the rerun', async () => {
@@ -554,29 +567,27 @@ describe('single-view exports', () => {
     await mountDialog()
     await enableMode('Depth')
     const btn = /Export the frame/
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(btn))
     })
     await vi.waitFor(() => {
       expect(downloads.map((d) => d.download)).toEqual(['stage_depth.png'])
     })
-    await vi.waitFor(() => {
-      expect(exportBtn(btn)).toBeTruthy()
-    })
+    await exportSettled(btn)
     await act(async () => {
       fireEvent.click(exportBtn(btn))
     })
     await vi.waitFor(() => {
       expect(downloads.map((d) => d.download)).toEqual(['stage_depth.png', 'stage_depth.png'])
     })
-    // await each chain's TERMINAL toast (the try's last statement —
-    // finally's setState follows it in the same tick): ending at the
-    // download leaves the tail in flight past file teardown, and its
-    // setExporting dispatch lands in a dead window (fleet-load flake,
-    // 2026-10-13) — an unhandled rejection the battery rightly refuses
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.filter((t) => t.type === 'success')).toHaveLength(2)
-    })
+    // await each chain's TERMINAL state (the finally after the terminal
+    // toast): ending at the download leaves the tail in flight past file
+    // teardown, and its setExporting dispatch lands in a dead window
+    // (fleet-load flake, 2026-10-13) — an unhandled rejection the
+    // battery rightly refuses. Two chains, two success pushes.
+    await exportSettled(btn)
+    expect(pushed().filter((m) => m.startsWith('Exported the framed rect')).length).toBe(2)
   })
 
   test('transparent bg nulls the stage for the mesh pass', async () => {
@@ -589,6 +600,7 @@ describe('single-view exports', () => {
       fireEvent.click(getByText(document.body, 'Transparent'))
     })
     await enableMode('Raw mesh')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
@@ -597,10 +609,9 @@ describe('single-view exports', () => {
     })
     // the null swaps back to the stage's own background object
     expect(ref.current.scene.background).toBeInstanceOf(THREE.Color)
-    // terminal toast — see the depth rerun note: never end at the download
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.type === 'success')).toBe(true)
-    })
+    // terminal state — see the depth rerun note: never end at the download
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Exported the framed rect'))).toBe(true)
   })
 
   test('hex bg swaps a flat color in and restores it', async () => {
@@ -614,6 +625,7 @@ describe('single-view exports', () => {
       fireEvent.click(getByText(document.body, 'Black'))
     })
     await enableMode('Raw mesh')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
@@ -621,10 +633,9 @@ describe('single-view exports', () => {
       expect(downloads).toHaveLength(1)
     })
     expect(ref.current.scene.background).toBe(before)
-    // terminal toast — see the depth rerun note: never end at the download
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.type === 'success')).toBe(true)
-    })
+    // terminal state — see the depth rerun note: never end at the download
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Exported the framed rect'))).toBe(true)
   })
 
   test('preserve over a non-color stage falls back to the studio dark', async () => {
@@ -637,6 +648,7 @@ describe('single-view exports', () => {
       threeCtxRef: { current: { gl: ctx.gl, scene: ctx.scene, camera: ctx.camera } },
     })
     await enableMode('OpenPose')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
@@ -644,10 +656,9 @@ describe('single-view exports', () => {
       expect(downloads).toHaveLength(1)
     })
     expect(seen.fillStyles[0]).toBe('#0e0e1a')
-    // terminal toast — see the depth rerun note: never end at the download
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.type === 'success')).toBe(true)
-    })
+    // terminal state — see the depth rerun note: never end at the download
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Exported the framed rect'))).toBe(true)
   })
 
   test('stage dims fall back to element size, then to 1px', async () => {
@@ -661,17 +672,17 @@ describe('single-view exports', () => {
         threeCtxRef: { current: { gl: ctx.gl, scene: ctx.scene, camera: ctx.camera } },
       })
       await enableMode('Raw mesh')
+      const pushed = latchToasts()
       await act(async () => {
         fireEvent.click(exportBtn(/Export the frame/))
       })
       await vi.waitFor(() => {
         expect(downloads).toHaveLength(1)
       })
-      // terminal toast — see the depth rerun note: never end at the
+      // terminal state — see the depth rerun note: never end at the
       // download (the last iteration's tail can cross file teardown)
-      await vi.waitFor(() => {
-        expect(useToastStore.getState().toasts.some((t) => t.type === 'success')).toBe(true)
-      })
+      await exportSettled(/Export the frame/)
+      expect(pushed().some((m) => m.startsWith('Exported the framed rect'))).toBe(true)
       await cleanup19()
     }
   })
@@ -705,6 +716,7 @@ describe('single-view exports', () => {
     stub2d()
     const mounted = await mountDialog()
     const ref = mounted.props.threeCtxRef as { current: unknown }
+    const pushed = latchToasts()
     await enableMode('Raw mesh')
     if (kind === 'single-openpose') await enableMode('OpenPose')
     else await enableMode('Depth')
@@ -721,9 +733,8 @@ describe('single-view exports', () => {
       })
     }
     ref.current = null
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.message.startsWith('Export failed:'))).toBe(true)
-    }, { timeout: LOADED_WAIT() * 0.5 })
+    await exportSettled(kind === 'batch' ? /Export 8 angles/ : /Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Export failed:'))).toBe(true)
     expect(downloads).toHaveLength(1)
     await cleanup19()
   }
@@ -741,12 +752,12 @@ describe('single-view exports', () => {
     stub2d()
     await mountDialog()
     await enableMode('Raw mesh')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export the frame/))
     })
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.message.startsWith('Export failed:'))).toBe(true)
-    })
+    await exportSettled(/Export the frame/)
+    expect(pushed().some((m) => m.startsWith('Export failed:'))).toBe(true)
     expect(downloads).toHaveLength(0)
   })
 })
@@ -764,6 +775,7 @@ describe('batch + downloads', () => {
     const py = ref.current.camera.position.y
     const pz = ref.current.camera.position.z
     await enableMode('Raw mesh')
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(getByText(document.body, '8-angle batch'))
     })
@@ -781,9 +793,11 @@ describe('batch + downloads', () => {
     expect(ref.current.camera.position.y).toBeCloseTo(py)
     expect(ref.current.camera.position.z).toBeCloseTo(pz)
     expect(ref.current.gl.render).toHaveBeenCalled()
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.message.includes('8 angles'))).toBe(true)
-    })
+    // both pushes — the "Rendering…" info at the start, the success after
+    // the eighth file — judged on the latch once the button unparks
+    await exportSettled(/Export 8 angles/)
+    expect(pushed().some((m) => m === 'Rendering 8 angles…')).toBe(true)
+    expect(pushed().some((m) => m.startsWith('Exported') && m.includes('8 angles'))).toBe(true)
   })
 
   test('openpose batch walks the ring from the pinned root', async () => {
@@ -803,6 +817,9 @@ describe('batch + downloads', () => {
     }, { timeout: LOADED_WAIT() * 0.5 })
     expect(downloads[0]!.download).toBe('0_openpose.png')
     expect(downloads[7]!.download).toBe('315_openpose.png')
+    // never end at the download (the depth rerun note) — the chain's
+    // tail ends when the button unparks
+    await exportSettled(/Export 8 angles/)
   })
 
   function stubFetch(mode: 'ok' | 'npz-down' | 'glb-down') {
@@ -823,6 +840,7 @@ describe('batch + downloads', () => {
     await act(async () => {
       fireEvent.click(getByText(document.body, 'Downloads'))
     })
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export files/))
     })
@@ -831,11 +849,10 @@ describe('batch + downloads', () => {
     })
     expect(downloads[0]!.download.endsWith('.npz')).toBe(true)
     expect(downloads[1]!.download.endsWith('.glb')).toBe(true)
-    await vi.waitFor(() => {
-      expect(
-        useToastStore.getState().toasts.some((t) => t.message === 'Motion NPZ + GLB downloaded'),
-      ).toBe(true)
-    })
+    // the terminal toast follows the last download; the chain's tail
+    // ends when the button unparks
+    await exportSettled(/Export files/)
+    expect(pushed().some((m) => m === 'Motion NPZ + GLB downloaded')).toBe(true)
   })
 
   test('downloads without a GLB still ships the NPZ', async () => {
@@ -845,6 +862,7 @@ describe('batch + downloads', () => {
     await act(async () => {
       fireEvent.click(getByText(document.body, 'Downloads'))
     })
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export files/))
     })
@@ -852,11 +870,8 @@ describe('batch + downloads', () => {
       expect(downloads).toHaveLength(1)
     })
     expect(downloads[0]!.download.endsWith('.npz')).toBe(true)
-    await vi.waitFor(() => {
-      expect(
-        useToastStore.getState().toasts.some((t) => t.message === 'Motion NPZ downloaded'),
-      ).toBe(true)
-    })
+    await exportSettled(/Export files/)
+    expect(pushed().some((m) => m === 'Motion NPZ downloaded')).toBe(true)
   })
 
   test('a failed GLB fetch skips the GLB, a failed NPZ fails loud', async () => {
@@ -879,12 +894,12 @@ describe('batch + downloads', () => {
     await act(async () => {
       fireEvent.click(getByText(document.body, 'Downloads'))
     })
+    const pushed = latchToasts()
     await act(async () => {
       fireEvent.click(exportBtn(/Export files/))
     })
-    await vi.waitFor(() => {
-      expect(useToastStore.getState().toasts.some((t) => t.message.includes('Motion asset fetch failed: 500'))).toBe(true)
-    })
+    await exportSettled(/Export files/)
+    expect(pushed().some((m) => m.includes('Motion asset fetch failed: 500'))).toBe(true)
     expect(downloads).toHaveLength(0)
   })
 })

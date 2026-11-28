@@ -17,7 +17,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { bindEstateRemote, unbindEstateRemote, useToastStore } from '@melite/card-base/client'
 import { waitForText } from './harness.tsx'
 import { MOTION_URL } from './fixtures.ts'
-import { resetStudio, stubLoads, mountEditor, mkStage, mounted } from './helpers.ts'
+import { resetStudio, stubLoads, mountEditor, mkStage, mounted, latchToasts } from './helpers.ts'
 import { createRoot } from 'react-dom/client'
 import { MotionCardEditor } from '../src/ui/studio/component.tsx'
 import { runCompiledGeneration } from '@melite/catalog'
@@ -141,28 +141,29 @@ describe('background + body slot (drops / picks / wire)', () => {
   test('slot asset-drop of a GLB attaches, detach clears', { timeout: LOADED_WAIT() * 16 }, async () => {
     await mountedNoRun()
     fireEvent.drop(slotSquare(), { dataTransfer: assetTransfer('https://host/slot.glb') })
+    // THE POOL-HANG EVIDENCE SEAT (2026-11-02): three full-gate runs
+    // starved this arm past 480s/480s/960s while every scoped run seated
+    // it in ~10s AND the file's 22 siblings ran in ~8s under the same
+    // pool — the worker's loop was alive, so the detach never painted: a
+    // lost update, not scheduling. The refusal names the body's actual
+    // state so the next pool hang reports WHERE the drop chain died
+    // instead of a content-free 'no detach yet' — read AFTER the wait
+    // gave up, never inside its callback (a poll reading the toast
+    // store is the retired FLAKE-4 class). The wait itself sits at x8
+    // (evidence in 8 min); the test budget x16 covers a hang elsewhere.
     await vi.waitFor(() => {
-      if (!document.body.querySelector('[aria-label="Detach preview_glb"]')) {
-        // THE POOL-HANG EVIDENCE SEAT (2026-11-02): three full-gate
-        // runs starved this arm past 480s/480s/960s while every scoped
-        // run seated it in ~10s AND the file's 22 siblings ran in ~8s
-        // under the same pool — the worker's loop was alive, so the
-        // detach never painted: a lost update, not scheduling. The
-        // refusal names the body's actual state so the next pool hang
-        // reports WHERE the drop chain died instead of a content-free
-        // 'no detach yet'. The wait itself sits at x8 (evidence in 8
-        // min); the test budget x16 covers a hang elsewhere in the arm.
-        const slot = document.body.querySelector('[data-motion-body] [data-slot-square]')
-        const held = document.body.querySelector('[data-slot-label]')
-        throw new Error(
-          'no detach yet — slot ' + (slot ? 'present' : 'ABSENT') +
-          ', rail ' + (document.body.querySelector('[data-motion-body]') ? 'present' : 'ABSENT') +
-          ', slot text ' + JSON.stringify((slot?.textContent ?? '').slice(0, 40)) +
-          (held ? ', label ' + JSON.stringify(held.textContent ?? '') : '') +
-          ', toasts ' + JSON.stringify(useToastStore.getState().toasts.map((t) => t.message).slice(0, 3)),
-        )
-      }
-    }, { timeout: LOADED_WAIT() * 8 })
+      if (!document.body.querySelector('[aria-label="Detach preview_glb"]')) throw new Error('no detach yet')
+    }, { timeout: LOADED_WAIT() * 8 }).catch((e: Error) => {
+      const slot = document.body.querySelector('[data-motion-body] [data-slot-square]')
+      const held = document.body.querySelector('[data-slot-label]')
+      throw new Error(
+        e.message + ' — slot ' + (slot ? 'present' : 'ABSENT') +
+        ', rail ' + (document.body.querySelector('[data-motion-body]') ? 'present' : 'ABSENT') +
+        ', slot text ' + JSON.stringify((slot?.textContent ?? '').slice(0, 40)) +
+        (held ? ', label ' + JSON.stringify(held.textContent ?? '') : '') +
+        ', toasts ' + JSON.stringify(useToastStore.getState().toasts.map((t) => t.message).slice(0, 3)),
+      )
+    })
     fireEvent.click(document.body.querySelector('[aria-label="Detach preview_glb"]') as HTMLButtonElement)
     await vi.waitFor(() => {
       if (document.body.querySelector('[aria-label="Detach preview_glb"]')) throw new Error('detach did not clear yet')
@@ -172,10 +173,8 @@ describe('background + body slot (drops / picks / wire)', () => {
   test('slot asset-drop of a non-GLB refuses', async () => {
     await mountedNoRun()
     fireEvent.drop(slotSquare(), { dataTransfer: assetTransfer('https://host/bg.png') })
-    await vi.waitFor(() => {
-      const refused = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body must be a .glb'))
-      if (!refused) throw new Error('no refusal toast yet')
-    }, { timeout: 10000 })
+    // the slot's asset handler refuses synchronously — assert at once
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body must be a .glb'))).toBe(true)
   })
 
   test('slot pick of a GLB reads the file and attaches', async () => {
@@ -250,10 +249,8 @@ describe('background + body slot (drops / picks / wire)', () => {
     const file = new File(['x'], 'body.png', { type: 'image/png' })
     Object.defineProperty(input, 'files', { value: [file], configurable: true })
     fireEvent.change(input)
-    await vi.waitFor(() => {
-      const refused = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body must be a .glb'))
-      if (!refused) throw new Error('no refusal toast yet')
-    }, { timeout: 10000 })
+    // handleBodyFile refuses before any read — the toast is synchronous
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body must be a .glb'))).toBe(true)
   })
 
   function up1(result: unknown = null) {
@@ -391,13 +388,13 @@ describe('preview body (attach / convert / fall back)', () => {
   }
 
   test('a rigless mesh rides the convert queue, fails loud, holds the mannequin', async () => {
+    // THE TOAST IS TRANSIENT (the store dismisses on its own timer): the
+    // push is latched, the stable notice is awaited, the latch asserted
+    const pushed = latchToasts()
     await mountedWithBody('https://host/bare.glb')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))
-      if (!failed) throw new Error('no convert-failure toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
     // the notice names the dead rigged asset; the stage never empties
     await waitForText('previewing on the neutral mannequin')
+    expect(pushed().some((m) => m.includes('SOMAX conversion failed'))).toBe(true)
     expect(document.body.textContent).toContain('No motion yet')
   }, 30000)
 
@@ -440,24 +437,20 @@ describe('preview body (attach / convert / fall back)', () => {
   })
 
   test('a refused queue start surfaces the refusal', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500 })
+    const loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500 })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))
-      if (!failed) throw new Error('no convert-failure toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    await loads.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))).toBe(true)
     await waitForText('generate failed')
   }, 30000)
 
   test('a failed convert run surfaces the run error', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 'failed' })
+    const loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 'failed' })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('brick blew up'))
-      if (!failed) throw new Error('no run-error toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    await loads.settledFor('/v1/flows/status/')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('brick blew up'))).toBe(true)
   }, 30000)
 
   test('an unfetchable body falls back without touching the queue', async () => {

@@ -10,7 +10,6 @@
  * afterEach kills the viewer's async loop. 'Not wrapped in act'
  * warnings are tolerated noise.
  */
-import { LOADED_WAIT } from '../../../../tests/helpers/loaded-wait.ts';
 import { fireEvent } from '@testing-library/dom'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { useToastStore } from '@melite/card-base/client'
@@ -33,7 +32,7 @@ describe('no-run state (the rest pose)', () => {
     //     — the direct-fail fallback re-hits the dead skin;
     //  3. a bare body — the convert runs, the rigged fetch 404s, and the
     //     mannequin fallback re-hits the dead skin (the e3 arm).
-    stubLoads({ skinStatus: 404, bodies: { 'bare.glb': 'glb' } })
+    const loads = stubLoads({ skinStatus: 404, bodies: { 'bare.glb': 'glb' } })
     const down = () => {
       while (mounted.length > 0) mounted.pop()!.unmount()
       document.body.innerHTML = ''
@@ -43,17 +42,19 @@ describe('no-run state (the rest pose)', () => {
     down()
     mountEditor({ params: { preview_glb: 'https://host/missing.glb' } })
     await waitForText('Failed to fetch SOMA skin: 404')
-    await vi.waitFor(() => {
-      const fell = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))
-      if (!fell) throw new Error('no direct-fail toast yet')
-    }, { timeout: 10000 })
+    // THE TOASTS HERE ARE TRANSIENT (the store dismisses on its own
+    // timer): each arm awaits the ONE async edge it rides — the fake
+    // fetch's settled answer — and asserts at once; a poll sampling a
+    // toast was the load-6 flake.
+    await loads.settledFor('missing.glb')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))).toBe(true)
     down()
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('Failed to fetch SOMA skin: 404')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))
-      if (!failed) throw new Error('no convert toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the convert lane's last fetch is the rigged GLB the flow returned —
+    // the fake 404s it, and the catch raises the toast
+    await loads.settledFor('rigged.glb')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))).toBe(true)
     // With the skin dead there is no rest pose either (effectiveNpz
     // null) — a keyframe lane explains the stage is not live. Only
     // reachable here: every later test has a cached live skin.
@@ -70,10 +71,9 @@ describe('no-run state (the rest pose)', () => {
     } finally {
       scroller.getBoundingClientRect = prevRect
     }
-    await vi.waitFor(() => {
-      const refused = useToastStore.getState().toasts.some((t) => t.message.includes('Motion still loading'))
-      if (!refused) throw new Error('no loading toast yet')
-    }, { timeout: 10000 })
+    // the lane's double-click calls the add synchronously — the refusal
+    // toast is in the store before the click returns
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Motion still loading'))).toBe(true)
   }, 40000)
 
   test('the stage stands on the neutral mannequin with honest empties', async () => {

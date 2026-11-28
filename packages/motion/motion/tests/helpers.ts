@@ -14,6 +14,9 @@ import type { CardStage } from '@melite/contracts'
 
 import { MotionCardEditor } from '../src/ui/studio/component.tsx'
 import { useToastStore } from '@melite/card-base/client'
+import { releaseToastLatches } from './toast-latch.ts'
+
+export { latchToasts, drained } from './toast-latch.ts'
 import { schemaEnvelope } from '@melite/card-base/client'
 import { SKIN_URL, MOTION_URL, skinResponse, motionResponse } from './fixtures.ts'
 import { runCompiledGeneration } from '@melite/catalog'
@@ -21,6 +24,7 @@ import { runCompiledGeneration } from '@melite/catalog'
 export const mounted: Root[] = []
 
 export function resetStudio(): void {
+  releaseToastLatches()
   while (mounted.length > 0) mounted.pop()!.unmount()
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
@@ -28,6 +32,7 @@ export function resetStudio(): void {
   useToastStore.setState({ toasts: [] })
   localStorage.clear()
 }
+
 
 export function mkStage(over: Record<string, unknown> = {}): CardStage {
   return {
@@ -143,6 +148,29 @@ export interface StubLoads {
 
 interface FetchCall { url: string; done: Promise<unknown> }
 
+/** The ledger's one gate (see StubLoads.settledFor): latched calls never
+ *  expire, so waiting for a call is not a sampling window. `done` is the
+ *  call's OUTCOME — it never rejects (a thrown answer is a settled call
+ *  too: the arm that rides it asserts the toast the rejection raised). */
+function ledger(calls: FetchCall[]): StubLoads {
+  return {
+    async settledFor(sub, timeout = LOADED_WAIT()) {
+      const deadline = Date.now() + timeout
+      let call = calls.find((c) => c.url.includes(sub))
+      while (call === undefined) {
+        if (Date.now() > deadline) {
+          const seen = calls.map((c) => c.url).join(', ') || 'none'
+          throw new Error(`no fetch call matched "${sub}" within ${timeout}ms (calls seen: ${seen})`)
+        }
+        await new Promise<void>((resolve) => setTimeout(resolve, 5))
+        call = calls.find((c) => c.url.includes(sub))
+      }
+      await call.done
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    },
+  }
+}
+
 /** Skin always serves; motion serves only when the stage has a result.
  *  Body/flow lanes opt in per test: bodies maps a URL substring to the
  *  served bytes ('glb' = the rigless mesh) or an HTTP status. Returns the
@@ -239,22 +267,32 @@ export function stubLoads(opts: {
   })
   vi.stubGlobal('requestIdleCallback', (cb: () => void) => setTimeout(cb, 0) as never)
   vi.stubGlobal('cancelIdleCallback', (id: number) => clearTimeout(id))
-  return {
-    async settledFor(sub, timeout = LOADED_WAIT()) {
-      const deadline = Date.now() + timeout
-      let call = calls.find((c) => c.url.includes(sub))
-      while (call === undefined) {
-        if (Date.now() > deadline) {
-          const seen = calls.map((c) => c.url).join(', ') || 'none'
-          throw new Error(`stubLoads: no fetch call matched "${sub}" within ${timeout}ms (calls seen: ${seen})`)
-        }
-        await new Promise<void>((resolve) => setTimeout(resolve, 5))
-        call = calls.find((c) => c.url.includes(sub))
-      }
-      await call.done
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    },
-  }
+  return ledger(calls)
+}
+
+/** A test's own fetch answers layered OVER the seated stub (the held-gate
+ *  and throwing arms): a URL the handler answers is served by it, every
+ *  other falls through to the stub below. Returns a ledger of the same
+ *  shape as stubLoads — every call the wrapper answered, by its own
+ *  outcome — so a toast arm rides the ONE async edge it asserts, the
+ *  FLAKE-4 cure for the arms whose edge is the test's own answer (a
+ *  rejected fetch the handler threw, a gate it released). */
+export function reStubFetch(
+  handler: (u: string, init: RequestInit | undefined, orig: typeof fetch) => Promise<Response | null>,
+): StubLoads {
+  const orig = globalThis.fetch as typeof fetch
+  const calls: FetchCall[] = []
+  vi.stubGlobal('fetch', (input: unknown, init?: RequestInit) => {
+    const u = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+    const call = (async () => {
+      const r = await handler(u, init, orig)
+      if (r) return r
+      return orig(input as RequestInfo, init)
+    })()
+    calls.push({ url: u, done: call.then(() => undefined, () => undefined) })
+    return call
+  })
+  return ledger(calls)
 }
 
 /** No-act mount: render outside act, wait for settled content via polling. */

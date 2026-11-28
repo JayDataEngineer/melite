@@ -21,7 +21,7 @@ import { GLTFExporter } from '@melite/three-client/client'
 import { useToastStore } from '@melite/card-base/client'
 import { waitForText } from './harness.tsx'
 import { MOTION_URL } from './fixtures.ts'
-import { resetStudio, mounted, stubLoads, mountEditor } from './helpers.ts'
+import { resetStudio, mounted, stubLoads, mountEditor, reStubFetch } from './helpers.ts'
 
 afterEach(() => resetStudio())
 
@@ -43,19 +43,6 @@ function assetTransfer(url: string) {
     getData: () => JSON.stringify({ url }),
     files: [],
   }
-}
-
-/** Re-stub fetch after stubLoads: handler answers or defers to the stub. */
-function reStubFetch(
-  handler: (u: string, init: RequestInit | undefined, orig: typeof fetch) => Promise<Response | null>,
-): void {
-  const orig = globalThis.fetch as typeof fetch
-  vi.stubGlobal('fetch', async (input: unknown, init?: RequestInit) => {
-    const u = typeof input === 'string' ? input : (input as Request).url ?? String(input)
-    const r = await handler(u, init, orig)
-    if (r) return r
-    return orig(input as RequestInfo, init)
-  })
 }
 
 function heldGate(): { gate: Promise<Response>; release: (r: Response) => void } {
@@ -104,15 +91,15 @@ describe('media: convert-fallback cancellation (cold skin cache)', () => {
   test('a convert failure cancelled inside the fallback catch stays veilless', async () => {
     stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500 })
     const { gate, release } = heldGate()
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('/v1/models/kimodo/provisions/skin_standard.npz')) return gate
       return null
     })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))
-      if (!failed) throw new Error('no convert toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the start door's settled 500 — await it and
+    // assert at once (the toast is a transient the store dismisses)
+    await loads.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))).toBe(true)
     unmountAll()
     release(new Response('bad', { status: 404 }))
     await new Promise((r) => setTimeout(r, 800))
@@ -127,15 +114,15 @@ describe('media: convert-fallback cancellation (cold skin cache)', () => {
     // flies, gets held, and only resolves after the unmount below.
     stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500 })
     const { gate, release } = heldGate()
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('/v1/models/kimodo/provisions/skin_standard.npz')) return gate
       return null
     })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))
-      if (!failed) throw new Error('no convert toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the start door's settled 500 — await it and
+    // assert at once (the toast is a transient the store dismisses)
+    await loads.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))).toBe(true)
     unmountAll()
     const { skinResponse } = await import('./fixtures.ts')
     release(skinResponse())
@@ -299,7 +286,7 @@ describe('media: character import + convert', () => {
   test('a bare mesh converts through the queue to its rigged GLB', async () => {
     const glb = await somaxGlbBytes()
     stubLoads({ bodies: { 'bare.glb': 'glb' } })
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('https://host/rigged.glb')) return new Response(glb.slice(0))
       return null
     })
@@ -307,10 +294,10 @@ describe('media: character import + convert', () => {
       params: { preview_glb: 'https://host/bare.glb' },
       result: { artifacts: { motion_npz: MOTION_URL } },
     })
-    await vi.waitFor(() => {
-      const ok = useToastStore.getState().toasts.some((t) => t.message.includes('Body converted to SOMAX rig'))
-      if (!ok) throw new Error('no convert success toast yet')
-    }, { timeout: LOADED_WAIT() })
+    // the success toast rides the rigged GLB's settled fetch (the parse
+    // after it is microtasks) — a 5 s success toast a poll could miss
+    await loads.settledFor('rigged.glb')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Body converted to SOMAX rig'))).toBe(true)
     await waitForText('30 fps · 4f')
   }, 60000)
 
@@ -357,29 +344,28 @@ describe('media: character import + convert', () => {
 
   test('a convert that throws off-Error reports the raw value', async () => {
     stubLoads({ bodies: { 'bare.glb': 'glb' } })
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('/v1/flows/start')) throw 'queue-string-blowup'
       return null
     })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
-    await vi.waitFor(() => {
-      const hit = useToastStore.getState().toasts.some((t) => t.message.includes('queue-string-blowup'))
-      if (!hit) throw new Error('no raw convert toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // THE TOAST IS TRANSIENT (the store dismisses on its own timer): await
+    // the one async edge — the start door's rejected fetch — and assert at
+    // once; a poll sampling the toast was the load-6 flake.
+    await loads.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('queue-string-blowup'))).toBe(true)
   }, 30000)
 
   test('a body that throws off-Error falls back with the default message', async () => {
     stubLoads()
-    reStubFetch(async (u) => {
+    const loads = reStubFetch(async (u) => {
       if (u.includes('weird.glb')) throw 'body-string-blowup'
       return null
     })
     mountEditor({ params: { preview_glb: 'https://host/weird.glb' } })
-    await vi.waitFor(() => {
-      const fell = useToastStore.getState().toasts.some((t) =>
-        t.message.includes('Preview body not loaded') && t.message.includes('Failed to load character GLB'))
-      if (!fell) throw new Error('no default fallback toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    await loads.settledFor('weird.glb')
+    expect(useToastStore.getState().toasts.some((t) =>
+      t.message.includes('Preview body not loaded') && t.message.includes('Failed to load character GLB'))).toBe(true)
   }, 30000)
 
 })
@@ -485,10 +471,8 @@ describe('stage + undo + authoring tails', () => {
   test('stamp with no effective motion refuses honestly', async () => {
     const { release } = await editDuringGatedSwap()
     fireEvent.click(railButton('Stamp'))
-    await vi.waitFor(() => {
-      const hit = useToastStore.getState().toasts.some((t) => t.message.includes('nothing to stamp'))
-      if (!hit) throw new Error('no stamp guard toast yet')
-    }, { timeout: 10000 })
+    // the stamp guard refuses synchronously — assert at once
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('nothing to stamp'))).toBe(true)
     release(new Response(JSON.stringify({ draftId: 'd1' }), { headers: { 'content-type': 'application/json' } }))
   }, 60000)
 
@@ -565,10 +549,13 @@ describe('stage + undo + authoring tails', () => {
       railButton('Repose')
     }, { timeout: 10000 })
     fireEvent.click(railButton('Repose'))
+    // the toast is raised in the handler's catch, the same synchronous
+    // block as the onSave call that throws — the mock's call record is
+    // the stable latch; the toast is asserted at once after it
     await vi.waitFor(() => {
-      const hit = useToastStore.getState().toasts.some((t) => t.message.includes('Repose failed: save blew up'))
-      if (!hit) throw new Error('no repose toast yet')
+      expect(onSave).toHaveBeenCalled()
     }, { timeout: 10000 })
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Repose failed: save blew up'))).toBe(true)
   }, 60000)
 
   test('typing the settled output size keeps the same rect', async () => {

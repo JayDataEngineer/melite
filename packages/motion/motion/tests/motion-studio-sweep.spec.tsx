@@ -10,19 +10,23 @@
  * afterEach kills the viewer's async loop. 'Not wrapped in act'
  * warnings are tolerated noise.
  */
-import { LOADED_WAIT } from '../../../../tests/helpers/loaded-wait.ts';
 import { fireEvent, getByRole, getByText, queryByText } from '@testing-library/dom'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { useToastStore } from '@melite/card-base/client'
 import { waitForText } from './harness.tsx'
 import { MOTION_URL } from './fixtures.ts'
 import { resetStudio, stubLoads, mountEditor } from './helpers.ts'
+import type { StubLoads } from './helpers.ts'
 
 afterEach(() => resetStudio())
 
+// the fetch ledger of the current test's stub (every mount helper below
+// re-seats it) — the deterministic gate for the fallback-toast arms
+let loads: StubLoads | undefined
+
 describe('coverage sweep (scans / convert errors / guards)', () => {
   async function mountedNoRun(params: Record<string, unknown> = {}) {
-    stubLoads()
+    loads = stubLoads()
     const m = mountEditor({ params })
     await waitForText('No motion yet')
     return m
@@ -134,10 +138,8 @@ describe('coverage sweep (scans / convert errors / guards)', () => {
       if (!document.body.querySelector('[data-kf]')) throw new Error('no stamped kf yet')
     }, { timeout: 10000 })
     fireEvent.click(stamp())
-    await vi.waitFor(() => {
-      const updated = useToastStore.getState().toasts.some((t) => t.message.includes('Updated keyframe'))
-      if (!updated) throw new Error('no update toast yet')
-    }, { timeout: 10000 })
+    // the stamp handler pushes its toast synchronously — assert at once
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Updated keyframe'))).toBe(true)
     // a further authoring op snapshots the non-empty payload map
     fireEvent.click(getByText(document.body, 'Add prompt card').closest('button') as HTMLButtonElement)
     await vi.waitFor(() => {
@@ -146,14 +148,14 @@ describe('coverage sweep (scans / convert errors / guards)', () => {
   })
 
   test('a slow queue ticks before landing', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 'slow' })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 'slow' })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    // the rigged fetch 404s after the ticked run completes
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))
-      if (!failed) throw new Error('no slow-convert toast yet')
-    }, { timeout: LOADED_WAIT() * 5 / 6 })
+    // the rigged fetch 404s after the ticked run completes — THE TOAST IS
+    // TRANSIENT (the store dismisses on its own timer): await that one
+    // settled edge and assert at once (the FLAKE-4 cure, helpers.ts)
+    await loads!.settledFor('rigged.glb')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('SOMAX conversion failed'))).toBe(true)
   }, 40000)
 
   test('a typed duration seeds the envelope', async () => {
@@ -179,13 +181,13 @@ describe('coverage sweep (scans / convert errors / guards)', () => {
   })
 
   test('a body-less refusal still fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500, startEmptyBody: true })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500, startEmptyBody: true })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('generate failed: HTTP 500'))
-      if (!failed) throw new Error('no empty-refusal toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('generate failed: HTTP 500'))).toBe(true)
   }, 30000)
 
   test('a kept refine re-enters from the payload', async () => {
@@ -220,69 +222,69 @@ describe('coverage sweep (scans / convert errors / guards)', () => {
   })
 
   test('a refused queue start fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500 })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, startStatus: 500 })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('generate failed: HTTP 500'))
-      if (!failed) throw new Error('no refused toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('generate failed: HTTP 500'))).toBe(true)
   }, 30000)
 
   test('a non-JSON queue answer fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, startRaw: 'not-json{' })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, startRaw: 'not-json{' })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('non-JSON body'))
-      if (!failed) throw new Error('no non-JSON toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('non-JSON body'))).toBe(true)
   }, 30000)
 
   test('a run_id-less queue answer fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, startRaw: '{}' })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, startRaw: '{}' })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('no run_id'))
-      if (!failed) throw new Error('no run_id toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/start')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('no run_id'))).toBe(true)
   }, 30000)
 
   test('a refused draft compose fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, draftsStatus: 500 })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, draftsStatus: 500 })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('card compose refused'))
-      if (!failed) throw new Error('no compose toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/drafts')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('card compose refused'))).toBe(true)
   }, 30000)
 
   test('a vanished run fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 404 })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 404 })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('is gone'))
-      if (!failed) throw new Error('no gone toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/status/')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('is gone'))).toBe(true)
   }, 30000)
 
   test('a rigless run result fails loud', async () => {
-    stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 'completed-noglb' })
+    loads = stubLoads({ bodies: { 'bare.glb': 'glb' }, flow: 'completed-noglb' })
     mountEditor({ params: { preview_glb: 'https://host/bare.glb' } })
     await waitForText('No motion yet')
-    await vi.waitFor(() => {
-      const failed = useToastStore.getState().toasts.some((t) => t.message.includes('produced no rigged GLB'))
-      if (!failed) throw new Error('no noglb toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // the failure toast rides the queue's last settled fetch — await it
+    // and assert at once (the toast is a transient the store dismisses)
+    await loads!.settledFor('/v1/flows/status/')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('produced no rigged GLB'))).toBe(true)
   }, 30000)
 
 
 
   test('stage file drops route by type', async () => {
-    stubLoads()
+    loads = stubLoads()
     const { onSave } = mountEditor({ result: { artifacts: { motion_npz: MOTION_URL } } })
     await waitForText('30 fps · 4f')
     fireEvent.click(getByRole(document.body, 'button', { name: 'Export' }))
@@ -292,10 +294,12 @@ describe('coverage sweep (scans / convert errors / guards)', () => {
     const target = document.body.querySelector('[data-export-rect]') as HTMLElement
     const glb = new File(['glb-bytes'], 'drop.glb', { type: 'model/gltf-binary' })
     fireEvent.drop(target, { dataTransfer: { types: ['Files'], getData: () => '', files: [glb] } })
-    await vi.waitFor(() => {
-      const fell = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))
-      if (!fell) throw new Error('no drop-body toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    // THE FALLBACK TOAST IS TRANSIENT (the store dismisses on its own
+    // timer): a dropped File reads to a data: URL typed by its MIME, the
+    // fake fetch 404s it — await that ONE edge and assert at once; a
+    // poll sampling the toast was the load-6 flake.
+    await loads!.settledFor('data:model/gltf-binary')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))).toBe(true)
     const png = new File(['png-bytes'], 'drop.png', { type: 'image/png' })
     fireEvent.drop(target, { dataTransfer: { types: ['Files'], getData: () => '', files: [png] } })
     await vi.waitFor(() => {
@@ -449,10 +453,8 @@ describe('coverage sweep (scans / convert errors / guards)', () => {
     const square = document.body.querySelector('[data-motion-body] [data-slot-square]') as HTMLElement
     const glb = new File(['glb-bytes'], 'square.glb', { type: 'model/gltf-binary' })
     fireEvent.drop(square, { dataTransfer: { types: ['Files'], getData: () => '', files: [glb] } })
-    await vi.waitFor(() => {
-      const fell = useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))
-      if (!fell) throw new Error('no square-body toast yet')
-    }, { timeout: LOADED_WAIT() * 2 / 3 })
+    await loads!.settledFor('data:model/gltf-binary')
+    expect(useToastStore.getState().toasts.some((t) => t.message.includes('Preview body not loaded'))).toBe(true)
   })
 
   test('stage drag-over parades the drop veil', async () => {
