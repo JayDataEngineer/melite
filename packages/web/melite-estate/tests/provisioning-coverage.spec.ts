@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
+import { setTimeout as realTimeout } from "node:timers";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -883,7 +884,11 @@ describe("the direct arm's idle dial (the 9.35GB cure, 2026-10-10)", () => {
       const emit = (): void => {
         const gap = gaps();
         if (gap === null) return; // stalled: never another chunk
-        setTimeout(() => {
+        // the SERVER rides node:timers — never the global — so an arm
+        // that fakes the global (the cancel arm below) freezes only
+        // the dial under test, never the source
+        realTimeout(() => {
+          if (res.destroyed) return;
           res.write(CHUNK);
           remaining -= 1;
           if (remaining > 0) emit();
@@ -946,6 +951,35 @@ describe("the direct arm's idle dial (the 9.35GB cure, 2026-10-10)", () => {
     const first = await reader.read();
     assert.equal(first.done, false);
     await assert.rejects(() => reader.read(), /abort/i);
+  });
+
+  test("a cancelled read clears the dial — no abort outlives the consumer", async () => {
+    // THE DEAD-HOOK BURN (2026-11-28): the transform carried a
+    // `cancel()` key the streams spec never calls on a transformer —
+    // the consumer's cancel left the dial armed and it fired abort
+    // on a dead controller dialMs later. The arm fakes ONLY the
+    // global clock the dial rides (undici's connect timer rides the
+    // same global, so the count is never the judge — the ABORT is):
+    // after the consumer's cancel the clock runs past the dial and
+    // no controller aborts. The wrapper's cancel still propagates.
+    const { server, url } = chunkedServer("/cancel.bin", () => 15);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const abortSpy = vi.spyOn(AbortController.prototype, "abort");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const response = await idleDialFetch(50)(url());
+      assert.equal(response.status, 200);
+      const reader = (response.body ?? new ReadableStream<Uint8Array>()).getReader();
+      const first = await reader.read();
+      assert.equal(first.done, false, "the first chunk flows through the wrapper");
+      await reader.cancel("consumer done");
+      abortSpy.mockClear();
+      await vi.advanceTimersByTimeAsync(120);
+      assert.equal(abortSpy.mock.calls.length, 0, "the dial was cleared on cancel — no abort fired after the consumer left");
+    } finally {
+      vi.useRealTimers();
+      abortSpy.mockRestore();
+    }
   });
 
   test("a caller's signal rides the direct arm — the raw body, no idle dial", async () => {

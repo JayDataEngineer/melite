@@ -418,9 +418,29 @@ export function idleDialFetch(dialMs) {
             const poke = new TransformStream({
                 transform(chunk, controller) { rearm(); controller.enqueue(chunk); },
                 flush() { clear(); },
-                cancel() { clear(); },
             });
-            return { status: response.status, body: response.body.pipeThrough(poke), ...resumeFacts(init, response) };
+            // A transformer has NO cancel algorithm (the streams spec gives
+            // it start/transform/flush; a `cancel` key on it is read by
+            // nobody — the key that sat here typed red and cleared nothing,
+            // 2026-11-28), so the consumer's cancel is hooked on the
+            // readable the caller holds: the dial dies with the read, then
+            // the cancel propagates to the fetch body.
+            const poked = response.body.pipeThrough(poke).getReader();
+            const body = new ReadableStream({
+                async pull(controller) {
+                    const { done, value } = await poked.read();
+                    if (done) {
+                        controller.close();
+                        return;
+                    }
+                    controller.enqueue(value);
+                },
+                async cancel(reason) {
+                    clear();
+                    await poked.cancel(reason);
+                },
+            });
+            return { status: response.status, body, ...resumeFacts(init, response) };
         }
         catch (error) {
             clear();
