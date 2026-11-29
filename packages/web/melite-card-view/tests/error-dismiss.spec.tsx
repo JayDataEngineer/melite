@@ -154,9 +154,18 @@ async function openFirstTile(): Promise<void> {
   await screen.findByTestId("stage-preview-seat", {}, { timeout: 4000 });
 }
 
-/** The × inside a face's own element (every face owns exactly one). */
-function dismissIn(scope: HTMLElement): void {
-  fireEvent.click(within(scope).getByRole("button", { name: "Dismiss error" }));
+/** The × INSIDE a face's own element (every face owns exactly one, as
+ *  its child — the markup law: the words and the button ride the one
+ *  face element). Read from the face itself, never from a climbed
+ *  ancestor: the 2026-11-29 walls run handed `closest('div')` a node
+ *  whose chain resolved to null, and the arm died with testing-
+ *  library's "Expected container to be an Element" instead of the
+ *  law's own words. A face with no × now refuses in words, so a
+ *  regression reads as this wall's verdict, never a null deref. */
+function dismissIn(face: HTMLElement): void {
+  const dismiss = face.querySelector('button[aria-label="Dismiss error"]');
+  if (dismiss === null) throw new Error("the error face owns no dismissal button — the wall fires on the face's own ×");
+  fireEvent.click(dismiss);
 }
 
 /** The tab strip's own <p> — a direct child of the scroll seat that
@@ -194,8 +203,7 @@ describe("the drilldown's run refusal (CardDrill) carries a × that retires it",
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Run" }));
     const face = await screen.findByText("drill boom", {}, { timeout: 4000 });
-    const row = face.closest("span") as HTMLElement;
-    dismissIn(row);
+    dismissIn(face);
     await waitFor(() => { expect(screen.queryByText("drill boom")).toBeNull(); });
   });
 });
@@ -304,8 +312,10 @@ describe("the stage drill's faces each carry a × that retires only its own face
     // query rides the zoom card: the drill row is the face's only
     // home there.
     const face = await within(zoomCard()).findByText("ungroup failed", {}, { timeout: 8000 });
-    const row = face.closest("div") as HTMLElement;
-    dismissIn(row);
+    // THE FACE OWNS ITS × (the 2026-11-29 walls run): the words and the
+    // button ride the one face element, so the click reads the face —
+    // no ancestor climb to a container that can resolve null.
+    dismissIn(face);
     // THE LOAD BUDGET (the round-6 battery): this repaint is one state
     // commit, but under the full 1000-file battery the paint can land
     // past testing-library's 1 s default and red a cure that holds —
