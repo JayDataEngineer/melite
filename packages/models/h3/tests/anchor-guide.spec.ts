@@ -604,6 +604,36 @@ describe("the keyframe lane (placement refuses; endpoints ride the seats, interi
     }))).toEqual([{ window: 1, frame_idx: 0, image: "same.png" }])
   })
 
+  it("ONE FILE, TWO SPELLINGS STILL REFUSES — the collision test is the string, and the estate states it", () => {
+    // B18 (benchgen's 2026-11-28 burn, judged here 2026-11-29): a doc
+    // whose pin carries `<repo>/data/input/x.png` and whose shorthand
+    // names `data/input/x.png` is ONE image in two spellings — and it
+    // refuses exactly like two images, because `claim` compares the
+    // STRINGS the engine will be handed.
+    //
+    // The sheet's proposed cure (resolve both by realpath and accept)
+    // was REFUSED, not deferred: the model plane composes the graph as
+    // a pure projection — it has no filesystem and no engine input
+    // root (actions.ts imports neither fs nor the estate config; the
+    // card's p carries user strings only), so the only spelling-blind
+    // test available here is a suffix match, which would unify a
+    // FOREIGN tree's `data/input/x.png` (benchgen keeps its own) with
+    // this estate's and hand the engine the wrong image — the silent
+    // dropped-image disease this refusal exists to prevent. A loud
+    // refusal on an edge case beats a silent wrong render. The estate
+    // spelling (`data/input/<name>`, the upload door's own answer,
+    // doors.ts:868) is stated to authors in the h3-timeline AGENT.md
+    // ("state each image ONE way"), and the door-side canonicalization
+    // that would let realpath work is a produced-params rewrite whose
+    // engine-root identity this lane cannot prove — owed to the day
+    // the engine's input root is served as a fact, not guessed.
+    expect(() => buildGraph({
+      loras: LORA, seed: 7,
+      calls: [{ text: "first", start_frame: 0, end_frame: 90, image: "data/input/x.png" }],
+      keyframes: [{ image: "/tmp/estate/data/input/x.png", frame: 0 }],
+    })).toThrow(/the frame-0 shorthand \(`image`\) names 'data\/input\/x\.png' at frame 0, but a keyframe pin already carries '\/tmp\/estate\/data\/input\/x\.png' there — one frame carries one image/s)
+  })
+
   it("the legacy `last_frame` key is a last-row insertion — alone it composes the arm, and it refuses a contending pin", () => {
     // "we don't use first frame, nor last frame explicitly, we use the
     // same frame insertion throughout" (2026-11-26). `last_frame` has

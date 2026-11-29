@@ -102,7 +102,11 @@ first-frame/last-frame setup and no either/or mode.
   `params.image` is the frame-0 shorthand for the same rail; the legacy
   `last_frame` key translates to an insertion at the window's last
   generated row (never a face). One frame carries one image — a pin and a
-  shorthand naming the same frame with different images refuses.
+  shorthand naming the same frame with different images refuses. The
+  collision test is by SPELLING, not by file identity: `data/input/x.png`
+  and that same file's absolute path are two strings, so state each image
+  ONE way — the estate spelling the upload door answers
+  (`data/input/<name>.png`), which is also what the studio's picker writes.
 - **Image references (`ref_images`, `ref_videos`, `ref_audios`).** The
   reference bus carries conditioning only (identity, style, motion) —
   `<Picture 1..8>`, `<Video 1..3>`, `<Audio 1..3>`. A reference never
