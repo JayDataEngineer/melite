@@ -6,7 +6,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { LifecycleLatch } from "../src/lifecycleLatch.ts";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { removeTmpTree } from "../../../../tests/helpers/tmpTree.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Context, Service } from "@deepseek-ai/cordis";
@@ -20,7 +21,10 @@ import { FlowsSeatService } from "../src/flowsData.ts";
 let TMP = "";
 afterEach(() => {
   if (TMP !== "") {
-    rmSync(TMP, { recursive: true, force: true });
+    // the door may still be settling its last write: rmSync's own
+    // ENOTEMPTY retry window (tests/helpers/tmpTree.ts), never a bare
+    // remover that turns the race into a red gate
+    removeTmpTree(TMP);
     TMP = "";
   }
 });
