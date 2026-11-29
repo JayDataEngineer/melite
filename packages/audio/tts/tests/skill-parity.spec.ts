@@ -250,6 +250,35 @@ describe("the qvoice-cycle skill agrees with the code's own homes", () => {
   });
 });
 
+describe("the voice-lines skill agrees with the take's own home", () => {
+  it("ARM 7 — the take is deterministic by design: the skill teaches the seed lock, the stated-seed exception, and the re-take door (the B11 judgment)", () => {
+    // B11 (benchgen defects 2026-11-29): the sheet taught "there is no
+    // re-take" and proposed a seed dial. The seed dial ALREADY EXISTS —
+    // a stated seed wins over the lock (card.spec.ts's lock arm:
+    // same artifact ⇒ same derived seed; a stated seed overrides) — and
+    // the determinism is the voice-lock law's intent, not a defect.
+    // What was missing is the teaching: the skill is silent, so an
+    // agent re-presses expecting a new take and burns the card. The
+    // law states the lock, the stated-seed door, and the respelling
+    // door; a reworded-away clause reds here.
+    const md = flat(readSkill("voice-lines"));
+    assert.match(md, /same voice ⇒ same seed/,
+      "the skill states the lock: the unstated seed derives from the voice");
+    assert.match(md, /re-renders the SAME take/,
+      "the skill states the consequence: a re-press is the same take");
+    assert.match(md, /your own `seed`/,
+      "the skill names the re-take door: a stated seed wins over the lock");
+    assert.match(md, /re-spelled text/,
+      "the skill names the second re-take door: the text's own spelling");
+    // The home the arm cites: the lock is a served behavior, not a
+    // prose claim — the stated seed reaches the graph on the qvoice
+    // lane (the seed input composes), and the unstated one derives.
+    const cardSpec = readFileSync(join(HERE, "card.spec.ts"), "utf-8");
+    assert.match(cardSpec, /a stated seed wins/,
+      "the lock's own wall states the stated-seed exception the skill teaches");
+  });
+});
+
 describe("the gamekit-vo skill agrees with the audio tail's own home", () => {
   it("ARM 6 — the delivery face is FLAC-only: the estate tail wires no format, the skill carries no WAV half (L-4)", () => {
     const voMd = readSkill("gamekit-vo");
