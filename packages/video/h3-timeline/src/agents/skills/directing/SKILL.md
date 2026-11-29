@@ -84,6 +84,21 @@ never ride a display name or an invented placeholder.
   admit verbatim; an off-grid span of 24 frames or more snaps its end UP
   to the next rung (reported on run status, later windows re-tile), while
   a sub-floor span or one whose snap passes 362 refuses.
+- The 362 rung is the GRID's ceiling, never a memory one. The engine's
+  own window ceiling is the ALLOCATOR's and it is measured, not stated:
+  a going-in FIRST window of 345 generated frames riding six rail
+  references died at its sampler (862 MiB asked, 457 MiB free), and a
+  CARRIED window of 311 generated frames died as a film's third window
+  after three film runs with no free between them (1.54 GiB asked,
+  0.92 GiB free, 2.14 GiB reserved but unallocated — fragmentation),
+  while 328 and 277 generated frames passed once each. Plan against
+  repeats, never a lucky pass: a FIRST window stays at or under 209
+  generated frames (it carries the rail), a CARRIED window at or under
+  260, and a heavy film is pressed on an engine that was freed on an
+  EMPTY queue (the engine is shared). A window that dies this way dies
+  at its sampler minutes in, after `step 1 of 6` — the window's size on
+  a fragmented allocator, never a stale model, and a re-press without a
+  free re-pays it.
 - Unknown per-call keys may be retained for compatibility and are not a
   reliable way to add behavior. Use only fields returned by `melite_load`.
 - There is no live seam-keyframe/context field. Do not send retired fields

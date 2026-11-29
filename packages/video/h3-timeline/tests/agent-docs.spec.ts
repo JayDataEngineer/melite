@@ -59,6 +59,19 @@ describe("THE AGENT-DOCS WALL (the live law, where agents load it)", () => {
     for (const [name, re] of RETIRED) expect(md, `retired ${name}`).not.toMatch(re);
   });
 
+  it("the directing skill states the ALLOCATOR's window ceiling beside the grid's — the measured envelope, never the 362 rung read as headroom", () => {
+    const md = read("agents/skills/directing/SKILL.md");
+    // B9(3), the sheet's own row: the grid's 362 is a LEGALITY rung and
+    // two presses died UNDER it (fragmentation), so the authoring skill
+    // must carry the measured envelope and the free-first law beside it.
+    expect(md).toMatch(/362 rung is the GRID's ceiling, never a memory/);
+    expect(md).toMatch(/at or under 209\s+generated frames/);
+    expect(md).toMatch(/CARRIED window at or under\s+260/);
+    expect(md).toMatch(/fragmentation/);
+    expect(md).toMatch(/step 1 of 6/);
+    expect(md).toMatch(/EMPTY queue/);
+  });
+
   it("the video-timeline skill teaches the D-M-E clip rows + THE SEAM LAW (carry is the default), and that the bed is GONE, never the retired spellings", () => {
     const md = read("agents/skills/video-timeline/SKILL.md");
     expect(md).toMatch(/THE BED IS GONE/);
