@@ -205,6 +205,25 @@ stays in one place. A departure or arrival that crosses the frame is
 often better left to the wide that carries it and to the close-ups on
 either side.
 
+## Your rows are mix-only (the mouth follows the source clip)
+
+A re-shoot is conditioned on the SOURCE CLIP, not on the words: the
+re-render inherits the clip's own performance, so the mouth moves on the
+source window's words and not on the rows this press carries. The card
+also saves each window's clip BEFORE the mixer lays the rows, so a
+window's own track is the model's own performance — its room-tone bed
+and its own rendition of every voice. The rows on a re-shoot press are
+MIX-ONLY: they lap over the picture (the carry row's audio stamp and,
+optionally, the line over it) and they RETIME NOTHING.
+
+So a talking re-shoot is in sync exactly where its source window
+performs that line on the words; where the source performs late, every
+re-shoot of it is late by the same frames. Read the source window's own
+sync before pressing one, and cure a late source in the A film's MIX (a
+re-run of the mixer with that one row moved onto the performance), never
+with a row added to the re-shoot press. A dialogue lane that conditions
+the framed subject's mouth is the engine-side change, owed.
+
 ## How short a window can be
 
 The camera guide needs a floor: `crossviewGuideSeconds` derives the

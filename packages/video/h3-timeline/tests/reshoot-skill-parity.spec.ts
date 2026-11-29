@@ -239,6 +239,25 @@ describe("the re-shoot skill's dial table agrees with the code's own homes", () 
     assert.match(md, /followed the walk frame for frame/i, "the skill states the measured cure");
   });
 
+  it("THE ROWS ARE MIX-ONLY IS TAUGHT: the mouth follows the source clip, and a late source is cured in the A mix", () => {
+    // B28 (the defects sheet, 2026-11-28/29): a re-shoot IS conditioned
+    // on the source clip, so its lips perform the CLIP's words — the
+    // rows a re-shoot press carries are mix-only and retime nothing.
+    // The sheet's earlier claim (rows drive the mouth) was retracted on
+    // measurement: the same mouth at the source's own frames for a line
+    // the TTS row put elsewhere. The skill was silent, so an agent
+    // pressed a row and expected a retime. The law: the leaf names the
+    // conditioning, the mix-only rows, the consequence (a late source
+    // makes every re-shoot late) and the cure (the A film's own mix).
+    const md = readSkill("reshoot");
+    assert.match(md, /conditioned on the SOURCE CLIP/i, "the skill names what conditions the mouth");
+    assert.match(md, /MIX-ONLY/i, "the skill names the rows' seat");
+    assert.match(md, /RETIME NOTHING/i, "the skill says the rows retime nothing");
+    assert.match(md, /late by the same frames/i, "the skill states the consequence of a late source");
+    assert.match(md, /cure a late source in the A film's MIX/i, "the skill names the cure's home (never the re-shoot press)");
+    assert.match(md, /engine-side change, owed/i, "the skill is honest about the unbuilt conditioning lane");
+  });
+
   it("THE AIM SEAT'S DIAL LAW: readReshootAim passes the stated threshold verbatim and defaults the absent one to 0.5", () => {
     // The region-aim seat's threshold is the detection dial the
     // skill's table documents: a stated number rides VERBATIM (the
