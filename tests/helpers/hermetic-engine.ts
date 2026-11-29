@@ -78,7 +78,7 @@ export function hermeticDocPathFor(fileUrl: string): string {
 }
 const DOC_PATH = hermeticDocPathFor(import.meta.url)
 
-const seat = vi.hoisted(() => ({ fetches: 0, doc: null as Record<string, unknown> | null }))
+const seat = vi.hoisted(() => ({ fetches: 0, doc: null as Record<string, unknown> | null, delayMs: 0 }))
 
 function loadBootDoc(): Record<string, unknown> {
   // STABLE identity per file (the transport's own cache contract:
@@ -100,10 +100,23 @@ vi.mock('@melite/comfyui-cordis', async (importOriginal) => {
     // queue drains back to the double after.
     liveObjectInfo: vi.fn(async () => {
       seat.fetches += 1
+      // THE SLOW-ENGINE DIRECTIVE (plain data — mock law 3): a
+      // loaded, swapped engine answers /object_info late; the arm
+      // sets the latency and the double sleeps it before answering.
+      // The clock is the REAL one (never faked): the estate's settle
+      // gate and the registry's census bound read Date.now().
+      if (seat.delayMs > 0) await new Promise((r) => setTimeout(r, seat.delayMs))
       return loadBootDoc()
     }),
   }
 })
+
+/** Make every census answer `ms` late — a deliberately slow engine.
+ *  Zero (the default) answers at once. Write it BEFORE the boot the
+ *  arm times; reset it after (the helper never resets itself). */
+export function hermeticCensusDelay(ms: number): void {
+  seat.delayMs = ms
+}
 
 /** Fetches that rode the mock (zero after a prime = the seam missed). */
 export function hermeticFetches(): number {

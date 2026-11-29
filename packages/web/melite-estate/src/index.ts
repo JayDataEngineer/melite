@@ -17,7 +17,7 @@
 
 import type { Context } from "@deepseek-ai/cordis";
 import Schema from "@deepseek-ai/schemastery";
-import type { Plugin } from "@deepseek-ai/cordis";
+import type { Fiber, Plugin } from "@deepseek-ai/cordis";
 
 // The families provider (service + every family plugin, stroke 4):
 // the runs doors' compose-at-expansion reads ctx.get("models"), so
@@ -85,6 +85,7 @@ import queuePlugin, {
   runsRegistryPlugin,
   skillProvider,
   loadProvider,
+  CARD_REGISTRY_PRIME_BOUND_MS,
 } from "@melite/estate-queue";
 import { manageRemotePlugin } from "@melite/estate-manage";
 // THE SELECTION CATALOG (the skill rework's close): zero rows on an
@@ -490,8 +491,11 @@ export interface Config {
   downloadClaimIntervalMs?: number;
   /** THE SEAT-SETTLE BUDGET (2026-10-23 wedge cure): how long the
    * settle gate waits for the queue plane's required seats to go
-   * strict-active before the estate refuses to boot. Unset: 30s —
-   * slow census boots settle well inside it; tests pin it small. */
+   * strict-active before the estate refuses to boot. Unset: the card
+   * registry's boot census bound plus a margin (settleBudgetMs — the
+   * two abort clocks agree by construction, so a slow engine is never
+   * declared a dead row); a configured value wins verbatim and tests
+   * pin it small. A FAILED row refuses at once, whatever the budget. */
   seatSettleBudgetMs?: number;
 }
 
@@ -580,6 +584,51 @@ export function coldInstallRoots(
   };
 }
 
+/** The settle margin past the card registry's boot census bound: the
+ * census is the last bounded wait on the boot path, and the seats
+ * behind it (provisioning, runs, disclose, load) activate on the
+ * microtasks that follow — the margin covers exactly that tail. */
+const SETTLE_MARGIN_MS = 5_000;
+
+/** THE SETTLE BUDGET (one derivation, the provisioning F7 law — the
+ * two abort clocks agree by construction): the default rides the card
+ * registry's boot census bound plus the margin, so the gate can never
+ * expire while the registry is still working inside its own bound —
+ * the 2026-11-28 slow-engine burn (five seats starved behind one
+ * /object_info fetch, the gate calling them dead at 30s while the
+ * census was bounded at 60s). A configured budget wins verbatim.
+ * @param config the estate row's config face.
+ * @returns the settle budget in milliseconds. */
+export function settleBudgetMs(config: Readonly<Pick<Config, "seatSettleBudgetMs">>): number {
+  return config.seatSettleBudgetMs ?? (CARD_REGISTRY_PRIME_BOUND_MS + SETTLE_MARGIN_MS);
+}
+
+/** Fiber lifecycle states (cordis fiber.d.ts FiberState — a const
+ * enum inlined in the vendor, not importable at runtime; the models
+ * census carries the same spelling). LOADING: the row's apply is in
+ * flight. FAILED: await() rethrows its startup error — the gate
+ * reads it, never guesses. */
+const FIBER_LOADING = 1;
+const FIBER_FAILED = 3;
+
+/** The rows whose fibers FAILED — name and the row's own error
+ * verbatim. Only FAILED fibers are awaited: a LOADING fiber's
+ * await() would block the gate behind the very work it is timing.
+ * @param mounted every fiber the composition mounted, in order.
+ * @returns the dead rows; empty when every row is alive. */
+async function deadRows(mounted: readonly Fiber[]): Promise<Array<{ name: string; error: string }>> {
+  const dead: Array<{ name: string; error: string }> = [];
+  for (const fiber of mounted) {
+    if (fiber.state !== FIBER_FAILED) continue;
+    try {
+      await fiber.await();
+    } catch (error: unknown) {
+      dead.push({ name: fiber.name, error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return dead;
+}
+
 export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // THE BUNDLE GATE RUNS FIRST: a configuration refusal precedes any
   // composition — nothing mounts before it, so a gutted tree fails
@@ -645,6 +694,12 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     ? config.stateRoots
     : (config.stateRoots ?? "").split(":").map((x) => x.trim()).filter((x) => x !== "")
   );
+  // EVERY MOUNTED FIBER IS KEPT (2026-11-28, the slow-engine burn):
+  // the settle gate reads the rows' own lifecycle states — a FAILED
+  // row refuses at once with its error, a LOADING row is never
+  // called dead. ctx.plugin() returns the fiber (thenable through
+  // fiber.await()); the handle is the gate's evidence.
+  const mounted: Fiber[] = [];
   for (const row of rows) {
     // THE PROVISIONING ROW IS AWAITED (2026-10-24, the same atomic
     // law as modelsFamiliesProvider above): children fibers start in
@@ -658,12 +713,12 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       // (2026-10-21, closing the audit's unwired-config drift): the
       // estate row forwards its provisioning fields into the
       // composition's own Config — never a second declaration site.
-      await ctx.plugin(row, {
+      mounted.push(await ctx.plugin(row, {
         ...(coldRoots.storeRoot === undefined ? {} : { storeRoot: coldRoots.storeRoot }),
         ...(config.acquireStallTimeoutMs === undefined ? {} : { acquireStallTimeoutMs: config.acquireStallTimeoutMs }),
         ...(config.durableDownloads === undefined ? {} : { durableDownloads: config.durableDownloads }),
         ...(config.downloadClaimIntervalMs === undefined ? {} : { downloadClaimIntervalMs: config.downloadClaimIntervalMs }),
-      });
+      }));
       continue;
     }
     // the queue row receives the pin (its QueueConfig roots)
@@ -671,19 +726,19 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       // stateRoot is the DERIVED pin (config's verbatim root, the
       // repo default, or the cold-profile default) — the queue row
       // never sees an unpinned boot from this composition.
-      ctx.plugin(row, { repoRoot: config.repoRoot, stateRoot, stateRoots });
+      mounted.push(ctx.plugin(row, { repoRoot: config.repoRoot, stateRoot, stateRoots }));
       continue;
     }
     if ((row as { name?: string }).name === "melite-engine-mcp-row") {
-      ctx.plugin(row, { engines: mcpEngines });
+      mounted.push(ctx.plugin(row, { engines: mcpEngines }));
       continue;
     }
     if ((row as { name?: string }).name === "melite-engine-craft-row") {
-      ctx.plugin(row, { criticRoute: config.criticRoute });
+      mounted.push(ctx.plugin(row, { criticRoute: config.criticRoute }));
       continue;
     }
     if ((row as { name?: string }).name === "melite-engine-agent-row") {
-      ctx.plugin(row, { agentRoute: config.agentRoute });
+      mounted.push(ctx.plugin(row, { agentRoute: config.agentRoute }));
       continue;
     }
     // every remaining row mounts bare (the 2026-11-09 coverage cure):
@@ -693,7 +748,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     // per-file-100% gate rightly refused to bless. A row that ever
     // needs per-row config takes a named arm above, like the
     // mcp/craft/agent rows.
-    ctx.plugin(row);
+    mounted.push(ctx.plugin(row));
   }
   // THE SETTLE GATE (2026-10-23, the silent-green lane wedge): the
   // rows above mount FIRE-AND-FORGET by design — but cordis resolves
@@ -712,41 +767,86 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // drift-alarm wall cross-checks that direction) plus the internal
   // cardRegistry — and the repro wall's SEATS is a pure reader.
   const requiredSeats: readonly string[] = REQUIRED_SEATS;
-  const budgetMs = config.seatSettleBudgetMs ?? 30_000;
+  const budgetMs = settleBudgetMs(config);
   const deadline = Date.now() + budgetMs;
-  let disposed = false;
-  ctx.effect(() => (): void => { disposed = true; }, "melite-estate.settle-gate");
+  // THE LOCK FACTS (the cold-boot audit F4, 2026-10-30): the most
+  // common silent queue death is the single-writer lock, and the
+  // queue row's throw — which names the holder pid and the lock path
+  // — reached only a fiber log line the operator never reads. When
+  // queue is a missing seat, read the lock once more (read-only) and
+  // put the actionable facts beside the estate's own refusal.
+  const lockFacts = (missing: readonly string[]): string => {
+    if (!missing.includes("queue")) return "";
+    const lockPath = lockPathFor(stateRoot);
+    try {
+      const raw = readFileSync(lockPath, "utf8").trim();
+      const pid = Number.parseInt(raw, 10);
+      return Number.isInteger(pid) && pid > 0
+        ? `; the runs gateway lock ${lockPath} is held by pid ${String(pid)} (${isPidAlive(pid) ? "ALIVE — another estate owns this root (one writer per root)" : "dead — a stale lock the next acquire steals; the queue died for another reason"})`
+        : `; the runs gateway lock ${lockPath} is present but unreadable (${JSON.stringify(raw.slice(0, 40))})`;
+    } catch {
+      return `; no gateway lock at ${lockPath} — the single-writer lock is not the cause`;
+    }
+  };
+  const REFUSAL_HEAD = "[melite-estate] the composition refused to settle: ";
+  const REFUSAL_TAIL = "; refusing to boot a half-up estate (catalog green, every seat door 502)";
   for (;;) {
+    // THE TEARDOWN ARM (2026-11-28): a composition disposed mid-settle
+    // stops waiting — the dispose is the owner's call, not a half-up
+    // boot. The signal is the fiber's own uid, cleared on the
+    // disposer's first line (cordis Fiber.dispose, lib/index.js
+    // "ctx.plugin()"); an effect disposer cannot serve here — the
+    // unload runs disposers only AFTER the apply it would interrupt,
+    // so the old `disposed` flag was unreachable from a mid-boot
+    // dispose and teardown waited the whole budget.
+    if (ctx.fiber.uid === null) return;
     const missing = requiredSeats.filter((n) => ctx.get(n) === undefined);
     if (missing.length === 0) break;
-    if (disposed || Date.now() >= deadline) {
-      // THE LOCK FACTS (the cold-boot audit F4, 2026-10-30): the
-      // most common silent queue death is the single-writer lock,
-      // and cordis buries the queue row's throw — which names the
-      // holder pid and the lock path — in a fiber log line the
-      // operator never reads. When queue is a missing seat, read
-      // the lock once more here (read-only) and put the actionable
-      // facts in the estate's own refusal.
-      let lockFacts = "";
-      if (missing.includes("queue")) {
-        const lockPath = lockPathFor(stateRoot);
-        try {
-          const raw = readFileSync(lockPath, "utf8").trim();
-          const pid = Number.parseInt(raw, 10);
-          lockFacts = Number.isInteger(pid) && pid > 0
-            ? `; the runs gateway lock ${lockPath} is held by pid ${String(pid)} (${isPidAlive(pid) ? "ALIVE — another estate owns this root (one writer per root)" : "dead — a stale lock the next acquire steals; the queue died for another reason"})`
-            : `; the runs gateway lock ${lockPath} is present but unreadable (${JSON.stringify(raw.slice(0, 40))})`;
-        } catch {
-          lockFacts = `; no gateway lock at ${lockPath} — the queue row died for another reason (see its fiber log)`;
-        }
-      }
+    // THE DEAD-ROW ARM (2026-11-28 — the models census gate's law at
+    // its second seat): a row whose fiber FAILED refuses NOW, with
+    // the row's own error verbatim — never after the budget, never
+    // as "died silently". The 2026-10-23 wedge (the queue row's
+    // gateway.lock refusal) is named by its own throw at the first
+    // poll; the lock facts below stand beside it.
+    const dead = await deadRows(mounted);
+    if (dead.length > 0) {
       throw new Error(
-        "[melite-estate] the composition refused to settle: seat(s) " + missing.join(", ")
-        + " never activated within " + String(budgetMs) + "ms — a required row died silently "
-        + "(the 2026-10-23 lane wedge class: check the queue row's state-root lock and the drafts row's storage root)"
-        + lockFacts
-        + "; refusing to boot a half-up estate (catalog green, every seat door 502)",
+        REFUSAL_HEAD
+        + "the row " + dead.map((d) => d.name).join(", ") + " failed at boot — "
+        + dead.map((d) => d.name + ": " + d.error).join("; ")
+        + "; required seat(s) still absent: " + missing.join(", ")
+        + lockFacts(missing)
+        + REFUSAL_TAIL,
       );
+    }
+    if (Date.now() >= deadline) {
+      // THE HONEST VERDICT (2026-11-28, the slow-engine burn): the
+      // truth is the ROWS' state, not the seats' presence. A LOADING
+      // row is working inside its own bound (the card registry's live
+      // engine census, the one bounded wait on this path) and holds
+      // every dependent PENDING behind it — those seats have no
+      // provider YET, which is not death. Only when no row is loading
+      // is a missing seat truly unprovided: a dead dependency chain
+      // or a roster drift (nothing is on its way).
+      const loadingRows = mounted.filter((f) => f.state === FIBER_LOADING);
+      const parts: string[] = [];
+      if (loadingRows.length > 0) {
+        const budgetWords = config.seatSettleBudgetMs === undefined
+          ? "the default budget rode that bound (" + String(budgetMs) + "ms) and still expired — the loading row's own work outlived its bound (a defect in that row, not a slow engine)"
+          : "the configured seatSettleBudgetMs " + String(budgetMs) + "ms is shorter than that bound — raise it or unset it (the default rides the bound)";
+        parts.push(
+          "seat(s) " + missing.join(", ") + " still activating after " + String(budgetMs)
+          + "ms — the row " + loadingRows.map((f) => f.name).join(", ") + " is LOADING inside its own bounds (the card registry's live engine census is bounded at "
+          + String(CARD_REGISTRY_PRIME_BOUND_MS) + "ms; a slow engine is not a dead row), its dependents PENDING behind it — " + budgetWords,
+        );
+      } else {
+        parts.push(
+          "seat(s) " + missing.join(", ") + " never mounted after " + String(budgetMs)
+          + "ms — nothing provides them and no row is loading (every row is ACTIVE, PENDING on an inject nothing provides, or stood down): a dead dependency chain, or REQUIRED_SEATS names a seat no row provides "
+          + "(the 2026-10-23 lane wedge class: check the queue row's state-root lock and the drafts row's storage root)",
+        );
+      }
+      throw new Error(REFUSAL_HEAD + parts.join("; ") + lockFacts(missing) + REFUSAL_TAIL);
     }
     await new Promise((resolve) => { setTimeout(resolve, 250); });
   }

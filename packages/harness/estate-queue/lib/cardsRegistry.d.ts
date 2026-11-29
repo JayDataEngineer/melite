@@ -56,6 +56,17 @@ export declare function resolveCardOutputsOrThrow(defs: ReadonlyMap<string, Pick
  *  the boot judge's truth: prime() reds on ANY card declaring a
  *  reseatFamily face — the carve can never silently refill. */
 export declare const FAMILY_RESEAT_CARVE: readonly string[];
+/** THE BOOT CENSUS BOUND — the one bound on the registry's boot
+ *  path: primeObjectInfo's default, the longest a healthy-but-loaded
+ *  engine may take to answer /object_info before the prime degrades
+ *  (the registry still activates — never throws). The estate's
+ *  settle gate DERIVES its default budget from this number (the two
+ *  abort clocks agree by construction, the provisioning F7 law): a
+ *  settle budget shorter than the census bound would declare a
+ *  registry still working inside its own bound "never activated" —
+ *  the 2026-11-28 slow-engine burn, five seats starved behind one
+ *  fetch. */
+export declare const CARD_REGISTRY_PRIME_BOUND_MS = 60000;
 /** THE FAMILY-LAW DECLARATION JUDGE (the one-seat migration,
  *  2026-11-12 — pure core; prime() throws on its verdict): every
  *  declared law must name at least one lane, every deadKeys lane

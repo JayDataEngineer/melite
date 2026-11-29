@@ -612,6 +612,18 @@ export function resolveCardOutputsOrThrow(
  *  reseatFamily face — the carve can never silently refill. */
 export const FAMILY_RESEAT_CARVE: readonly string[] = [];
 
+/** THE BOOT CENSUS BOUND — the one bound on the registry's boot
+ *  path: primeObjectInfo's default, the longest a healthy-but-loaded
+ *  engine may take to answer /object_info before the prime degrades
+ *  (the registry still activates — never throws). The estate's
+ *  settle gate DERIVES its default budget from this number (the two
+ *  abort clocks agree by construction, the provisioning F7 law): a
+ *  settle budget shorter than the census bound would declare a
+ *  registry still working inside its own bound "never activated" —
+ *  the 2026-11-28 slow-engine burn, five seats starved behind one
+ *  fetch. */
+export const CARD_REGISTRY_PRIME_BOUND_MS = 60_000;
+
 /** Resolve a card's family law off the MODEL DECLs its boarded
  *  families declare (the one-seat migration, 2026-11-12): the law's
  *  ONE home is the DECL (h3's index.ts serves the contract module's
@@ -949,7 +961,7 @@ export class CardRegistryService extends Service {
    *  hang is the production wound). 60s is 300× the quiet 0.2s
    *  fetch and past every loaded-but-alive observation; past it
    *  the prime degrades instead of hanging. */
-  async primeObjectInfo(boundMs: number = 60_000): Promise<boolean> {
+  async primeObjectInfo(boundMs: number = CARD_REGISTRY_PRIME_BOUND_MS): Promise<boolean> {
     try {
       this.oi = await liveObjectInfo(resolveEngineBaseUrl(), undefined, boundMs);
       this.armWiringFromDoc(this.oi);

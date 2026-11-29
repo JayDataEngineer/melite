@@ -20,7 +20,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import estateDefault, { apply, coldInstallRoots, name } from '../src/index.ts'
+import estateDefault, { apply, coldInstallRoots, name, settleBudgetMs } from '../src/index.ts'
+import { CARD_REGISTRY_PRIME_BOUND_MS } from '@melite/estate-queue'
 
 const craftLane = vi.hoisted(() => ({
   mode: 'false' as 'false' | 'true' | 'reject' | 'pending',
@@ -112,11 +113,21 @@ import { agentEngine } from '@melite/engine-agent'
 interface Ctx {
   plugins: Array<{ name: string; cfg: unknown; row: { name?: string; apply?: (c: unknown, cfg: unknown) => unknown } }>
   plugin(row: { name?: string; apply?: unknown }, cfg?: unknown): unknown
-  get(name: string): unknown
+  get(name: string, strict?: boolean): unknown
   effect(fn: () => unknown): unknown
   root: { on(): () => void }
   loader?: { entries(): Array<{ options: { name: string } }> }
+  /** the estate's own fiber — uid null = disposed (cordis clears it
+   *  on the disposer's first line) */
+  fiber: { uid: number | null }
 }
+
+/** The fiber lifecycle states the gate reads (cordis FiberState:
+ *  LOADING 1, ACTIVE 2, FAILED 3 — inlined in the vendor, spelled
+ *  here for the double only). */
+const FIBER_LOADING = 1
+const FIBER_ACTIVE = 2
+const FIBER_FAILED = 3
 
 // A1.4 residue cure (flake-and-typed-seam-audit): the afterEach rode
 // blind deletes — a shell that carried any of these (the studio-lane
@@ -147,11 +158,18 @@ afterEach(() => {
 // lane boot with exactly those composed entry modules.
 // seatsOverride seeds the fake's service store — every required seat
 // present by default (the healthy lane); the settle-gate arms below
-// delete one to replay the 2026-10-23 silent-green wedge.
+// delete one to arm the gate's refusal. rowStates drives a row's
+// fiber lifecycle (the gate's truth: a LOADING row holds its
+// dependents, a FAILED one refuses at once); dead names rows whose
+// fiber FAILED, with the error await() rethrows — the wedge's own
+// throw, read by the gate.
 async function mount(
   config?: { repoRoot?: string; blenderPath?: string; allowGuttedLane?: boolean; mcpEngines?: string | string[]; criticRoute?: string; agentRoute?: string; stateRoots?: string[] | string; seatSettleBudgetMs?: number; stateRoot?: string; storeRoot?: string; acquireStallTimeoutMs?: number; durableDownloads?: boolean; downloadClaimIntervalMs?: number },
   loaderNames?: string[],
   seatsOverride?: Record<string, unknown>,
+  rowStates: Record<string, number> = {},
+  dead: Record<string, unknown> = {},
+  estateDisposed = false,
 ): Promise<Ctx> {
   // The default seat map mirrors REQUIRED_SEATS (the roster export
   // is the one owner; this default is its reader-shaped fixture —
@@ -169,11 +187,28 @@ async function mount(
     load: { seat: 'load' },
     ...(seatsOverride ?? {}),
   }
+  // THE FIBER DOUBLE (2026-11-28): the gate reads every mounted
+  // row's fiber — state, then await() on FAILED — so plugin()
+  // returns the fiber shape cordis returns, never the row.
+  const fiberOf = (name: string): { name: string; state: number; await(): Promise<unknown> } => {
+    const error = dead[name]
+    const state = error === undefined ? (rowStates[name] ?? FIBER_ACTIVE) : FIBER_FAILED
+    const fiber = {
+      name,
+      state,
+      async await(): Promise<unknown> {
+        if (state === FIBER_FAILED) throw error
+        return fiber
+      },
+    }
+    return fiber
+  }
   const ctx: Ctx = {
     plugins: [],
     plugin(row, cfg) {
-      ctx.plugins.push({ name: String(row?.name), cfg, row: row as Ctx['plugins'][0]['row'] })
-      attempted.push({ name: String(row?.name) })
+      const name = String(row?.name)
+      ctx.plugins.push({ name, cfg, row: row as Ctx['plugins'][0]['row'] })
+      attempted.push({ name })
       // The composition rows are EXECUTED by the fake (the
       // real family registration is the provider's own package, not
       // the estate's): the mocked applies count mounts, and the
@@ -186,16 +221,17 @@ async function mount(
         (row?.name === 'engine-model-catalog' || row?.name === 'engine-model-census') &&
         typeof row?.apply === 'function'
       ) {
-        return Promise.resolve((row.apply as (c: unknown, cfg: unknown) => unknown)(ctx, cfg))
+        return Promise.resolve((row.apply as (c: unknown, cfg: unknown) => unknown)(ctx, cfg)).then(() => fiberOf(name))
       }
       if (row?.name === 'estate-subprocess-row' && typeof row?.apply === 'function') {
-        return (row.apply as (c: unknown, cfg: unknown) => unknown)(ctx, cfg)
+        return Promise.resolve((row.apply as (c: unknown, cfg: unknown) => unknown)(ctx, cfg)).then(() => fiberOf(name))
       }
-      return row
+      return fiberOf(name)
     },
     get: (name: string) => seats[name],
     effect: (fn: () => unknown) => fn(),
     root: { on: () => () => {} },
+    fiber: { uid: estateDisposed ? null : 1 },
     ...(loaderNames === undefined
       ? {}
       : { loader: { entries: () => loaderNames.map((name) => ({ options: { name } })) } }),
@@ -712,9 +748,13 @@ describe('the settle gate — a half-up estate refuses loud', () => {
     expect(outcome).toBeInstanceOf(Error)
     expect((outcome as Error).message).toMatch(/refused to settle/)
     expect((outcome as Error).message).toMatch(/\bqueue\b/)
-    // the refusal names the wedge class AND the doors symptom so the
+    // no row FAILED in this rig and none is LOADING — the verdict is
+    // the honest one: nothing provides the seat and nothing is on its
+    // way (a FAILED row's own throw is the arm below); the refusal
+    // still names the wedge class AND the doors symptom so the
     // operator reads ONE log line and knows where to look
-    expect((outcome as Error).message).toMatch(/died silently/)
+    expect((outcome as Error).message).toMatch(/queue never mounted after 50ms/)
+    expect((outcome as Error).message).toMatch(/2026-10-23 lane wedge class/)
     expect((outcome as Error).message).toMatch(/half-up/)
   })
 
@@ -729,6 +769,140 @@ describe('the settle gate — a half-up estate refuses loud', () => {
     // any hang threshold (a wedged await here would blow the test
     // timeout instead)
     expect(Date.now() - t0).toBeLessThan(2_000)
+  })
+
+  // ── THE SLOW-ENGINE BURN (2026-11-28, the settle window under a slow
+  // engine) ───────────────────────────────────────────────────────────
+  //
+  // THE BURN: on a swapped, loaded box the lane's boot refused with
+  // "seat(s) cardRegistry, provisioning, runs, disclose, load never
+  // activated within 30000ms — a required row died silently". Nothing
+  // died. The card registry's boot census (/object_info, bounded at
+  // 60s) was still in flight; its four dependents sat PENDING behind
+  // it (cordis ctx.get is strict: a seat reads undefined until its
+  // providing fiber is ACTIVE); the gate's 30s budget expired first —
+  // the two abort clocks disagreed by construction, one fetch starved
+  // five seats, and the verdict was false. Three cures, three arms.
+  it('the default budget rides the census bound — the two abort clocks agree by construction; a configured value wins verbatim', () => {
+    expect(settleBudgetMs({})).toBe(CARD_REGISTRY_PRIME_BOUND_MS + 5_000)
+    // the law, not the literal: the default is strictly PAST the bound
+    expect(settleBudgetMs({})).toBeGreaterThan(CARD_REGISTRY_PRIME_BOUND_MS)
+    expect(settleBudgetMs({ seatSettleBudgetMs: 120 })).toBe(120)
+  })
+
+  it('a FAILED row refuses at the FIRST poll with its own error verbatim — never after the budget, never as "died silently"', async () => {
+    const t0 = Date.now()
+    const outcome = await mount(
+      { repoRoot: '/tmp/pin', seatSettleBudgetMs: 5_000 },
+      undefined,
+      { queue: undefined },
+      {},
+      { 'estate-queue': new Error('the runs gateway lock /tmp/pin/data/runs/gateway.lock is held by pid 4242 (ALIVE — another estate owns this root)') },
+    ).catch((e: unknown) => e)
+    expect(outcome).toBeInstanceOf(Error)
+    const message = (outcome as Error).message
+    // the 2026-10-23 wedge's own throw, read off the fiber — the
+    // line the operator never found in the fiber log is the refusal
+    expect(message).toMatch(/refused to settle: the row estate-queue failed at boot — estate-queue: the runs gateway lock .* is held by pid 4242/)
+    expect(message).toMatch(/required seat\(s\) still absent: queue/)
+    expect(message).toMatch(/half-up/)
+    expect(message).not.toMatch(/died silently/)
+    // refused before the 5s budget could matter
+    expect(Date.now() - t0).toBeLessThan(2_000)
+  })
+
+  it('a non-Error rejection is still named (String), never dropped', async () => {
+    const outcome = await mount(
+      { repoRoot: '/tmp/pin', seatSettleBudgetMs: 5_000 },
+      undefined,
+      { queue: undefined },
+      {},
+      { 'estate-queue': 'raw string death' },
+    ).catch((e: unknown) => e)
+    expect((outcome as Error).message).toMatch(/the row estate-queue failed at boot — estate-queue: raw string death/)
+  })
+
+  it('a LOADING row is never called dead — the verdict names the row, its census bound, and the configured budget (the five starved seats, verbatim)', async () => {
+    // the burn's shape: the registry row LOADING (its census in
+    // flight), its dependents without a provider YET (PENDING — their
+    // apply never ran), and a budget shorter than the census bound
+    const outcome = await mount(
+      { repoRoot: '/tmp/pin', seatSettleBudgetMs: 50 },
+      undefined,
+      { cardRegistry: undefined, provisioning: undefined, runs: undefined, disclose: undefined, load: undefined },
+      { 'estate-card-registry': FIBER_LOADING },
+    ).catch((e: unknown) => e)
+    const message = (outcome as Error).message
+    expect(message).toMatch(/refused to settle: seat\(s\) cardRegistry, provisioning, runs, disclose, load still activating after 50ms/)
+    expect(message).toMatch(/the row estate-card-registry is LOADING inside its own bounds \(the card registry's live engine census is bounded at 60000ms; a slow engine is not a dead row\), its dependents PENDING behind it/)
+    expect(message).toMatch(/the configured seatSettleBudgetMs 50ms is shorter than that bound — raise it or unset it \(the default rides the bound\)/)
+    expect(message).not.toMatch(/never mounted/)
+    expect(message).not.toMatch(/died silently/)
+    expect(message).toMatch(/half-up/)
+  })
+
+  it('with no row loading, a missing seat is truly unprovided — "never mounted", the wedge class named', async () => {
+    const outcome = await mount(
+      { repoRoot: '/tmp/pin', seatSettleBudgetMs: 50 },
+      undefined,
+      { queue: undefined, cardRegistry: undefined, load: undefined },
+    ).catch((e: unknown) => e)
+    const message = (outcome as Error).message
+    expect(message).toMatch(/refused to settle: seat\(s\) queue, cardRegistry, load never mounted after 50ms/)
+    expect(message).toMatch(/nothing provides them and no row is loading \(every row is ACTIVE, PENDING on an inject nothing provides, or stood down\): a dead dependency chain, or REQUIRED_SEATS names a seat no row provides/)
+    expect(message).toMatch(/the 2026-10-23 lane wedge class: check the queue row's state-root lock/)
+    expect(message).not.toMatch(/still activating/)
+  })
+
+  it('a LOADING row that is NOT the registry is still a loading row — the verdict never hardcodes the burn', async () => {
+    const outcome = await mount(
+      { repoRoot: '/tmp/pin', seatSettleBudgetMs: 50 },
+      undefined,
+      { load: undefined },
+      { 'estate-load': FIBER_LOADING },
+    ).catch((e: unknown) => e)
+    expect((outcome as Error).message).toMatch(/seat\(s\) load still activating after 50ms — the row estate-load is LOADING/)
+  })
+
+  it('a composition disposed mid-settle stops waiting — quietly, at the next poll, never the budget (the teardown arm)', async () => {
+    const t0 = Date.now()
+    // seats missing and a row loading: a boot that would otherwise
+    // refuse at the budget — but the estate's fiber is already
+    // disposed, so the gate returns and the boot ends with the owner's
+    // call (no refusal for a composition that is being torn down)
+    const ctx = await mount(
+      { repoRoot: '/tmp/pin', seatSettleBudgetMs: 5_000 },
+      undefined,
+      { cardRegistry: undefined },
+      { 'estate-card-registry': FIBER_LOADING },
+      {},
+      true,
+    )
+    expect(ctx.fiber.uid).toBeNull()
+    expect(Date.now() - t0).toBeLessThan(1_000)
+  })
+
+  it('on the DEFAULT budget the expiry never blames a configured value — it names the row whose work outlived its own bound', async () => {
+    // the default is 65s on the real clock; fake timers ride the
+    // gate's own Date.now()/setTimeout reads so the arm walks the
+    // real loop without the wall wait
+    vi.useFakeTimers()
+    try {
+      const pending = mount(
+        { repoRoot: '/tmp/pin' },
+        undefined,
+        { cardRegistry: undefined },
+        { 'estate-card-registry': FIBER_LOADING },
+      ).catch((e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(CARD_REGISTRY_PRIME_BOUND_MS + 5_000 + 1_000)
+      const outcome = await pending
+      const message = (outcome as Error).message
+      expect(message).toMatch(/seat\(s\) cardRegistry still activating after 65000ms/)
+      expect(message).toMatch(/the default budget rode that bound \(65000ms\) and still expired — the loading row's own work outlived its bound \(a defect in that row, not a slow engine\)/)
+      expect(message).not.toMatch(/configured seatSettleBudgetMs/)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

@@ -63,8 +63,11 @@ export interface Config {
     downloadClaimIntervalMs?: number;
     /** THE SEAT-SETTLE BUDGET (2026-10-23 wedge cure): how long the
      * settle gate waits for the queue plane's required seats to go
-     * strict-active before the estate refuses to boot. Unset: 30s —
-     * slow census boots settle well inside it; tests pin it small. */
+     * strict-active before the estate refuses to boot. Unset: the card
+     * registry's boot census bound plus a margin (settleBudgetMs — the
+     * two abort clocks agree by construction, so a slow engine is never
+     * declared a dead row); a configured value wins verbatim and tests
+     * pin it small. A FAILED row refuses at once, whatever the budget. */
     seatSettleBudgetMs?: number;
 }
 /** The validator twin of {@link Config}. */
@@ -105,6 +108,16 @@ export declare function coldInstallRoots(config: Readonly<Pick<Config, "repoRoot
     stateRoot: string;
     storeRoot: string | undefined;
 };
+/** THE SETTLE BUDGET (one derivation, the provisioning F7 law — the
+ * two abort clocks agree by construction): the default rides the card
+ * registry's boot census bound plus the margin, so the gate can never
+ * expire while the registry is still working inside its own bound —
+ * the 2026-11-28 slow-engine burn (five seats starved behind one
+ * /object_info fetch, the gate calling them dead at 30s while the
+ * census was bounded at 60s). A configured budget wins verbatim.
+ * @param config the estate row's config face.
+ * @returns the settle budget in milliseconds. */
+export declare function settleBudgetMs(config: Readonly<Pick<Config, "seatSettleBudgetMs">>): number;
 export declare function apply(ctx: Context, config?: Config): Promise<void>;
 /** The cordis row shape: a plugin object (name + apply). */
 declare const _default: {

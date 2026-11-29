@@ -52,7 +52,6 @@ import {
   apply as domainApply, Config as DomainConfig, inject as domainInject, name as domainName,
 } from "@deepseek-ai/dsh-storage-domain";
 import timerPlugin from "@deepseek-ai/cordis-plugin-timer";
-import draftsPlugin from "@melite/estate-drafts";
 import { acquireLock } from "../../../../packages/harness/estate-queue/src/queueLock.ts";
 import estateBundle, { REQUIRED_SEATS } from "../../../../packages/web/melite-estate/src/index.ts";
 import { seatFamilyForPath } from "../../../../packages/harness/melite-tools/src/estate.ts";
@@ -180,7 +179,12 @@ async function bootBundle(root: string): Promise<Context> {
   await ctx.plugin(Storage as unknown as Plugin);
   await ctx.plugin({ name: jsonName, inject: jsonInject, apply: jsonApply, Config: JsonConfig } as unknown as Plugin, { root });
   await ctx.plugin({ name: domainName, inject: domainInject, apply: domainApply, Config: DomainConfig } as unknown as Plugin, { backend: "json" });
-  await ctx.plugin(draftsPlugin as unknown as Plugin);
+  // THE DRAFTS ROW IS THE ESTATE'S OWN (rows[] mounts @melite/estate-drafts
+  // itself): the rig never pre-mounts it — a pre-mount registers
+  // meliteDraftsDomain first and the estate's own row FAILS on the
+  // double registration, a dead row this wall carried unseen while
+  // the first registration's seats kept the old gate green (the
+  // settle gate's dead-row arm, 2026-11-28, refused it at once).
   // THE FAMILY ROWS — the composition the bundle censuses (the
   // patch roster; direct-mount rigs seat them themselves)
   await mountFamilyRoster(ctx);
@@ -307,7 +311,7 @@ describe("the false-death hunt's four laws", () => {
     await ctx2.plugin(Storage as unknown as Plugin);
     await ctx2.plugin({ name: jsonName, inject: jsonInject, apply: jsonApply, Config: JsonConfig } as unknown as Plugin, { root: join(home, "profile-data") });
     await ctx2.plugin({ name: domainName, inject: domainInject, apply: domainApply, Config: DomainConfig } as unknown as Plugin, { backend: "json" });
-    await ctx2.plugin(draftsPlugin as unknown as Plugin);
+    // no drafts pre-mount — the estate mounts its own row (bootBundle's law)
     await mountFamilyRoster(ctx2);
     // the estate gets NO root config — only a bounded settle budget
     await ctx2.plugin(estateBundle as unknown as Plugin, { seatSettleBudgetMs: 20_000 });

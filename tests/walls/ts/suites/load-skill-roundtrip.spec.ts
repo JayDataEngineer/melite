@@ -20,7 +20,6 @@ import { describe, it, beforeAll, afterAll } from "vitest";
 import assert from "node:assert/strict";
 import { Context, type Plugin } from "@deepseek-ai/cordis";
 import timerPlugin from "@deepseek-ai/cordis-plugin-timer";
-import draftsPlugin from "@melite/estate-drafts";
 import Storage from "@deepseek-ai/dsh-storage";
 import {
   apply as jsonApply, Config as JsonConfig, inject as jsonInject, name as jsonName,
@@ -56,7 +55,10 @@ beforeAll(async () => {
   await ctx.plugin(Storage as unknown as Plugin);
   await ctx.plugin({ name: jsonName, inject: jsonInject, apply: jsonApply, Config: JsonConfig } as unknown as Plugin, { root });
   await ctx.plugin({ name: domainName, inject: domainInject, apply: domainApply, Config: DomainConfig } as unknown as Plugin, { backend: "json" });
-  await ctx.plugin(draftsPlugin as unknown as Plugin);
+  // no drafts pre-mount: the estate mounts its own drafts row — a pre-mount
+  // registers meliteDraftsDomain first and FAILS the estate's row on the
+  // double registration, which the settle gate's dead-row arm refuses
+  // (2026-11-28; the repro wall carries the same law)
   // THE FAMILY ROWS — the composition the bundle censuses (the
   // patch roster; direct-mount rigs seat them themselves)
   await mountFamilyRoster(ctx);
