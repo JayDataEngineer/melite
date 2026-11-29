@@ -284,7 +284,30 @@ const SALVAGE_ATTEMPTS = 3;
 const SALVAGE_RETRY_SLEEP_MS = 1_000;
 /** Test seam for the engine-loss arm (production always omits it —
  *  the constants above are the measured tuning, not guesses). */
+/** THE QUEUE PHASE UPDATES (benchgen's defect sheet B16,
+ *  2026-11-28): the report updates an engine sends about where the
+ *  run's own prompt sits. `queued` — the engine's queue holds it
+ *  behind other prompts (the /queue read that finds it pending);
+ *  `started` — the engine begins EXECUTING it (the ws
+ *  `execution_start` event, the first own-prompt `executing` event,
+ *  or the /queue read that finds it in queue_running). The runs
+ *  seat's hung-run fuse re-arms its ceiling at each, so a prompt
+ *  waiting behind another lane's film on a shared engine spends
+ *  none of its execution ceiling in the queue. Each phase is sent
+ *  at most once per prompt per signal source; a consumer that
+ *  receives neither keeps its submit clock. */
+export function executionPhaseUpdate(phase: "queued" | "started"): { execution: "queued" | "started" } {
+  return { execution: phase };
+}
+
 export interface EngineLostPolicy {
+  /** Called once, the first /queue read that finds the prompt
+   *  pending in the engine's queue (the poll-side queued marker). */
+  readonly onQueued?: () => void;
+  /** Called once, the first /queue read that finds the prompt in
+   *  queue_running (the poll-side execution-start marker — the
+   *  socket-less backstop of the ws event). */
+  readonly onExecutionStart?: () => void;
   readonly streak?: number;
   readonly minMs?: number;
   readonly backoffCapMs?: number;
@@ -445,6 +468,8 @@ async function hostSwapReading(): Promise<string | null> {
   let cadence = 250;
   let downStreak = 0;
   let firstDownAt = 0;
+  let executionStarted = false;
+  let queueSeen = false;
   for (;;) {
     const probe = stopProbe(shouldStop);
     // THE READS (audits P-E3/E4/E6): the queue and history reads
@@ -474,6 +499,13 @@ async function hostSwapReading(): Promise<string | null> {
           probe.promise,
         ]);
         left = !membership.running && !membership.pending;
+        if (membership.running && !executionStarted) {
+          executionStarted = true;
+          policy?.onExecutionStart?.();
+        } else if (membership.pending && !executionStarted && !queueSeen) {
+          queueSeen = true;
+          policy?.onQueued?.();
+        }
         if (left) entry = await rawHistoryEntry(client, promptId, ac.signal);
         if (!left) {
           // the poll gap rides the probe — a stop is observed within
@@ -652,8 +684,13 @@ export interface ProgressTap {
 
 /** Fold the client's ws events into report() calls. Progress is
  *  additive: a refused/dropped socket warns (the lane log, never
- *  silent) and simply yields no events — never a killed run.
- *  Returns the tap handle (the unhook + its liveness readings). */
+ *  silent) and simply yields no events — never a killed run. Every
+ *  event is prompt-scoped when the payload states its prompt_id
+ *  (a shared engine's foreign film never folds onto this run). The
+ *  run's own execution start rides once, first (B16 —
+ *  {@link executionPhaseUpdate}): the `execution_start` event or
+ *  the first own-prompt node. Returns the tap handle (the unhook +
+ *  its liveness readings). */
 export function hookProgress(
   client: Client,
   promptId: string,
@@ -662,6 +699,7 @@ export function hookProgress(
   if (report === undefined) return null;
   let alive = false;
   let events = 0;
+  let started = false;
   void client
     .connect({ websocket: { enabled: true }, timeout_ms: 2000 })
     .then((): void => {
@@ -679,8 +717,22 @@ export function hookProgress(
       )
     });
   const offs: Array<() => void> = [
+    client.on("execution_start", (d): void => {
+      // the prompt-scoped start of OUR execution (B16): a foreign
+      // prompt's start on a shared engine is not ours
+      const pid: unknown = (d as { prompt_id?: unknown }).prompt_id;
+      if (pid !== undefined && pid !== null && String(pid) !== promptId) return;
+      if (started) return; // the marker rides once per prompt
+      events++;
+      started = true;
+      report(executionPhaseUpdate("started"));
+    }),
     client.on("progress", (d): void => {
       if (typeof d.value !== "number") return;
+      // prompt-scoped when the engine states it: a foreign film's
+      // sampling on a shared engine never folds onto this run's tile
+      const pid: unknown = (d as { prompt_id?: unknown }).prompt_id;
+      if (pid !== undefined && pid !== null && String(pid) !== promptId) return;
       events++;
       const mx: number = typeof d.max === "number" ? d.max : 0;
       report({
@@ -698,6 +750,12 @@ export function hookProgress(
       if (d.prompt_id !== undefined && d.prompt_id !== null && String(d.prompt_id) !== promptId) return;
       if (d.node === undefined || d.node === null) return;
       events++;
+      // the first own-prompt node IS execution start (B16) — the
+      // marker on engines whose socket carries no execution_start
+      if (!started) {
+        started = true;
+        report(executionPhaseUpdate("started"));
+      }
       report({ activity: "node " + String(d.node) });
     }),
     client.on("progress_text", (d): void => {
@@ -796,6 +854,14 @@ export async function executeSingleInner(
       promptId,
       deadline,
       opts.shouldStop ?? ((): boolean => false),
+      // the poll-side execution-start marker (B16): the socket-less
+      // backstop — the first /queue read that finds us running
+      opts.report === undefined
+        ? undefined
+        : {
+            onQueued: (): void => opts.report?.(executionPhaseUpdate("queued")),
+            onExecutionStart: (): void => opts.report?.(executionPhaseUpdate("started")),
+          },
     );
     // THE H3 CHAIN REQUEUE DRIVER (2026-10-28, the swap-chain burn:
     // top_level_requeue mode checkpoints each scene and ends its

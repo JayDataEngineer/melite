@@ -55,6 +55,16 @@ export interface EngineRunOutcome {
  * webhooks ride today). */
 export interface EngineRunOptions {
     shouldStop(): boolean;
+    /** The progress fold. `activity` (a stage's live sentence) and
+     *  `progress` ({ value, max }) are the tile's frame. `{ execution:
+     *  "queued" }` and `{ execution: "started" }` are the engine's
+     *  queue-phase markers (benchgen's defect sheet B16, 2026-11-28):
+     *  queued — the engine's queue holds the run's prompt behind other
+     *  prompts; started — the engine begins EXECUTING it. Each is sent
+     *  at most once per signal source; the runs seat's hung-run fuse
+     *  re-arms its ceiling at each, so an engine queue wait spends
+     *  none of the run's execution ceiling. An executor that sends no
+     *  marker keeps the consumer's submit clock. */
     report(updates: Record<string, unknown>): void;
     /** §23 cross-roots manifest extras (J12: config-named by the
      *  queue seat — the trees a chained-input estate URL may

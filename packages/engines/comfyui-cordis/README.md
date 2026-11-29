@@ -21,6 +21,17 @@ name.
   submission). `assertNoCheat` refuses a dropped declared default by name.
 - Engine adapter law: stage rows splice and merge into ONE prompt per
   submit; graph surgery never leaves this package. Cross-cordis consumers
+- Progress tap (additive, never load-bearing): the run's `report` fold
+  receives `activity`/`progress` from the engine's ws events and the
+  `/queue`-`/history` poll loop; every event is prompt-scoped when the
+  payload states its `prompt_id` (a shared engine's foreign film never
+  folds onto this run). The queue-phase markers `{ execution: "queued" }`
+  (the `/queue` read finds the prompt pending behind other prompts) and
+  `{ execution: "started" }` (the ws `execution_start` event, the first
+  own-prompt node, or the `/queue` read finds it running) each ride once
+  per signal source — the runs seat's hung-run fuse re-arms its ceiling
+  at each, so an engine queue wait spends none of the run's execution
+  ceiling (benchgen's defect sheet B16).
   ride the re-exported `EngineContext`, never an instanceof check.
 - Registration-time boot gate: every card passes the envelope laws before it
   joins the service — a foreign vocabulary refuses at the door.

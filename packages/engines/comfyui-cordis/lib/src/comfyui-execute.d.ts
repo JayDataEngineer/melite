@@ -30,7 +30,29 @@ export declare function submitPrompt(client: Client, graph: Record<string, Engin
 }>;
 /** Test seam for the engine-loss arm (production always omits it —
  *  the constants above are the measured tuning, not guesses). */
+/** THE QUEUE PHASE UPDATES (benchgen's defect sheet B16,
+ *  2026-11-28): the report updates an engine sends about where the
+ *  run's own prompt sits. `queued` — the engine's queue holds it
+ *  behind other prompts (the /queue read that finds it pending);
+ *  `started` — the engine begins EXECUTING it (the ws
+ *  `execution_start` event, the first own-prompt `executing` event,
+ *  or the /queue read that finds it in queue_running). The runs
+ *  seat's hung-run fuse re-arms its ceiling at each, so a prompt
+ *  waiting behind another lane's film on a shared engine spends
+ *  none of its execution ceiling in the queue. Each phase is sent
+ *  at most once per prompt per signal source; a consumer that
+ *  receives neither keeps its submit clock. */
+export declare function executionPhaseUpdate(phase: "queued" | "started"): {
+    execution: "queued" | "started";
+};
 export interface EngineLostPolicy {
+    /** Called once, the first /queue read that finds the prompt
+     *  pending in the engine's queue (the poll-side queued marker). */
+    readonly onQueued?: () => void;
+    /** Called once, the first /queue read that finds the prompt in
+     *  queue_running (the poll-side execution-start marker — the
+     *  socket-less backstop of the ws event). */
+    readonly onExecutionStart?: () => void;
     readonly streak?: number;
     readonly minMs?: number;
     readonly backoffCapMs?: number;
@@ -64,8 +86,13 @@ export interface ProgressTap {
 }
 /** Fold the client's ws events into report() calls. Progress is
  *  additive: a refused/dropped socket warns (the lane log, never
- *  silent) and simply yields no events — never a killed run.
- *  Returns the tap handle (the unhook + its liveness readings). */
+ *  silent) and simply yields no events — never a killed run. Every
+ *  event is prompt-scoped when the payload states its prompt_id
+ *  (a shared engine's foreign film never folds onto this run). The
+ *  run's own execution start rides once, first (B16 —
+ *  {@link executionPhaseUpdate}): the `execution_start` event or
+ *  the first own-prompt node. Returns the tap handle (the unhook +
+ *  its liveness readings). */
 export declare function hookProgress(client: Client, promptId: string, report: ((updates: Record<string, EngineJson>) => void) | undefined): ProgressTap | null;
 /** The execute core (no resolution, no registry choice). */
 export declare function executeSingleInner(runDir: string, nodeParams: Record<string, EngineJson>, nodeOutputs: Record<string, EngineJson>, opts: ExecuteOpts, server: string, active: Map<string, ActivePrompt>): Promise<ExecuteResult>;

@@ -14,7 +14,7 @@ import type { EngineJson, FlowResult, MergeRow } from "@melite/comfyui-cordis";
 import type { EngineStageRow } from "@melite/engine-contract";
 import type { RunRecord } from "../src/runsTypes.ts";
 import type { RunId } from "../src/queueCore.ts";
-import { declaredPrimaryFirst, runOne } from "../src/runsExecute.ts";
+import { declaredPrimaryFirst, runOne, startExecuteClock } from "../src/runsExecute.ts";
 import { draftIdOf } from "@melite/contracts/benchStage";
 
 class FakeEngine extends ComfyUIHostService {
@@ -631,7 +631,14 @@ describe("runOne's card-label chain (the stage's own card, the empty stage card)
 // and settles it, exactly like a throwing engine.
 describe("runOne's hung-run fuse (executeCeilMs)", () => {
   const hungCtx = async (
-    executor: () => Promise<{ stages: Array<{ stageId: string; outputs: Record<string, EngineJson>; artifacts: string[] }> }>,
+    // the seat's full signature: the clock arms below read the
+    // report fold off the fourth argument
+    executor: (
+      rows?: readonly unknown[],
+      dir?: string,
+      names?: unknown,
+      options?: { report(updates: Record<string, unknown>): void },
+    ) => Promise<{ stages: Array<{ stageId: string; outputs: Record<string, EngineJson>; artifacts: string[] }> }>,
     executeCeilMs: number | undefined,
   ): Promise<Context> => {
     const { EnginesService } = await import("@melite/engine-contract");
@@ -726,6 +733,125 @@ describe("runOne's hung-run fuse (executeCeilMs)", () => {
     assert.match(String(run.error), /put it on the bench stage's params/, "the fuse voice names the seat: " + String(run.error));
     assert.match(String(run.error), /or on the press body itself/, "the fuse voice names the model-door seat");
     assert.match(String(run.error), /a run-policy key/, "the fuse voice names the key's class");
+  });
+
+  // ── THE EXECUTION CLOCK (benchgen's defect sheet B16, 2026-11-28):
+  // the fuse started at SUBMIT, so on a shared engine every minute
+  // our prompt waited behind another lane's film was a minute of our
+  // own ceiling — a 25-minute film pressed behind two 10-minute
+  // foreign films died at the fuse with its first frame unrendered.
+  // The engine's queue-phase markers re-arm the ceiling: the queue
+  // wait is bounded by one ceiling, the execution gets its own, and
+  // the voice names where the clock stood.
+  type SeatOptions = { report(updates: Record<string, unknown>): void };
+  const clockCtx = (
+    onSeat: (options: SeatOptions) => void,
+    executeCeilMs: number,
+  ): Promise<Context> =>
+    hungCtx(
+      (...seat: unknown[]): Promise<{ stages: [] }> => {
+        const options = seat[3] as SeatOptions | undefined;
+        if (options !== undefined) onSeat(options);
+        return new Promise(() => {});
+      },
+      executeCeilMs,
+    );
+  const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+  it("THE EXECUTION CLOCK: a prompt that waits in the engine's queue spends NONE of its execution ceiling — each phase re-arms the whole ceiling and the voice names the excluded wait", async () => {
+    const { ComfyUIWiringService } = await import("@melite/comfyui-cordis");
+    const ctx = await clockCtx((options): void => {
+      setTimeout((): void => options.report({ execution: "queued" }), 20);
+      setTimeout((): void => options.report({ execution: "started" }), 120);
+    }, 200);
+    new ComfyUIWiringService(ctx).arm(new Set(["X"]), new Map());
+    const run = { ...runWithCard("flow_inline"), executeCeilMs: 200 };
+    const t0 = Date.now();
+    await runOne(run, ctx, () => undefined);
+    const elapsed = Date.now() - t0;
+    assert.equal(run.status, "failed", "a start never disarms the fuse — the hung call still fails");
+    assert.ok(String(run.error).includes("200ms"), "the voice renders the ceiling: " + String(run.error));
+    assert.match(
+      String(run.error),
+      /after 1\d\dms of engine queue wait \(the clock starts at the engine's execution start\)/,
+      "the voice names the excluded wait: " + String(run.error),
+    );
+    // submit + 200 and queued(20) + 200 both stood BEFORE the start
+    // (120): surviving them is the cure — the start swapped in a
+    // fresh 200ms, so the run died at ~320ms
+    assert.ok(elapsed >= 310, "the run outlived the submit- and queue-armed deadlines — the start's fresh ceiling held (" + String(elapsed) + "ms)");
+  });
+
+  it("THE EXECUTION CLOCK: queued behind a hung foreign prompt, the queue wait is bounded by ONE ceiling — the voice names the queue", async () => {
+    const { ComfyUIWiringService } = await import("@melite/comfyui-cordis");
+    const ctx = await clockCtx((options): void => {
+      setTimeout((): void => options.report({ execution: "queued" }), 20);
+    }, 200);
+    new ComfyUIWiringService(ctx).arm(new Set(["X"]), new Map());
+    const run = runWithCard("flow_inline");
+    const t0 = Date.now();
+    await runOne(run, ctx, () => undefined);
+    const elapsed = Date.now() - t0;
+    assert.equal(run.status, "failed", "the queue allowance is one ceiling, never an unbounded wait");
+    assert.match(
+      String(run.error),
+      /while waiting in the engine's queue \(the queue wait is bounded by one ceiling — another lane's prompts sit ahead of ours; press on an emptier engine or raise the ceiling\)/,
+      "the queue voice: " + String(run.error),
+    );
+    assert.ok(elapsed >= 215, "the queued phase re-armed: 20ms queue + 200ms ceiling (" + String(elapsed) + "ms)");
+  });
+
+  it("THE EXECUTION CLOCK: no marker keeps the submit clock; a late one (after the refusal) changes nothing", async () => {
+    const { ComfyUIWiringService } = await import("@melite/comfyui-cordis");
+    const ctx = await clockCtx((options): void => {
+      setTimeout((): void => options.report({ execution: "started" }), 600);
+    }, 200);
+    new ComfyUIWiringService(ctx).arm(new Set(["X"]), new Map());
+    const run = runWithCard("flow_inline");
+    const t0 = Date.now();
+    await runOne(run, ctx, () => undefined);
+    assert.ok(Date.now() - t0 < 600, "no marker before the ceiling: the submit clock fired on time");
+    assert.equal(run.status, "failed");
+    assert.ok(!String(run.error).includes("engine queue"), "no marker, no queue words: " + String(run.error));
+    // the late marker lands on a settled race — a no-op, never a throw
+    await sleep(500);
+    assert.equal(run.status, "failed");
+  });
+
+  it("THE CLOCK ITSELF: each phase counts once, phase() walks submit → queued → started, waitedMs freezes at the start, onRearm replays passed phases and honours unsubscribe", async () => {
+    const clock = startExecuteClock();
+    assert.equal(clock.phase(), "submit");
+    assert.equal(clock.waitedMs() < 5, true, "before the start the wait reads zero");
+    const seen: string[] = [];
+    const offGone = clock.onRearm((phase): void => {
+      seen.push("gone:" + phase);
+    });
+    offGone();
+    clock.onRearm((phase): void => {
+      seen.push(phase);
+    });
+    clock.started(); // a start without a queued phase is lawful
+    clock.queued(); // silent once started
+    clock.started(); // idempotent
+    assert.deepEqual(seen, ["started"], "one start, one notification; a queued after start and a second start are silent");
+    assert.equal(clock.phase(), "started");
+    const waited = clock.waitedMs();
+    await sleep(15);
+    assert.equal(clock.waitedMs(), waited, "the wait is frozen at the start, never re-read");
+    const late: string[] = [];
+    clock.onRearm((phase): void => {
+      late.push(phase);
+    });
+    assert.deepEqual(late, ["started"], "a late observer catches up on passed phases at once");
+    // the full walk on a fresh clock
+    const c2 = startExecuteClock();
+    const walk: string[] = [];
+    c2.onRearm((phase): void => {
+      walk.push(c2.phase());
+    });
+    c2.queued();
+    c2.started();
+    assert.deepEqual(walk, ["queued", "started"], "each phase change notifies with the clock already in the new phase");
   });
 });
 

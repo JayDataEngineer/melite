@@ -32,6 +32,92 @@ type EngineCtx = Parameters<typeof _ncu>[0];
 const COLD_LOAD_TRANSIENT: RegExp =
   /IndexError: [^\n]*\n @ \S+ \([^)]*\d+ nodes? executed before the failure\)/;
 
+/** THE ENGINE'S QUEUE PHASES (benchgen's defect sheet B16,
+ *  2026-11-28): the two report updates an engine sends about WHERE
+ *  the run's own prompt sits — `{ execution: "queued" }` once the
+ *  engine's queue holds it behind other prompts (the /queue read that
+ *  finds it pending), `{ execution: "started" }` once the engine
+ *  begins EXECUTING it (the ws execution_start event, the first
+ *  own-prompt node, or the /queue read that finds it running). The
+ *  hung-run fuse re-arms its ceiling at each phase; a consumer that
+ *  receives neither keeps the submit clock. */
+export type ExecutionPhase = "queued" | "started";
+
+/** THE EXECUTION CLOCK (benchgen's defect sheet B16, 2026-11-28): the
+ *  fuse used to start at SUBMIT, so on a shared engine every minute
+ *  our prompt waited behind another lane's film was a minute of our
+ *  own ceiling — a 25-minute film pressed behind two 10-minute
+ *  foreign films died at the fuse with its first frame unrendered.
+ *  The clock walks three phases — submit → queued → started — and
+ *  every phase change re-arms the WHOLE ceiling: the engine's queue
+ *  wait is bounded by one ceiling (a hung foreign prompt still
+ *  cannot strand the serial queue), and the execution gets its own.
+ *  A phase the engine never reports is skipped; no report at all is
+ *  the old submit clock. */
+export interface ExecuteClock {
+  /** The engine's queue holds the run's prompt behind other
+   *  prompts. Idempotent; silent once the execution started. */
+  queued(): void;
+  /** The engine began executing the run's prompt. Idempotent:
+   *  the first call counts; later calls (a second signal source,
+   *  the chain requeue's next prompt) are silent. */
+  started(): void;
+  /** The clock's phase. */
+  phase(): "submit" | ExecutionPhase;
+  /** The engine queue wait the start excluded (start − submit);
+   *  0 until the execution started. */
+  waitedMs(): number;
+  /** Observes phase changes: `fn` runs at each later one, and at
+   *  once for every phase already passed (in order — a late
+   *  observer catches up). Returns the unsubscribe. */
+  onRearm(fn: (phase: ExecutionPhase) => void): () => void;
+}
+
+export function startExecuteClock(): ExecuteClock {
+  const submittedAt = Date.now();
+  let queuedAt: number | undefined;
+  let startedAt: number | undefined;
+  const observers = new Set<(phase: ExecutionPhase) => void>();
+  const emit = (phase: ExecutionPhase): void => {
+    for (const fn of [...observers]) fn(phase);
+  };
+  return {
+    queued(): void {
+      if (queuedAt !== undefined || startedAt !== undefined) return;
+      queuedAt = Date.now();
+      emit("queued");
+    },
+    started(): void {
+      if (startedAt !== undefined) return;
+      startedAt = Date.now();
+      emit("started");
+    },
+    phase: (): "submit" | ExecutionPhase =>
+      startedAt !== undefined ? "started" : queuedAt !== undefined ? "queued" : "submit",
+    waitedMs: (): number => (startedAt ?? submittedAt) - submittedAt,
+    onRearm(fn: (phase: ExecutionPhase) => void): () => void {
+      if (queuedAt !== undefined) fn("queued");
+      if (startedAt !== undefined) fn("started");
+      observers.add(fn);
+      return (): void => {
+        observers.delete(fn);
+      };
+    },
+  };
+}
+
+/** The ceiling's spoken size: ms below a minute, whole minutes from
+ *  it. */
+function renderCeilMs(ms: number): string {
+  return ms < 60_000
+    ? Math.round(ms) + "ms"
+    : /* v8 ignore next -- the min face needs a ceiling ≥ 60 s AND a
+       * call that outlives it: an honest arm is a minute-long timed
+       * test, a flake factory by construction. The ms face (every
+       * real ceiling) is the walled spelling. */
+      Math.round(ms / 60_000) + " min";
+}
+
 /** THE HUNG-RUN FUSE (the serial-queue ERROR, audit 2026-10-22):
  *  a never-settling engine call holds the pump's activeId forever —
  *  the claim-release law covers throws, not hangs, so every later
@@ -43,36 +129,52 @@ const COLD_LOAD_TRANSIENT: RegExp =
  *  back to the queue config's executeCeilMs (deployment tunable;
  *  `<= 0` arms no timer — the race never rejects; an
  *  undefined read (a minimal test-seat fake) disables the same way).
- *  The abandoned engine promise keeps running; its rejection, if
- *  any, is suppressed here because the run already settled. */
-async function raceExecuteFuse<T>(p: Promise<T>, ceilMs: number | undefined, what: string): Promise<T> {
+ *  The clock (B16, {@link ExecuteClock}) re-arms the whole ceiling
+ *  at each engine phase: the submit-armed deadline covers a run that
+ *  reports nothing, the queued phase buys one ceiling of engine
+ *  queue wait, and the start swaps in a fresh one so the wait costs
+ *  the execution nothing. The abandoned engine promise keeps
+ *  running; its rejection, if any, is suppressed here because the
+ *  run already settled. */
+async function raceExecuteFuse<T>(
+  p: Promise<T>,
+  ceilMs: number | undefined,
+  what: string,
+  clock: ExecuteClock,
+): Promise<T> {
   const ceil = ceilMs ?? 0; // undefined (a minimal fake seat) = disabled, like <= 0
-  const dl = deadline(undefined, ceil, "RUN_EXECUTE_HUNG");
+  const CODE = "RUN_EXECUTE_HUNG";
+  let dl = deadline(undefined, ceil, CODE);
+  let lose: ((e: Error) => void) | undefined;
+  const onAbort = (): void => {
+    const phase = clock.phase();
+    const where = phase === "started"
+      ? " after " + renderCeilMs(clock.waitedMs()) + " of engine queue wait (the clock starts at the engine's execution start)"
+      : phase === "queued"
+        ? " while waiting in the engine's queue (the queue wait is bounded by one ceiling — another lane's prompts sit ahead of ours; press on an emptier engine or raise the ceiling)"
+        : "";
+    /* v8 ignore next 3 -- the no-observer tail: the loser promise's
+     * executor runs before any abort can fire (the Promise
+     * constructor runs synchronously), so `lose` is always seated. */
+    lose?.(new Error(
+      "runs/execute-hung: " + what + " exceeded the execute ceiling (" +
+      renderCeilMs(ceil) + where +
+      ") — a hung engine call must never strand the serial queue; raise the queue config's executeCeilMs, set it <= 0 to disable, or state the run's own execute_ceil_ms (a run-policy key: put it on the bench stage's params or on the press body itself — the start door reads it off the start body)",
+    ));
+  };
+  dl.signal.addEventListener("abort", onAbort, { once: true });
+  const loser = new Promise<never>((_, reject) => {
+    lose = reject;
+  });
+  const offRearm = clock.onRearm((): void => {
+    dl[Symbol.dispose]();
+    dl = deadline(undefined, ceil, CODE);
+    dl.signal.addEventListener("abort", onAbort, { once: true });
+  });
   try {
-    return await Promise.race([
-      p,
-      new Promise<never>((_, reject) => {
-        dl.signal.addEventListener(
-          "abort",
-          () => {
-            const shown = ceil < 60_000
-              ? Math.round(ceil) + "ms"
-              : /* v8 ignore next -- the min face needs a ceiling ≥ 60 s AND a
-                 * call that outlives it: an honest arm is a minute-long
-                 * timed test, a flake factory by construction. The ms face
-                 * (every real ceiling) is the walled spelling. */
-                Math.round(ceil / 60_000) + " min";
-            reject(new Error(
-              "runs/execute-hung: " + what + " exceeded the execute ceiling (" +
-              shown +
-              ") — a hung engine call must never strand the serial queue; raise the queue config's executeCeilMs, set it <= 0 to disable, or state the run's own execute_ceil_ms (a run-policy key: put it on the bench stage's params or on the press body itself — the start door reads it off the start body)",
-            ));
-          },
-          { once: true },
-        );
-      }),
-    ]);
+    return await Promise.race([p, loser]);
   } finally {
+    offRearm();
     dl[Symbol.dispose]();
     void p.catch(() => {}); // the losing promise's rejection is already handled
   }
@@ -425,7 +527,14 @@ export function stampUnansweredRows(
       // ONE prompt, so every stage row shares the same live fold
       // (status serves stages VERBATIM — the poll rides the
       // existing door, no new wire verb). Hoisted for both paths.
+      const clock = startExecuteClock();
       const report = (updates: Record<string, unknown>): void => {
+        // THE ENGINE'S QUEUE PHASES (B16): where our prompt sits —
+        // queued behind other prompts, or executing — re-arms the
+        // fuse's ceiling
+        const phase: unknown = updates["execution"];
+        if (phase === "queued") clock.queued();
+        else if (phase === "started") clock.started();
         const act: unknown = updates["activity"];
         const prog: unknown = updates["progress"];
         const pRec: Record<string, unknown> | null =
@@ -484,6 +593,7 @@ export function stampUnansweredRows(
           ),
           run.executeCeilMs ?? ctx.queue.executeCeilMs,
           "the seat executor",
+          clock,
         );
         result = {
           stages: Object.fromEntries(
@@ -521,6 +631,7 @@ export function stampUnansweredRows(
           }),
           run.executeCeilMs ?? ctx.queue.executeCeilMs,
           "the engine submit",
+          clock,
         );
       }
       // THE PROMPT STAMP (P1): the executed prompt's id folds onto

@@ -1,5 +1,45 @@
 import type { Context } from "@deepseek-ai/cordis";
 import { type RunRecord, type RunStageRow } from "./runsTypes.js";
+/** THE ENGINE'S QUEUE PHASES (benchgen's defect sheet B16,
+ *  2026-11-28): the two report updates an engine sends about WHERE
+ *  the run's own prompt sits — `{ execution: "queued" }` once the
+ *  engine's queue holds it behind other prompts (the /queue read that
+ *  finds it pending), `{ execution: "started" }` once the engine
+ *  begins EXECUTING it (the ws execution_start event, the first
+ *  own-prompt node, or the /queue read that finds it running). The
+ *  hung-run fuse re-arms its ceiling at each phase; a consumer that
+ *  receives neither keeps the submit clock. */
+export type ExecutionPhase = "queued" | "started";
+/** THE EXECUTION CLOCK (benchgen's defect sheet B16, 2026-11-28): the
+ *  fuse used to start at SUBMIT, so on a shared engine every minute
+ *  our prompt waited behind another lane's film was a minute of our
+ *  own ceiling — a 25-minute film pressed behind two 10-minute
+ *  foreign films died at the fuse with its first frame unrendered.
+ *  The clock walks three phases — submit → queued → started — and
+ *  every phase change re-arms the WHOLE ceiling: the engine's queue
+ *  wait is bounded by one ceiling (a hung foreign prompt still
+ *  cannot strand the serial queue), and the execution gets its own.
+ *  A phase the engine never reports is skipped; no report at all is
+ *  the old submit clock. */
+export interface ExecuteClock {
+    /** The engine's queue holds the run's prompt behind other
+     *  prompts. Idempotent; silent once the execution started. */
+    queued(): void;
+    /** The engine began executing the run's prompt. Idempotent:
+     *  the first call counts; later calls (a second signal source,
+     *  the chain requeue's next prompt) are silent. */
+    started(): void;
+    /** The clock's phase. */
+    phase(): "submit" | ExecutionPhase;
+    /** The engine queue wait the start excluded (start − submit);
+     *  0 until the execution started. */
+    waitedMs(): number;
+    /** Observes phase changes: `fn` runs at each later one, and at
+     *  once for every phase already passed (in order — a late
+     *  observer catches up). Returns the unsubscribe. */
+    onRearm(fn: (phase: ExecutionPhase) => void): () => void;
+}
+export declare function startExecuteClock(): ExecuteClock;
 /** THE LIVE ROW LAW (2026-10-11, the operator's "stuck on a bugged
  *  out webhook … I SHOULD BE ABLE TO SEE STEPS"): the executor's
  *  report fold mutates the stage rows in MEMORY only — and the UI's

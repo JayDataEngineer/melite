@@ -226,6 +226,23 @@ const SALVAGE_ATTEMPTS = 3;
  *  clear, short enough that a wedged engine's close stays bounded
  *  (attempts × bound + sleeps, never a hang). */
 const SALVAGE_RETRY_SLEEP_MS = 1_000;
+/** Test seam for the engine-loss arm (production always omits it —
+ *  the constants above are the measured tuning, not guesses). */
+/** THE QUEUE PHASE UPDATES (benchgen's defect sheet B16,
+ *  2026-11-28): the report updates an engine sends about where the
+ *  run's own prompt sits. `queued` — the engine's queue holds it
+ *  behind other prompts (the /queue read that finds it pending);
+ *  `started` — the engine begins EXECUTING it (the ws
+ *  `execution_start` event, the first own-prompt `executing` event,
+ *  or the /queue read that finds it in queue_running). The runs
+ *  seat's hung-run fuse re-arms its ceiling at each, so a prompt
+ *  waiting behind another lane's film on a shared engine spends
+ *  none of its execution ceiling in the queue. Each phase is sent
+ *  at most once per prompt per signal source; a consumer that
+ *  receives neither keeps its submit clock. */
+export function executionPhaseUpdate(phase) {
+    return { execution: phase };
+}
 /** The read-bound refusal's own type (2026-10-12): the abort reason
  *  carries a CLASS, not a message, so the catch can verify the
  *  diagnosis before discarding the run — a bound that fires while
@@ -337,6 +354,8 @@ export async function waitTerminal(client, promptId, deadline, shouldStop, polic
     let cadence = 250;
     let downStreak = 0;
     let firstDownAt = 0;
+    let executionStarted = false;
+    let queueSeen = false;
     for (;;) {
         const probe = stopProbe(shouldStop);
         // THE READS (audits P-E3/E4/E6): the queue and history reads
@@ -364,6 +383,14 @@ export async function waitTerminal(client, promptId, deadline, shouldStop, polic
                     probe.promise,
                 ]);
                 left = !membership.running && !membership.pending;
+                if (membership.running && !executionStarted) {
+                    executionStarted = true;
+                    policy?.onExecutionStart?.();
+                }
+                else if (membership.pending && !executionStarted && !queueSeen) {
+                    queueSeen = true;
+                    policy?.onQueued?.();
+                }
                 if (left)
                     entry = await rawHistoryEntry(client, promptId, ac.signal);
                 if (!left) {
@@ -513,13 +540,19 @@ export async function waitTerminal(client, promptId, deadline, shouldStop, polic
 }
 /** Fold the client's ws events into report() calls. Progress is
  *  additive: a refused/dropped socket warns (the lane log, never
- *  silent) and simply yields no events — never a killed run.
- *  Returns the tap handle (the unhook + its liveness readings). */
+ *  silent) and simply yields no events — never a killed run. Every
+ *  event is prompt-scoped when the payload states its prompt_id
+ *  (a shared engine's foreign film never folds onto this run). The
+ *  run's own execution start rides once, first (B16 —
+ *  {@link executionPhaseUpdate}): the `execution_start` event or
+ *  the first own-prompt node. Returns the tap handle (the unhook +
+ *  its liveness readings). */
 export function hookProgress(client, promptId, report) {
     if (report === undefined)
         return null;
     let alive = false;
     let events = 0;
+    let started = false;
     void client
         .connect({ websocket: { enabled: true }, timeout_ms: 2000 })
         .then(() => {
@@ -534,8 +567,25 @@ export function hookProgress(client, promptId, report) {
         console.warn('[comfyui-cordis] progress tap unavailable (the engine refused the websocket — polls still settle the run):', e instanceof Error ? e.message : String(e));
     });
     const offs = [
+        client.on("execution_start", (d) => {
+            // the prompt-scoped start of OUR execution (B16): a foreign
+            // prompt's start on a shared engine is not ours
+            const pid = d.prompt_id;
+            if (pid !== undefined && pid !== null && String(pid) !== promptId)
+                return;
+            if (started)
+                return; // the marker rides once per prompt
+            events++;
+            started = true;
+            report(executionPhaseUpdate("started"));
+        }),
         client.on("progress", (d) => {
             if (typeof d.value !== "number")
+                return;
+            // prompt-scoped when the engine states it: a foreign film's
+            // sampling on a shared engine never folds onto this run's tile
+            const pid = d.prompt_id;
+            if (pid !== undefined && pid !== null && String(pid) !== promptId)
                 return;
             events++;
             const mx = typeof d.max === "number" ? d.max : 0;
@@ -555,6 +605,12 @@ export function hookProgress(client, promptId, report) {
             if (d.node === undefined || d.node === null)
                 return;
             events++;
+            // the first own-prompt node IS execution start (B16) — the
+            // marker on engines whose socket carries no execution_start
+            if (!started) {
+                started = true;
+                report(executionPhaseUpdate("started"));
+            }
             report({ activity: "node " + String(d.node) });
         }),
         client.on("progress_text", (d) => {
@@ -636,7 +692,15 @@ export async function executeSingleInner(runDir, nodeParams, nodeOutputs, opts, 
     let unhook = null;
     try {
         unhook = hookProgress(client, promptId, opts.report);
-        let entry = await waitTerminal(client, promptId, deadline, opts.shouldStop ?? (() => false));
+        let entry = await waitTerminal(client, promptId, deadline, opts.shouldStop ?? (() => false), 
+        // the poll-side execution-start marker (B16): the socket-less
+        // backstop — the first /queue read that finds us running
+        opts.report === undefined
+            ? undefined
+            : {
+                onQueued: () => opts.report?.(executionPhaseUpdate("queued")),
+                onExecutionStart: () => opts.report?.(executionPhaseUpdate("started")),
+            });
         // THE H3 CHAIN REQUEUE DRIVER (2026-10-28, the swap-chain burn:
         // top_level_requeue mode checkpoints each scene and ends its
         // prompt with a durable handoff row — the ui row

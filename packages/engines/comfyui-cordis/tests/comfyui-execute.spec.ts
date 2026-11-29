@@ -744,26 +744,142 @@ describe("hookProgress (the additive tap)", () => {
     progressHooks["executing"][0]({ prompt_id: undefined, node: null });
     progressHooks["executing"][0]({ prompt_id: "p-1" });
     progressHooks["executing"][0]({ prompt_id: "p-1", node: "7" });
+    expect(seen.length).toBe(3);
+    // THE EXECUTION-START MARKER (B16) rides before the first own node
+    expect(seen[0]).toEqual({ execution: "started" });
+    expect((seen[1] as { activity: string }).activity).toBe("node 6");
+    expect((seen[2] as { activity: string }).activity).toBe("node 7");
+  });
+  it("THE QUEUE-PHASE MARKERS (benchgen's defect sheet B16): execution_start folds the marker once for OUR prompt — a foreign prompt's start and every later start are silent", () => {
+    progressHooks["progress"] = [];
+    progressHooks["executing"] = [];
+    progressHooks["progress_text"] = [];
+    progressHooks["execution_start"] = [];
+    const seen: unknown[] = [];
+    const tap = hookProgress(fakeClient(), "p-1", (u) => seen.push(u));
+    // THIS tap's handler: earlier arms seat taps they never unhook
+    const onStart = progressHooks["execution_start"].at(-1) as (d: unknown) => void;
+    onStart({ prompt_id: "other", timestamp: 1 }); // a foreign film's start: not ours
+    expect(seen.length).toBe(0);
+    expect(tap?.tapEvents()).toBe(0);
+    onStart({ prompt_id: "p-1", timestamp: 2 });
+    expect(seen).toEqual([{ execution: "started" }]);
+    expect(tap?.tapEvents()).toBe(1);
+    onStart({ prompt_id: "p-1", timestamp: 3 }); // a second start of ours: silent
+    // the node after the start carries no second marker (this tap's
+    // own executing handler)
+    (progressHooks["executing"].at(-1) as (d: unknown) => void)({ prompt_id: "p-1", node: "9" });
     expect(seen.length).toBe(2);
-    expect((seen[0] as { activity: string }).activity).toBe("node 6");
-    expect((seen[1] as { activity: string }).activity).toBe("node 7");
+    expect((seen[1] as { activity: string }).activity).toBe("node 9");
+  });
+  it("THE QUEUE-PHASE MARKERS (B16): an execution_start with no prompt_id is not prompt-specific — it rides, once", () => {
+    const seen: unknown[] = [];
+    hookProgress(fakeClient(), "p-1", (u) => seen.push(u));
+    const onStart = progressHooks["execution_start"].at(-1) as (d: unknown) => void;
+    onStart({ timestamp: 4 });
+    onStart({ prompt_id: null, timestamp: 5 });
+    expect(seen).toEqual([{ execution: "started" }]);
+  });
+  it("progress is prompt-scoped when the payload states its prompt_id (B16: a shared engine's foreign film never folds onto this run's tile)", () => {
+    progressHooks["progress"] = [];
+    const seen: unknown[] = [];
+    const tap = hookProgress(fakeClient(), "p-1", (u) => seen.push(u));
+    progressHooks["progress"][0]({ value: 3, max: 10, node: "12", prompt_id: "other" });
+    expect(seen.length).toBe(0);
+    expect(tap?.tapEvents()).toBe(0);
+    progressHooks["progress"][0]({ value: 3, max: 10, node: "12", prompt_id: "p-1" });
+    progressHooks["progress"][0]({ value: 4, max: 10, node: "12" });
+    expect(seen.length).toBe(2);
+    expect((seen[0] as { activity: string }).activity).toBe("sampling 3/10");
   });
   it("the unhook retires the tap", () => {
     progressHooks["progress"] = [];
     progressHooks["executing"] = [];
     progressHooks["progress_text"] = [];
     const seen: unknown[] = [];
+    const startHooksBefore = progressHooks["execution_start"]?.length ?? 0;
     const unhook = hookProgress(fakeClient(), "p-1", (u) => seen.push(u));
     expect(
       progressHooks["progress"].length
         + progressHooks["executing"].length
         + progressHooks["progress_text"].length,
     ).toBe(3);
+    expect(progressHooks["execution_start"].length).toBe(startHooksBefore + 1); // B16: the start event
     unhook?.();
     expect(progressHooks["progress"].length).toBe(0);
     expect(progressHooks["executing"].length).toBe(0);
     expect(progressHooks["progress_text"].length).toBe(0);
+    expect(progressHooks["execution_start"].length).toBe(startHooksBefore);
     expect(seen.length).toBe(0);
+  });
+});
+
+describe("the queue-phase markers (benchgen's defect sheet B16 — the poll side)", () => {
+  it("the /queue read reports the prompt QUEUED once and RUNNING once, in order — the socket-less backstop", async () => {
+    let reads = 0;
+    rawWireSeam((route, init) => {
+      if (route.startsWith("/queue")) {
+        reads++;
+        const body = reads === 1
+          ? { queue_running: [], queue_pending: [{ prompt: ["x", "p-1"] }] }
+          : reads === 2
+            ? { queue_running: [{ prompt: ["x", "p-1"] }], queue_pending: [] }
+            : { queue_running: [], queue_pending: [] };
+        return Promise.resolve({ ok: true, json: async () => body });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ "p-1": { prompt: ["x", "p-1"], status: { completed: true } } }),
+      });
+    });
+    const phases: string[] = [];
+    try {
+      const entry = await waitTerminal(fakeClient(), "p-1", Date.now() + 10_000, () => false, {
+        onQueued: (): void => {
+          phases.push("queued");
+        },
+        onExecutionStart: (): void => {
+          phases.push("started");
+        },
+      });
+      expect(entry["status"]).toEqual({ completed: true });
+      expect(reads).toBeGreaterThanOrEqual(3);
+    } finally {
+      rawWireSeam(null);
+    }
+    expect(phases).toEqual(["queued", "started"]);
+  });
+  it("a prompt that starts at once (first read running) reports no queued phase", async () => {
+    let reads = 0;
+    const phases: string[] = [];
+    rawWireSeam((route, init) => {
+      if (route.startsWith("/queue")) {
+        reads++;
+        return Promise.resolve({
+          ok: true,
+          json: async () => (reads === 1
+            ? { queue_running: [{ prompt: ["x", "p-1"] }], queue_pending: [] }
+            : { queue_running: [], queue_pending: [] }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ "p-1": { prompt: ["x", "p-1"], status: { completed: true } } }),
+      });
+    });
+    try {
+      await waitTerminal(fakeClient(), "p-1", Date.now() + 10_000, () => false, {
+        onQueued: (): void => {
+          phases.push("queued");
+        },
+        onExecutionStart: (): void => {
+          phases.push("started");
+        },
+      });
+    } finally {
+      rawWireSeam(null);
+    }
+    expect(phases).toEqual(["started"]);
   });
 });
 
@@ -886,9 +1002,10 @@ describe("connect refused (progress never load-bearing)", () => {
     progressHooks["executing"][0]({ prompt_id: "p-1", node: "7" });
     progressHooks["progress_text"][0]({ nodeId: "7", text: "" }); // dropped: empty
     expect(tap?.tapEvents()).toBe(2);
+    expect(seen.length).toBe(3); // the own node rode behind its execution-start marker (B16)
     progressHooks["progress_text"][0]({ nodeId: "7", text: "loading" });
     expect(tap?.tapEvents()).toBe(3);
-    expect(seen.length).toBe(3);
+    expect(seen.length).toBe(4);
     tap?.();
   });
   it("a non-Error refusal still voices (the warn's String() arm — D11)", async () => {

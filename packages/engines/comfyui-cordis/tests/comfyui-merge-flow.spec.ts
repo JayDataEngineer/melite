@@ -60,6 +60,10 @@ vi.mock("../src/comfyui-config.ts", () => ({
 }));
 vi.mock("../src/comfyui-execute.ts", () => ({
   submitPrompt: async () => ({ promptId: "p-9", clientId: "client-1" }),
+  // THE QUEUE-PHASE UPDATE, MIRRORED (B16): the merge seat forwards
+  // the poll-side callbacks to the report fold through this helper —
+  // its own shape is the execute spec's to pin
+  executionPhaseUpdate: (phase: "queued" | "started"): Record<string, unknown> => ({ execution: phase }),
   // THE CHAIN-SELECTION DOOR, MERGE ARM, PASSED THROUGH (F19 residual,
   // 2026-11-13): the merged submit resolves bare store spellings
   // before POST /prompt — this spec's fixtures carry no
@@ -93,9 +97,14 @@ vi.mock("../src/comfyui-execute.ts", () => ({
     _p: unknown,
     _d: unknown,
     shouldStop: (() => boolean) | undefined,
+    policy: { onQueued?: () => void; onExecutionStart?: () => void } | undefined,
   ): Promise<Record<string, unknown>> => {
     // invoke the caller's verdict (the default no-stop closure runs)
     shouldStop?.();
+    // THE QUEUE-PHASE RIG (B16): the poll side's two callbacks —
+    // the marker arms below fire them through the REAL merge seat
+    lastWaitPolicy = policy ?? null;
+    waitPolicySeen.push(policy ?? null);
     return {
       outputs: outputsShape === "flat"
         ? [["x"]]
@@ -130,6 +139,8 @@ vi.mock("../src/comfyui-execute.ts", () => ({
 
 let closed = false;
 let tapThrows = false;
+let lastWaitPolicy: { onQueued?: () => void; onExecutionStart?: () => void } | null = null;
+const waitPolicySeen: Array<{ onQueued?: () => void; onExecutionStart?: () => void } | null> = [];
 // THE REPLAY RIG (D11): the mocked tap's two readings — the verdict
 // arms below drive them; the defaults (seated, silent) match the
 // tapless-era mock's shape (a bare live tap).
@@ -175,6 +186,27 @@ describe("executeFlow (the merged submit)", () => {
     expect(r.stages["gen"]?.artifacts).toEqual([join("/tmp/run-merge", "gen", "out.png")]);
     expect(r.stages["up"]?.artifacts).toEqual([join("/tmp/run-merge", "up", "out.png")]);
     expect(closed).toBe(true);
+  });
+  it("THE QUEUE-PHASE MARKERS (benchgen's defect sheet B16): the merged submit hands waitTerminal the poll-side callbacks — queued, then started, each forwarded once to the report fold", async () => {
+    const seen: unknown[] = [];
+    const r = await executeFlow(
+      rows,
+      "/tmp/run-merge-phases",
+      { up: { src: "gen.image" } },
+      {},
+      { report: (u: Record<string, unknown>) => { seen.push(u); } },
+    );
+    expect(Object.keys(r.stages)).toEqual(["gen", "up"]);
+    const policy = waitPolicySeen.at(-1);
+    expect(policy, "a report fold seats the poll-side callbacks").not.toBeNull();
+    policy?.onQueued?.();
+    policy?.onQueued?.(); // waitTerminal fires it once; a stray second call is the fold's to ignore
+    policy?.onExecutionStart?.();
+    expect(seen).toEqual([{ execution: "queued" }, { execution: "queued" }, { execution: "started" }]);
+  });
+  it("THE QUEUE-PHASE MARKERS (B16): no report fold, no poll-side callbacks (the tapless run stays tapless)", async () => {
+    await executeFlow(rows, "/tmp/run-merge-phases-none", { up: { src: "gen.image" } }, {});
+    expect(waitPolicySeen.at(-1)).toBeNull();
   });
   it("a synchronous throw from the progress tap still closes the client (audit M-S8 — the tap sits inside the fence)", async () => {
     closed = false;

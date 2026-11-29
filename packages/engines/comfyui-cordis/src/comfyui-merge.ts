@@ -7,7 +7,7 @@ import type { ActivePrompt, EngineJson } from "./comfyui-types.ts";
 import { resolveEngineBaseUrl } from "./comfyui-config.ts";
 import { uploadReferenced } from "./comfyui-upload.ts";
 import { assertPublishedOutputChannels, fetchOutputArtifacts, loudnessOf, normalizeTimeoutS, publishOutputChannels, qvoiceFreshnessOf, qvoicePathsOf } from "./comfyui-outputs.ts";
-import { driveH3ChainRequeue, h3ChainStoreOf, hookProgress, resolveH3ChainSelections, submitPrompt, waitTerminal } from "./comfyui-execute.ts";
+import { driveH3ChainRequeue, executionPhaseUpdate, h3ChainStoreOf, hookProgress, resolveH3ChainSelections, submitPrompt, waitTerminal } from "./comfyui-execute.ts";
 import { ensureVramHeadroom, normalizeVramBudgetMb } from "./comfyui-vram.ts";
 import { sdkClient, withBound } from "./comfyui-transport.ts";
 import type { ExecuteOpts, ProgressTap } from "./comfyui-execute.ts";
@@ -627,6 +627,14 @@ export async function executeFlowInner(
       promptId,
       deadline,
       opts.shouldStop ?? ((): boolean => false),
+      // the poll-side execution-start marker (B16): the socket-less
+      // backstop — the first /queue read that finds us running
+      opts.report === undefined
+        ? undefined
+        : {
+            onQueued: (): void => opts.report?.(executionPhaseUpdate("queued")),
+            onExecutionStart: (): void => opts.report?.(executionPhaseUpdate("started")),
+          },
     );
     // THE H3 CHAIN REQUEUE DRIVER — THE MERGE SEAT (2026-10-28
     // retest gap 3: "an estate bench run in requeue mode stops

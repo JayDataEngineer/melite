@@ -20,6 +20,53 @@ import { appendLedger } from "./queueLock.js";
  *  exception type rides: unmeasured classes stay terminal until
  *  the lane measures them. */
 const COLD_LOAD_TRANSIENT = /IndexError: [^\n]*\n @ \S+ \([^)]*\d+ nodes? executed before the failure\)/;
+export function startExecuteClock() {
+    const submittedAt = Date.now();
+    let queuedAt;
+    let startedAt;
+    const observers = new Set();
+    const emit = (phase) => {
+        for (const fn of [...observers])
+            fn(phase);
+    };
+    return {
+        queued() {
+            if (queuedAt !== undefined || startedAt !== undefined)
+                return;
+            queuedAt = Date.now();
+            emit("queued");
+        },
+        started() {
+            if (startedAt !== undefined)
+                return;
+            startedAt = Date.now();
+            emit("started");
+        },
+        phase: () => startedAt !== undefined ? "started" : queuedAt !== undefined ? "queued" : "submit",
+        waitedMs: () => (startedAt ?? submittedAt) - submittedAt,
+        onRearm(fn) {
+            if (queuedAt !== undefined)
+                fn("queued");
+            if (startedAt !== undefined)
+                fn("started");
+            observers.add(fn);
+            return () => {
+                observers.delete(fn);
+            };
+        },
+    };
+}
+/** The ceiling's spoken size: ms below a minute, whole minutes from
+ *  it. */
+function renderCeilMs(ms) {
+    return ms < 60_000
+        ? Math.round(ms) + "ms"
+        : /* v8 ignore next -- the min face needs a ceiling ≥ 60 s AND a
+           * call that outlives it: an honest arm is a minute-long timed
+           * test, a flake factory by construction. The ms face (every
+           * real ceiling) is the walled spelling. */
+            Math.round(ms / 60_000) + " min";
+}
 /** THE HUNG-RUN FUSE (the serial-queue ERROR, audit 2026-10-22):
  *  a never-settling engine call holds the pump's activeId forever —
  *  the claim-release law covers throws, not hangs, so every later
@@ -31,31 +78,46 @@ const COLD_LOAD_TRANSIENT = /IndexError: [^\n]*\n @ \S+ \([^)]*\d+ nodes? execut
  *  back to the queue config's executeCeilMs (deployment tunable;
  *  `<= 0` arms no timer — the race never rejects; an
  *  undefined read (a minimal test-seat fake) disables the same way).
- *  The abandoned engine promise keeps running; its rejection, if
- *  any, is suppressed here because the run already settled. */
-async function raceExecuteFuse(p, ceilMs, what) {
+ *  The clock (B16, {@link ExecuteClock}) re-arms the whole ceiling
+ *  at each engine phase: the submit-armed deadline covers a run that
+ *  reports nothing, the queued phase buys one ceiling of engine
+ *  queue wait, and the start swaps in a fresh one so the wait costs
+ *  the execution nothing. The abandoned engine promise keeps
+ *  running; its rejection, if any, is suppressed here because the
+ *  run already settled. */
+async function raceExecuteFuse(p, ceilMs, what, clock) {
     const ceil = ceilMs ?? 0; // undefined (a minimal fake seat) = disabled, like <= 0
-    const dl = deadline(undefined, ceil, "RUN_EXECUTE_HUNG");
+    const CODE = "RUN_EXECUTE_HUNG";
+    let dl = deadline(undefined, ceil, CODE);
+    let lose;
+    const onAbort = () => {
+        const phase = clock.phase();
+        const where = phase === "started"
+            ? " after " + renderCeilMs(clock.waitedMs()) + " of engine queue wait (the clock starts at the engine's execution start)"
+            : phase === "queued"
+                ? " while waiting in the engine's queue (the queue wait is bounded by one ceiling — another lane's prompts sit ahead of ours; press on an emptier engine or raise the ceiling)"
+                : "";
+        /* v8 ignore next 3 -- the no-observer tail: the loser promise's
+         * executor runs before any abort can fire (the Promise
+         * constructor runs synchronously), so `lose` is always seated. */
+        lose?.(new Error("runs/execute-hung: " + what + " exceeded the execute ceiling (" +
+            renderCeilMs(ceil) + where +
+            ") — a hung engine call must never strand the serial queue; raise the queue config's executeCeilMs, set it <= 0 to disable, or state the run's own execute_ceil_ms (a run-policy key: put it on the bench stage's params or on the press body itself — the start door reads it off the start body)"));
+    };
+    dl.signal.addEventListener("abort", onAbort, { once: true });
+    const loser = new Promise((_, reject) => {
+        lose = reject;
+    });
+    const offRearm = clock.onRearm(() => {
+        dl[Symbol.dispose]();
+        dl = deadline(undefined, ceil, CODE);
+        dl.signal.addEventListener("abort", onAbort, { once: true });
+    });
     try {
-        return await Promise.race([
-            p,
-            new Promise((_, reject) => {
-                dl.signal.addEventListener("abort", () => {
-                    const shown = ceil < 60_000
-                        ? Math.round(ceil) + "ms"
-                        : /* v8 ignore next -- the min face needs a ceiling ≥ 60 s AND a
-                           * call that outlives it: an honest arm is a minute-long
-                           * timed test, a flake factory by construction. The ms face
-                           * (every real ceiling) is the walled spelling. */
-                            Math.round(ceil / 60_000) + " min";
-                    reject(new Error("runs/execute-hung: " + what + " exceeded the execute ceiling (" +
-                        shown +
-                        ") — a hung engine call must never strand the serial queue; raise the queue config's executeCeilMs, set it <= 0 to disable, or state the run's own execute_ceil_ms (a run-policy key: put it on the bench stage's params or on the press body itself — the start door reads it off the start body)"));
-                }, { once: true });
-            }),
-        ]);
+        return await Promise.race([p, loser]);
     }
     finally {
+        offRearm();
         dl[Symbol.dispose]();
         void p.catch(() => { }); // the losing promise's rejection is already handled
     }
@@ -380,7 +442,16 @@ export async function runOne(run, ctx, settle) {
         // ONE prompt, so every stage row shares the same live fold
         // (status serves stages VERBATIM — the poll rides the
         // existing door, no new wire verb). Hoisted for both paths.
+        const clock = startExecuteClock();
         const report = (updates) => {
+            // THE ENGINE'S QUEUE PHASES (B16): where our prompt sits —
+            // queued behind other prompts, or executing — re-arms the
+            // fuse's ceiling
+            const phase = updates["execution"];
+            if (phase === "queued")
+                clock.queued();
+            else if (phase === "started")
+                clock.started();
             const act = updates["activity"];
             const prog = updates["progress"];
             const pRec = typeof prog === "object" && prog !== null && !Array.isArray(prog)
@@ -425,7 +496,7 @@ export async function runOne(run, ctx, settle) {
             // flow's declared initials, so `$spell` params resolve at
             // the engine's merge. Engines whose param dialect has no
             // `$spells` ignore the record.
-            run.initials), run.executeCeilMs ?? ctx.queue.executeCeilMs, "the seat executor");
+            run.initials), run.executeCeilMs ?? ctx.queue.executeCeilMs, "the seat executor", clock);
             result = {
                 stages: Object.fromEntries(outcome.stages.map((s) => [
                     s.stageId,
@@ -451,7 +522,7 @@ export async function runOne(run, ctx, settle) {
                 shouldStop,
                 report,
                 stateRoots: ctx.queue.stateRoots,
-            }), run.executeCeilMs ?? ctx.queue.executeCeilMs, "the engine submit");
+            }), run.executeCeilMs ?? ctx.queue.executeCeilMs, "the engine submit", clock);
         }
         // THE PROMPT STAMP (P1): the executed prompt's id folds onto
         // the receipt here — the seat path carried it on the merged

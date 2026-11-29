@@ -5,7 +5,7 @@ import { ACTIVE, ComfyError } from "./comfyui-types.js";
 import { resolveEngineBaseUrl } from "./comfyui-config.js";
 import { uploadReferenced } from "./comfyui-upload.js";
 import { assertPublishedOutputChannels, fetchOutputArtifacts, loudnessOf, normalizeTimeoutS, publishOutputChannels, qvoiceFreshnessOf, qvoicePathsOf } from "./comfyui-outputs.js";
-import { driveH3ChainRequeue, h3ChainStoreOf, hookProgress, resolveH3ChainSelections, submitPrompt, waitTerminal } from "./comfyui-execute.js";
+import { driveH3ChainRequeue, executionPhaseUpdate, h3ChainStoreOf, hookProgress, resolveH3ChainSelections, submitPrompt, waitTerminal } from "./comfyui-execute.js";
 import { ensureVramHeadroom, normalizeVramBudgetMb } from "./comfyui-vram.js";
 import { sdkClient, withBound } from "./comfyui-transport.js";
 /** In-stage wire namespacing (mergegraph._namespace_wires): every
@@ -502,7 +502,15 @@ export async function executeFlowInner(rows, runDir, inputNames, initials, opts,
     const deadline = Date.now() + floor * 1000;
     try {
         unhook = hookProgress(client, promptId, opts.report);
-        let entry = await waitTerminal(client, promptId, deadline, opts.shouldStop ?? (() => false));
+        let entry = await waitTerminal(client, promptId, deadline, opts.shouldStop ?? (() => false), 
+        // the poll-side execution-start marker (B16): the socket-less
+        // backstop — the first /queue read that finds us running
+        opts.report === undefined
+            ? undefined
+            : {
+                onQueued: () => opts.report?.(executionPhaseUpdate("queued")),
+                onExecutionStart: () => opts.report?.(executionPhaseUpdate("started")),
+            });
         // THE H3 CHAIN REQUEUE DRIVER — THE MERGE SEAT (2026-10-28
         // retest gap 3: "an estate bench run in requeue mode stops
         // after scene 1 with the handoff pending and nothing re-queues
