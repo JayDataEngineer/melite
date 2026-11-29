@@ -351,7 +351,13 @@ afterEach(async () => {
   // (the pre-push battery's walls tier, 2026-11-28 — 1 in 9838). Node's
   // own retry (linear backoff on EBUSY/ENOTEMPTY/EPERM) lets that write
   // finish before the tree goes; a root that never quiets still throws.
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
+  // BURN 2 (windows portability seat, run 46265487060, 2026-11-29): the
+  // 10 × 20 ms budget drained under the same runner's 21-minute coverage
+  // gate — the handle outlived 200 ms, not the write. The budget now
+  // covers a 1.5 s straggler; the fixture is a temp root no production
+  // path reads, so patience is the right instrument and a leak still
+  // surfaces as the throw.
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true, maxRetries: 30, retryDelay: 50 });
   for (const key of ENV_KEYS) {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];

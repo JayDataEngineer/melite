@@ -98,8 +98,15 @@ describe('the files face — the disk walk behind the runs window', () => {
     // all; the files face still walks the disk
     await waitFor(() => { expect(screen.getByText('0 runs · 0 artifacts')).toBeTruthy() })
     await switchToFiles()
-    expect(screen.getByText('run-abcd-old')).toBeTruthy()
-    expect(screen.getByText('run-eff0-new')).toBeTruthy()
+    // THE ROWS ARE THE SEAM, NOT THE CONTAINER: switchToFiles waits
+    // for the face to mount, and the walk's answer lands a microtask
+    // later — the sync read caught the "loading folders…" line on the
+    // windows portability seat (run 46265487060, 2026-11-29). Every
+    // sibling arm in this file already waits for its content.
+    await waitFor(() => {
+      expect(screen.getByText('run-abcd-old')).toBeTruthy()
+      expect(screen.getByText('run-eff0-new')).toBeTruthy()
+    })
   })
 
   it('continues the walk while a cursor rides — More appends, the total stays honest', async () => {
