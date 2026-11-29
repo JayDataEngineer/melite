@@ -1704,14 +1704,45 @@ export function canonicalParams(view: Record<string, unknown>): string {
   return JSON.stringify(walk(view));
 }
 
-const ADD_KEYS = ["id", "card", "engine", "params", "inputs", "outputs", "expected", "expect_rev", "author"];
+const ADD_KEYS = ["id", "card", "engine", "params", "inputs", "outputs", "expected", "expect_rev", "author", "nonce"];
 
-/** The stage row: the arm's answer (stage id + rev). */
+/** The mint's idempotence key as the client states it: 1–64 chars
+ *  of letters, digits, `_ . : -`. Anything else refuses loud — a
+ *  nonce the door cannot compare is a nonce it must not store. */
+const MINT_NONCE_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/** The row key a nonce-bearing mint stamps on the stored stage row
+ *  (B15, benchgen's defect sheet, 2026-11-28: a mint whose answer
+ *  outlived the client's bound landed anyway, and the retry minted a
+ *  second twin). The key rides the stored row only — the run
+ *  projection admits its own keys, so it never reaches a graph. */
+const MINT_NONCE_KEY = "mint_nonce";
+
+/** The nonce the add_stage body carries, or undefined when absent. */
+function mintNonceOf(body: Record<string, unknown>): string | undefined {
+  const v = body["nonce"];
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "string" || !MINT_NONCE_RE.test(v)) {
+    throw new RemoteError(
+      "bench/bad-body",
+      "nonce must be 1-64 chars of [A-Za-z0-9_.:-] (got " + JSON.stringify(v) +
+        "); it is the mint's idempotence key — a retry that re-sends it gets the SAME stage id",
+      {},
+    );
+  }
+  return v;
+}
+
+/** The stage row: the arm's answer (stage id + rev). `idempotent`
+ *  rides a nonce retry that found its own mint already on the bench:
+ *  nothing was written, the rev is the bench's current one, and the
+ *  stage is the row the first mint landed. */
 export interface BenchStageRow {
   readonly draft_id: DraftId;
   readonly session: string;
   readonly rev: number;
   readonly stage: string;
+  readonly idempotent?: true;
 }
 
 /** The batch add's row: every minted stage id under the ONE rev the
@@ -2332,6 +2363,28 @@ export async function addStageBench(
 ): Promise<BenchStageRow> {
   refuseUnknown(body, ADD_KEYS);
   const loadedForAdmit: LoadedBench = await loadBench(drafts, session, { lineage, author: authorOf(body) });
+  // THE NONCE RETRY (B15): a retry that re-sends a nonce its own
+  // earlier mint already landed gets that row's id and NOTHING is
+  // written — judged BEFORE the CAS word, because the retry is a
+  // read of "what did I mint", not a write: the bench it reads has
+  // moved by exactly the mint it asks about. Only a LIVE row with
+  // the stamped nonce answers; an archived row (or none) mints fresh.
+  const nonce = mintNonceOf(body);
+  if (nonce !== undefined) {
+    const prior = stagesOf(loadedForAdmit.doc).find(
+      (r: Record<string, unknown>): boolean =>
+        r[MINT_NONCE_KEY] === nonce && r["archived"] !== true,
+    );
+    if (prior !== undefined) {
+      return {
+        draft_id: loadedForAdmit.draftId,
+        session,
+        rev: loadedForAdmit.block.rev,
+        stage: String(prior["id"]),
+        idempotent: true,
+      };
+    }
+  }
   casCheck(loadedForAdmit.block, body["expect_rev"], session);
   // THE JUDGED VIEW IS THE STORED VIEW (the bench audit's gap 11,
   // 2026-10-10): this arm judged the RAW body and then stored the
@@ -2458,6 +2511,7 @@ export async function addStageBench(
   // THE WRITER EMITS THE NEW KEY ONLY (the stored-rows law,
   // CONTRACTS.md §4 debt 6): the legacy spelling is never written.
   row[AUTHORSHIP_KEY] = author;
+  if (nonce !== undefined) row[MINT_NONCE_KEY] = nonce;
   if (isRecord(body["expected"])) row["expected"] = body["expected"];
   // D3-04 (c): the mint stamps the row's settle moment — the press
   // face reads it to warn on a row younger than the settle window.

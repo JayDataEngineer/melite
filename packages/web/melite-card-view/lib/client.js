@@ -407,7 +407,8 @@ window.__ModuleLoader__.load({
 			"draft_id": zod.z.string().readonly(),
 			"session": zod.z.string().readonly(),
 			"rev": zod.z.number().readonly(),
-			"stage": zod.z.string().readonly()
+			"stage": zod.z.string().readonly(),
+			"idempotent": zod.z.union([zod.z.undefined(), zod.z.literal(true)]).readonly().optional()
 		});
 		let _melite_estate_drafts_bench_add_stages_parameter_0$schema$value;
 		const _melite_estate_drafts_bench_add_stages_parameter_0$schema = () => _melite_estate_drafts_bench_add_stages_parameter_0$schema$value ??= zod.z.string();
@@ -445,7 +446,8 @@ window.__ModuleLoader__.load({
 			"draft_id": zod.z.string().readonly(),
 			"session": zod.z.string().readonly(),
 			"rev": zod.z.number().readonly(),
-			"stage": zod.z.string().readonly()
+			"stage": zod.z.string().readonly(),
+			"idempotent": zod.z.union([zod.z.undefined(), zod.z.literal(true)]).readonly().optional()
 		});
 		let _melite_estate_drafts_bench_clear_parameter_0$schema$value;
 		const _melite_estate_drafts_bench_clear_parameter_0$schema = () => _melite_estate_drafts_bench_clear_parameter_0$schema$value ??= zod.z.string();
@@ -554,7 +556,8 @@ window.__ModuleLoader__.load({
 			"draft_id": zod.z.string().readonly(),
 			"session": zod.z.string().readonly(),
 			"rev": zod.z.number().readonly(),
-			"stage": zod.z.string().readonly()
+			"stage": zod.z.string().readonly(),
+			"idempotent": zod.z.union([zod.z.undefined(), zod.z.literal(true)]).readonly().optional()
 		});
 		let _melite_estate_drafts_bench_patch_parameter_0$schema$value;
 		const _melite_estate_drafts_bench_patch_parameter_0$schema = () => _melite_estate_drafts_bench_patch_parameter_0$schema$value ??= zod.z.string();
@@ -601,7 +604,8 @@ window.__ModuleLoader__.load({
 			"draft_id": zod.z.string().readonly(),
 			"session": zod.z.string().readonly(),
 			"rev": zod.z.number().readonly(),
-			"stage": zod.z.string().readonly()
+			"stage": zod.z.string().readonly(),
+			"idempotent": zod.z.union([zod.z.undefined(), zod.z.literal(true)]).readonly().optional()
 		});
 		let _melite_estate_drafts_bench_reorder_parameter_0$schema$value;
 		const _melite_estate_drafts_bench_reorder_parameter_0$schema = () => _melite_estate_drafts_bench_reorder_parameter_0$schema$value ??= zod.z.string();
@@ -726,7 +730,8 @@ window.__ModuleLoader__.load({
 			"draft_id": zod.z.string().readonly(),
 			"session": zod.z.string().readonly(),
 			"rev": zod.z.number().readonly(),
-			"stage": zod.z.string().readonly()
+			"stage": zod.z.string().readonly(),
+			"idempotent": zod.z.union([zod.z.undefined(), zod.z.literal(true)]).readonly().optional()
 		});
 		let _melite_estate_drafts_drafts_delete_parameter_0$schema$value;
 		const _melite_estate_drafts_drafts_delete_parameter_0$schema = () => _melite_estate_drafts_drafts_delete_parameter_0$schema$value ??= zod.z.string();
@@ -1332,7 +1337,11 @@ window.__ModuleLoader__.load({
 								"draft_id": { "type": "string" },
 								"session": { "type": "string" },
 								"rev": { "type": "number" },
-								"stage": { "type": "string" }
+								"stage": { "type": "string" },
+								"idempotent": {
+									"type": "boolean",
+									"const": true
+								}
 							},
 							"required": [
 								"draft_id",
@@ -1463,7 +1472,11 @@ window.__ModuleLoader__.load({
 								"draft_id": { "type": "string" },
 								"session": { "type": "string" },
 								"rev": { "type": "number" },
-								"stage": { "type": "string" }
+								"stage": { "type": "string" },
+								"idempotent": {
+									"type": "boolean",
+									"const": true
+								}
 							},
 							"required": [
 								"draft_id",
@@ -1659,7 +1672,11 @@ window.__ModuleLoader__.load({
 								"draft_id": { "type": "string" },
 								"session": { "type": "string" },
 								"rev": { "type": "number" },
-								"stage": { "type": "string" }
+								"stage": { "type": "string" },
+								"idempotent": {
+									"type": "boolean",
+									"const": true
+								}
 							},
 							"required": [
 								"draft_id",
@@ -1812,7 +1829,11 @@ window.__ModuleLoader__.load({
 								"draft_id": { "type": "string" },
 								"session": { "type": "string" },
 								"rev": { "type": "number" },
-								"stage": { "type": "string" }
+								"stage": { "type": "string" },
+								"idempotent": {
+									"type": "boolean",
+									"const": true
+								}
 							},
 							"required": [
 								"draft_id",
@@ -2098,7 +2119,11 @@ window.__ModuleLoader__.load({
 								"draft_id": { "type": "string" },
 								"session": { "type": "string" },
 								"rev": { "type": "number" },
-								"stage": { "type": "string" }
+								"stage": { "type": "string" },
+								"idempotent": {
+									"type": "boolean",
+									"const": true
+								}
 							},
 							"required": [
 								"draft_id",

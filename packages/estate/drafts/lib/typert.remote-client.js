@@ -49,6 +49,7 @@ const _melite_estate_drafts_bench_add_stage_result$schema = () => (_melite_estat
   'session': z.string().readonly(),
   'rev': z.number().readonly(),
   'stage': z.string().readonly(),
+  'idempotent': z.union([z.undefined(), z.literal(true)]).readonly().optional(),
 }))
 let _melite_estate_drafts_bench_add_stages_parameter_0$schema$value
 const _melite_estate_drafts_bench_add_stages_parameter_0$schema = () => (_melite_estate_drafts_bench_add_stages_parameter_0$schema$value ??= z.string())
@@ -71,6 +72,7 @@ const _melite_estate_drafts_bench_archive_result$schema = () => (_melite_estate_
   'session': z.string().readonly(),
   'rev': z.number().readonly(),
   'stage': z.string().readonly(),
+  'idempotent': z.union([z.undefined(), z.literal(true)]).readonly().optional(),
 }))
 let _melite_estate_drafts_bench_clear_parameter_0$schema$value
 const _melite_estate_drafts_bench_clear_parameter_0$schema = () => (_melite_estate_drafts_bench_clear_parameter_0$schema$value ??= z.string())
@@ -116,6 +118,7 @@ const _melite_estate_drafts_bench_group_result$schema = () => (_melite_estate_dr
   'session': z.string().readonly(),
   'rev': z.number().readonly(),
   'stage': z.string().readonly(),
+  'idempotent': z.union([z.undefined(), z.literal(true)]).readonly().optional(),
 }))
 let _melite_estate_drafts_bench_patch_parameter_0$schema$value
 const _melite_estate_drafts_bench_patch_parameter_0$schema = () => (_melite_estate_drafts_bench_patch_parameter_0$schema$value ??= z.string())
@@ -143,6 +146,7 @@ const _melite_estate_drafts_bench_remove_stage_result$schema = () => (_melite_es
   'session': z.string().readonly(),
   'rev': z.number().readonly(),
   'stage': z.string().readonly(),
+  'idempotent': z.union([z.undefined(), z.literal(true)]).readonly().optional(),
 }))
 let _melite_estate_drafts_bench_reorder_parameter_0$schema$value
 const _melite_estate_drafts_bench_reorder_parameter_0$schema = () => (_melite_estate_drafts_bench_reorder_parameter_0$schema$value ??= z.string())
@@ -204,6 +208,7 @@ const _melite_estate_drafts_bench_ungroup_result$schema = () => (_melite_estate_
   'session': z.string().readonly(),
   'rev': z.number().readonly(),
   'stage': z.string().readonly(),
+  'idempotent': z.union([z.undefined(), z.literal(true)]).readonly().optional(),
 }))
 let _melite_estate_drafts_drafts_delete_parameter_0$schema$value
 const _melite_estate_drafts_drafts_delete_parameter_0$schema = () => (_melite_estate_drafts_drafts_delete_parameter_0$schema$value ??= z.string())
@@ -393,7 +398,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@melite/estate-drafts/types#BenchStageRow',
         create: _melite_estate_drafts_bench_add_stage_result$schema,
-        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"},"idempotent":{"type":"boolean","const":true}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/estate/drafts/src/remote.ts","line":1694,"column":9},
     },
@@ -489,7 +494,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@melite/estate-drafts/types#BenchStageRow',
         create: _melite_estate_drafts_bench_archive_result$schema,
-        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"},"idempotent":{"type":"boolean","const":true}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/estate/drafts/src/remote.ts","line":1739,"column":9},
     },
@@ -649,7 +654,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@melite/estate-drafts/types#BenchStageRow',
         create: _melite_estate_drafts_bench_group_result$schema,
-        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"},"idempotent":{"type":"boolean","const":true}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/estate/drafts/src/remote.ts","line":1802,"column":9},
     },
@@ -745,7 +750,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@melite/estate-drafts/types#BenchStageRow',
         create: _melite_estate_drafts_bench_remove_stage_result$schema,
-        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"},"idempotent":{"type":"boolean","const":true}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/estate/drafts/src/remote.ts","line":1749,"column":9},
     },
@@ -969,7 +974,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@melite/estate-drafts/types#BenchStageRow',
         create: _melite_estate_drafts_bench_ungroup_result$schema,
-        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"draft_id":{"type":"string"},"session":{"type":"string"},"rev":{"type":"number"},"stage":{"type":"string"},"idempotent":{"type":"boolean","const":true}},"required":["draft_id","session","rev","stage"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/estate/drafts/src/remote.ts","line":1820,"column":9},
     },

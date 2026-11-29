@@ -20,4 +20,12 @@
  * pre-cleaned before the registry sees them.
  */
 export declare function jsonClean<T>(value: T): T;
+/** The canonical spelling two params bags compare equal under:
+ *  object keys sorted, no whitespace — the twin judge's equality
+ *  (melite-flow's never-run twin refusal, melite-construct's mint
+ *  read-back). `undefined` is `null` here (jsonClean's law), so an
+ *  absent knob and a stated null are one spelling.
+ * @param v - a JSON value.
+ * @returns the canonical string compared for equality. */
+export declare function canonJson(v: unknown): string;
 //# sourceMappingURL=json-clean.d.ts.map

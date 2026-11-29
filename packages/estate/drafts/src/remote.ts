@@ -1893,7 +1893,8 @@ export class BenchRemoteService extends TypertRemoteService {
       // is resolved per-press (an app that mounts no runs service
       // admits; the registry-less law).
       const row = await addStageBench(drafts, session, doc, benchAdmissionOf(this.ctx), seat.lineage, composeVerdictOf(this.ctx, signal));
-      notifyBenchChange(session);
+      // a nonce retry that found its mint wrote nothing — no change wave
+      if (row.idempotent !== true) notifyBenchChange(session);
       return row;
     });
   }

@@ -3703,3 +3703,155 @@ describe('B3 — the mutation read-back PROVES the landing it holds', () => {
     assert.equal(out['read_back'], 'unreachable')
   })
 })
+
+// B15 (benchgen's defect sheet, 2026-11-28): `add_stage` on a 157-stage
+// bench outlived its 15000ms bound, the seat kept going and MINTED, and
+// the answer said 'ambiguous_no_write' — the retry then met the twin
+// refusal and the row never rendered (or re-composed under a new seed and
+// double-minted). Three cures: the read-back PROVES the mint (the minted
+// row's id rides the answer), the write's bound sizes to the bench (the
+// compose is linear in the projection), and a stated nonce makes the
+// seat idempotent (a retry gets the SAME id, nothing written).
+describe('B15 — the mint\'s read-back, the sized bound, and the nonce', () => {
+  const B0 = {
+    session: 'session-chat7', rev: 2032, intent: '', log: [],
+    stages: [
+      { id: 's_0', card: 'image-gen', params: { prompt: 'a' } },
+      { id: 's_1', card: 'image-gen', params: { prompt: 'b' } },
+    ],
+  }
+  const MINTED = {
+    ...B0, rev: 2033,
+    stages: [...B0.stages, { id: 's_2', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' }, last_run: null }],
+  }
+  const render = (tool: ReturnType<typeof meliteConstruct>, out: Record<string, unknown>): string =>
+    (tool.output!.render!({} as never, out as never) as Array<{ text?: string }>).map((b) => b.text ?? '').join('\n')
+
+  test('THE BURN: the mint\'s POST outlives its bound but the read-back holds the minted row — landed_read_back with the id, never ambiguous', async () => {
+    let reads = 0
+    const { seen, estate } = mockEstate((lane, args) => {
+      if (lane === 'benchGet') { reads += 1; return reads === 1 ? B0 : MINTED }
+      if (lane === 'runsValidate') return { ok: true }
+      if (lane === 'benchVerb' && args[1] === 'add_stage') {
+        throw new Error('estate request POST /v1/bench/session-chat7/add_stage outlived its 15200ms bound')
+      }
+      throw new Error('unmocked lane ' + lane)
+    })
+    const tool = meliteConstruct(estate)
+    const out = await tool.execute({
+      verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' },
+    }, exec()) as Record<string, unknown>
+    assert.equal(out['ok'], false, 'the verb still refuses (the answer died)')
+    assert.equal(out['landing'], 'landed_read_back',
+      'the projected id s_2 sits LIVE on the read-back bench — the mint is PROVEN: ' + JSON.stringify(out))
+    assert.equal(out['stage'], 's_2', 'the minted id rides the answer — the row to press')
+    assert.equal(out['read_back_rev'], 2033)
+    assert.match(String(out['error']), /outlived its 15200ms bound/, 'the timeout stays the story')
+    assert.equal(reads, 2, 'the pre-mint read + exactly ONE read-back')
+    const text = render(tool, out)
+    assert.match(text, /landing: landed_read_back — the mint LANDED: stage s_2 is ON the bench/, text)
+    assert.match(text, /NEVER mint it again — press that row with melite_flow \{stage:"s_2"\}/, text)
+    assert.doesNotMatch(text, /ambiguous/, 'the lying word is gone: ' + text)
+    // THE SIZED BOUND: 15000 + 100ms × the 2 live rows the pre-mint
+    // read held, on the write; 20000 + 200 on the pre-mint validate
+    const post = seen.find((r) => r.lane === 'benchVerb' && r.args[1] === 'add_stage')!
+    assert.equal(post.timeoutMs, 15_200)
+    assert.equal(seen.find((r) => r.lane === 'runsValidate')!.timeoutMs, 20_200)
+  })
+
+  test('a REBASED mint (another lane minted first) is proven by content — the new row with the mint\'s card + params', async () => {
+    let reads = 0
+    const { estate } = mockEstate((lane) => {
+      if (lane === 'benchGet') {
+        reads += 1
+        // s_2 is the OTHER lane's row (different card); ours landed as s_3
+        return reads === 1 ? B0 : {
+          ...B0, rev: 2034,
+          stages: [...B0.stages, { id: 's_2', card: 'image-edit', params: {} }, { id: 's_3', card: 'image-gen', params: { model: 'krea-2', prompt: 'c' } }],
+        }
+      }
+      if (lane === 'runsValidate') return { ok: true }
+      throw new Error('estate request POST /v1/bench/session-chat7/add_stage outlived its 15200ms bound')
+    })
+    const out = await meliteConstruct(estate).execute({
+      verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' },
+    }, exec()) as Record<string, unknown>
+    assert.equal(out['landing'], 'landed_read_back', JSON.stringify(out))
+    assert.equal(out['stage'], 's_3', 'key order is no difference — the content match names the rebased id')
+  })
+
+  test('no new row on the read-back keeps the honest ambiguity — and no id is claimed', async () => {
+    let reads = 0
+    const { estate } = mockEstate((lane) => {
+      if (lane === 'benchGet') { reads += 1; return reads === 1 ? B0 : { ...B0, rev: 2033, log: [{ rev: 2033 }] } }
+      if (lane === 'runsValidate') return { ok: true }
+      throw new Error('estate request POST /v1/bench/session-chat7/add_stage outlived its 15200ms bound')
+    })
+    const out = await meliteConstruct(estate).execute({
+      verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' },
+    }, exec()) as Record<string, unknown>
+    assert.equal(out['landing'], 'ambiguous_no_write', 'the rev moved but no row is this mint\'s: ' + JSON.stringify(out))
+    assert.equal(out['stage'], undefined, 'no proof, no id')
+    assert.equal(out['read_back_rev'], 2033)
+  })
+
+  test('an INTENTIONAL twin the pre-mint read already held is never the proof', async () => {
+    const twinned = { ...B0, stages: [...B0.stages, { id: 's_2', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' } }] }
+    let reads = 0
+    const { estate } = mockEstate((lane) => {
+      if (lane === 'benchGet') { reads += 1; return twinned }
+      if (lane === 'runsValidate') return { ok: true }
+      throw new Error('estate request POST /v1/bench/session-chat7/add_stage outlived its 15300ms bound')
+    })
+    const out = await meliteConstruct(estate).execute({
+      verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' },
+    }, exec()) as Record<string, unknown>
+    // the projected id was s_3; the read-back holds no s_3 and the
+    // same-card row (s_2) was a PRIOR row — the twin was already there
+    assert.equal(out['landing'], 'ambiguous_no_write', JSON.stringify(out))
+    assert.equal(out['stage'], undefined)
+  })
+
+  test('the nonce rides the POST; an idempotent answer names the SAME id and says nothing was written', async () => {
+    const { seen, estate } = mockEstate((lane, args) => {
+      if (lane === 'benchVerb' && args[1] === 'add_stage') return { rev: 2033, stage: 's_2', idempotent: true }
+      if (lane === 'benchGet') return { ...MINTED, rev: 2033 }
+      if (lane === 'runsValidate') return { ok: true }
+      throw new Error('unmocked lane ' + lane)
+    })
+    const tool = meliteConstruct(estate)
+    const out = await tool.execute({
+      verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' }, nonce: 'scene3-take2:7f3a',
+    }, exec()) as Record<string, unknown>
+    assert.equal(out['ok'], true)
+    assert.equal(out['stage'], 's_2')
+    assert.equal(out['idempotent'], true)
+    const post = seen.find((r) => r.lane === 'benchVerb' && r.args[1] === 'add_stage')!
+    assert.equal((post.args[2] as Record<string, unknown>)['nonce'], 'scene3-take2:7f3a', 'the nonce rides the write body')
+    const text = render(tool, out)
+    assert.match(text, /stage s_2 was ALREADY on the bench under this nonce \(idempotent retry — nothing written, the same id as the first mint\)/, text)
+  })
+
+  test('a junk nonce refuses at the door before any read or write', async () => {
+    const { seen, estate } = mockEstate((lane) => {
+      throw new Error('unmocked lane ' + lane)
+    })
+    const tool = meliteConstruct(estate)
+    for (const junk of ['has space!', '', 'x'.repeat(65)]) {
+      const out = await tool.execute({
+        verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' }, nonce: junk,
+      }, exec()) as Record<string, unknown>
+      assert.equal(out['ok'], false, 'junk nonce ' + JSON.stringify(junk) + ' refused')
+      assert.equal(out['error_kind'], 'bad-args')
+      assert.match(String(out['error']), /nonce must be 1-64 chars of \[A-Za-z0-9_.:-\]/)
+      assert.equal(out['landing'], undefined, 'nothing was read — no landing claim')
+    }
+    // a NON-STRING never reaches the door — the tool's own arg gate
+    // (the compiled schema: nonce is a string) refuses it first
+    await assert.rejects(
+      tool.execute({ verb: 'add_stage', card: 'image-gen', params: { prompt: 'c', model: 'krea-2' }, nonce: 42 }, exec() as never),
+      /"nonce" must be a string/,
+    )
+    assert.equal(seen.length, 0, 'zero estate calls')
+  })
+})

@@ -56,7 +56,7 @@ import { createHash } from 'node:crypto';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol';
 import { faceStamp } from "../faceStamp.js";
-import { jsonClean } from "../json-clean.js";
+import { canonJson, jsonClean } from "../json-clean.js";
 import { coerceWireArrays, foldLegacyAliases, unwrapItemArrays } from '@melite/comfyui-card-kit';
 import { h3TimelineContractSeat } from "./h3-lane-seats.js";
 import { loadCardDefs } from '@melite/comfyui-cordis';
@@ -141,6 +141,39 @@ function failedLandingOf(verb, estateAnswered) {
         return {};
     return { landing: estateAnswered ? 'refused_no_write' : 'ambiguous_no_write' };
 }
+/** The mint's idempotence key grammar — the seat's own (drafts
+ *  bench.ts MINT_NONCE_RE), stated here so the tool's refusal and
+ *  the seat's agree by construction. */
+const MINT_NONCE_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+/** The live row proving a mint landed, or undefined when the
+ *  read-back holds no proof. */
+function mintedStageOf(rows, mint) {
+    if (!Array.isArray(rows))
+        return undefined;
+    const want = mint.params === undefined ? canonJson({}) : canonJson(mint.params);
+    const live = rows.filter((s) => typeof s === 'object' && s !== null && s['archived'] !== true);
+    // the projected id proves ONLY a row of the mint's own card —
+    // another lane's mint may have taken the id first (the rebase case
+    // the content match below owns)
+    const byId = live.find((s) => {
+        const row = s;
+        return row['id'] === mint.projectedId && row['card'] === mint.card;
+    });
+    if (byId !== undefined)
+        return mint.projectedId;
+    for (const s of live) {
+        const row = s;
+        const id = typeof row['id'] === 'string' ? row['id'] : '';
+        if (id === '' || mint.priorIds.has(id) || row['card'] !== mint.card)
+            continue;
+        const p = row['params'];
+        const have = p !== null && typeof p === 'object' && !Array.isArray(p)
+            ? canonJson(p) : canonJson({});
+        if (have === want)
+            return id;
+    }
+    return undefined;
+}
 /** Refusal formatting shared by every verb (the remote's RemoteError
  *  first — code + message, the CAS detail rides details.current_rev —
  *  then any Error's message; lanes still awaiting their remote refuse
@@ -152,8 +185,10 @@ function failedLandingOf(verb, estateAnswered) {
  *  readBench: a not-found bench must not be BORN by a refusal's
  *  probe), and a read that also fails names the unreachable bench,
  *  never a guess. Every answer carries the estate's face_stamp so a
- *  refusal is attributable to the build that served it (D-07). */
-async function refusalOf(e, verb, bench, estate, signal, pressedStage) {
+ *  refusal is attributable to the build that served it (D-07). The
+ *  add_stage mint judges by `mint` (MintJudge) — its landed stage
+ *  rides the answer as `stage` beside the landing word. */
+async function refusalOf(e, verb, bench, estate, signal, pressedStage, mint) {
     const refusal = remoteErrorOf(e);
     if (refusal !== undefined) {
         const details = refusal.details;
@@ -194,6 +229,16 @@ async function refusalOf(e, verb, bench, estate, signal, pressedStage) {
                     s['archived'] !== true);
                 if (present)
                     landing = 'landed_read_back';
+            }
+            // B15: the MINT's proof (the mint names no stage before it
+            // lands — the judge is MintJudge's). The landed id rides the
+            // answer so the render names the row to press, never a re-mint.
+            if (landing === undefined && mint !== undefined) {
+                const minted = mintedStageOf(fresh['stages'], mint);
+                if (minted !== undefined) {
+                    landing = 'landed_read_back';
+                    readBack['stage'] = minted;
+                }
             }
         }
         catch {
@@ -317,13 +362,16 @@ async function soloStageVerdicts(estate, flowId, stages, signal) {
  *  door the validate verb, the post-write verdict, and the pre-mint
  *  gate (F14/F26) all walk. Never throws — a compile refusal is a
  *  VALUE the answer teaches with, not a failed mutation.
+ *  @param timeoutMs the validate seat's bound (default 20 s); the
+ *  pre-mint gate sizes it to the bench (B15 — the compose is linear
+ *  in the projection, measured ~40 ms per stage under load).
  *  @returns undefined when the projection is empty (nothing judges). */
-async function verdictOfStages(estate, intent, stages, signal) {
+async function verdictOfStages(estate, intent, stages, signal, timeoutMs = 20000) {
     if (stages.length === 0)
         return undefined;
     const flowId = typeof intent === 'string' && intent !== '' && FLOW_ID_RE.test(intent) ? intent : 'bench';
     try {
-        const r = await estate.runsValidate({ flow_inline: { id: flowId, stages } }, signal, 20000);
+        const r = await estate.runsValidate({ flow_inline: { id: flowId, stages } }, signal, timeoutMs);
         if (r['ok'] === true || r['valid'] === true)
             return { compile_ok: true };
         const compileError = typeof r['error'] === 'string' ? r['error'] : JSON.stringify(r);
@@ -598,10 +646,13 @@ async function postBenchVerb(estate, bench, verbPath, body, signal,
 /** true = the rev riding this body was TOOL-read (the caller
  *  stated none), so the one-retry rebase may fire behind a race.
  *  Default reads the body: a present expect_rev is the caller's
- *  assertion and never rebases. */
+ *  assertion and never rebases. timeoutMs is the write's bound
+ *  (default 15 s) — a caller whose seat composes a whole bench
+ *  states a bound sized to it (B15). */
 opts) {
     const autoRev = opts?.autoRev ?? !(body['expect_rev'] !== undefined && body['expect_rev'] !== null);
-    const attempt = (rev) => estate.benchVerb(bench, verbPath, { ...body, expect_rev: rev }, signal, 15000);
+    const boundMs = opts?.timeoutMs ?? 15000;
+    const attempt = (rev) => estate.benchVerb(bench, verbPath, { ...body, expect_rev: rev }, signal, boundMs);
     // THE AUTO-REV FRONT DOOR (session 90a0b920's friction map: the
     // agent burned a whole bench read per mutation just to learn the
     // rev — reads the render then told it to repeat): an omitted
@@ -1299,6 +1350,7 @@ export function meliteConstruct(estate, opts = {}) {
             n: { type: 'number', description: 'undo: how many entries (default 1).' },
             author: { type: 'string', description: 'undo: "agent" (default) | "user" — whose entries to revert.' },
             expect_rev: { type: 'number', description: 'CAS: the rev from your last read. Optional on non-destructive mutations — omitted, the tool reads the fresh rev itself (one bounded read). Supply it to ASSERT the state you saw: a bench that moved under a stated rev refuses 409 with current_rev (re-read, re-apply) — it never lands silently.' },
+            nonce: { type: 'string', description: 'add_stage: an idempotence key you mint for THIS stage (1-64 chars [A-Za-z0-9_.:-], e.g. a content hash or a uuid). A retry that re-sends the same nonce gets the SAME stage id back (idempotent: true, nothing written) — never a second twin. Omit it to mint unconditionally.' },
         },
         presentCall,
         output: {
@@ -1312,7 +1364,7 @@ export function meliteConstruct(estate, opts = {}) {
                     error: { type: 'string', description: 'Refusal text (ok: false).' },
                     landing: {
                         type: 'string',
-                        description: 'The write\'s landing state: landed_and_compiling | landed_not_compiling (the stage is ON the bench; the compile refusal rides below) | landed_read_back (the verb\'s ANSWER died — timeout/transport — but the read-back found the pressed stage on the bench: the write LANDED, never re-press it) | refused_no_write (the estate answered — the write never applied) | ambiguous_no_write (no structured answer and the read-back could not prove the stage — the write is UNPROVEN; read_back_rev is the bench\'s own rev when the read-back reached it, read_back names unreachable otherwise). Absent when the verb wrote no stage.',
+                        description: 'The write\'s landing state: landed_and_compiling | landed_not_compiling (the stage is ON the bench; the compile refusal rides below) | landed_read_back (the verb\'s ANSWER died — timeout/transport — but the read-back found the pressed stage on the bench, or — add_stage — the minted row (its id rides `stage`): the write LANDED, never re-press it) | refused_no_write (the estate answered — the write never applied) | ambiguous_no_write (no structured answer and the read-back could not prove the stage — the write is UNPROVEN; read_back_rev is the bench\'s own rev when the read-back reached it, read_back names unreachable otherwise). Absent when the verb wrote no stage.',
                     },
                     applied_derivations: {
                         type: 'array',
@@ -1336,7 +1388,9 @@ export function meliteConstruct(estate, opts = {}) {
                         : v.landing === 'ambiguous_no_write'
                             ? `\nlanding: ambiguous_no_write — the write is UNPROVEN (the seat failed without answering); ${rb}`
                             : v.landing === 'landed_read_back'
-                                ? '\nlanding: landed_read_back — the pressed stage is ON the bench (the read-back proved it); only the answer died, never re-press'
+                                ? typeof v.stage === 'string'
+                                    ? `\nlanding: landed_read_back — the mint LANDED: stage ${v.stage} is ON the bench (the read-back proved it; only the answer died). NEVER mint it again — press that row with melite_flow {stage:"${v.stage}"}`
+                                    : '\nlanding: landed_read_back — the pressed stage is ON the bench (the read-back proved it); only the answer died, never re-press'
                                 : '';
                     return [{ type: 'text', text: 'melite_construct REFUSED: ' + v.error + landing }];
                 }
@@ -1358,7 +1412,13 @@ export function meliteConstruct(estate, opts = {}) {
                 const stageId = v.stage;
                 if (typeof stageId === 'string' && stageId !== '') {
                     const verb = String(v.verb ?? '?');
-                    lines.push(verb === 'add_stage' ? 'minted stage ' + stageId + ' (patch/remove_stage/rewire address it as {stage: "' + stageId + '"})' : 'stage ' + stageId);
+                    // B15: a nonce retry that found its own mint says so — the
+                    // id is the FIRST mint's, nothing was written this call
+                    lines.push(verb === 'add_stage'
+                        ? (v.idempotent === true
+                            ? 'stage ' + stageId + ' was ALREADY on the bench under this nonce (idempotent retry — nothing written, the same id as the first mint)'
+                            : 'minted stage ') + stageId + ' (patch/remove_stage/rewire address it as {stage: "' + stageId + '"})'
+                        : 'stage ' + stageId);
                     // THE FILE-DOOR ECHO (D-37): the mint names the artifact it
                     // seated — path, canonical sha, byte length — so the
                     // pre-press diff against the validated file is one compare.
@@ -1664,6 +1724,9 @@ export function meliteConstruct(estate, opts = {}) {
                     error_kind: 'verb-required',
                 });
             }
+            // the add_stage mint's read-back judge (MintJudge) — set once
+            // the pre-mint read and the candidate exist, read by the catch
+            let mintJudge;
             try {
                 if (verb === 'read') {
                     const b = await readBench(estate, bench, signal);
@@ -2130,6 +2193,13 @@ export function meliteConstruct(estate, opts = {}) {
                             appliedDerivations = [...appliedDerivations, ...seat.derived];
                         }
                     }
+                    // the seat's own nonce grammar (drafts bench.ts MINT_NONCE_RE),
+                    // judged HERE so a junk key refuses before any read
+                    const nonceArg = a['nonce'];
+                    const nonce = typeof nonceArg === 'string' && MINT_NONCE_RE.test(nonceArg) ? nonceArg : undefined;
+                    if (nonceArg !== undefined && nonce === undefined) {
+                        return refuse({ error: 'nonce must be 1-64 chars of [A-Za-z0-9_.:-] (got ' + JSON.stringify(nonceArg) + ') — the mint\'s idempotence key (a retry that re-sends it gets the SAME stage id); drop it to mint unconditionally', error_kind: 'bad-args' });
+                    }
                     // THE PRE-MINT GATE (F14/F26, qa8 s_15 + GAPS-15 — the
                     // ghost-stage law): the write below used to land BEFORE the
                     // compile verdict ran, so a refused compose still LANDED the
@@ -2150,7 +2220,22 @@ export function meliteConstruct(estate, opts = {}) {
                         ...(isRecordArg(a.expected) ? { expected: a.expected } : {}),
                         ...(isRecordArg(a.outputs) ? { outputs: a.outputs } : {}),
                     };
-                    const premint = await verdictOfStages(estate, b0['intent'], projectStages(Array.isArray(live) ? [...live, candidate] : [candidate]), signal);
+                    // B15: the bench composes LINEARLY (measured 2026-11-29 under
+                    // the owner's load: ~40 ms per stage — 157 stages ≈ 6 s per
+                    // compose, and a mint composes the bench TWICE: here, and
+                    // again inside the seat's own pre-mint gate). A flat bound
+                    // below that floor trips on a healthy seat while the seat
+                    // keeps going and MINTS — the B15 burn. Both bounds size to
+                    // the projection: 15 s / 20 s + 100 ms per live stage (2.5×
+                    // the measured slope).
+                    const liveRows = Array.isArray(live) ? live : [];
+                    const perStageMs = liveRows.length * 100;
+                    mintJudge = {
+                        card, params,
+                        projectedId: candidate['id'],
+                        priorIds: new Set(liveRows.map((r) => String(r['id'] ?? ''))),
+                    };
+                    const premint = await verdictOfStages(estate, b0['intent'], projectStages(Array.isArray(live) ? [...live, candidate] : [candidate]), signal, 20000 + perStageMs);
                     if (premint !== undefined && premint['compile_ok'] === false) {
                         return refuse({
                             error: premint['compile_error'],
@@ -2179,7 +2264,9 @@ export function meliteConstruct(estate, opts = {}) {
                         ...(isRecordArg(a.outputs) ? { outputs: a.outputs } : {}),
                         expect_rev: revStated ? a.expect_rev
                             : (typeof b0['rev'] === 'number' ? b0['rev'] : a.expect_rev),
-                    }, signal, { autoRev: !revStated });
+                        // B15: the mint's idempotence key rides when stated
+                        ...(nonce !== undefined ? { nonce } : {}),
+                    }, signal, { autoRev: !revStated, timeoutMs: 15000 + perStageMs });
                     // THE SPELL VOICE rides the verb that MINTS the stage: the
                     // call's own inputs are the wired truth here, no extra read.
                     // (The voice reads the CALLER's params, not the coerced bag:
@@ -2205,7 +2292,10 @@ export function meliteConstruct(estate, opts = {}) {
                     const doc = typeof a.card === 'string' && a.card !== ''
                         ? await cardDocOf(estate, a.card, sentDocs, signal)
                         : undefined;
-                    return out({ rev: r.rev, stage: r.stage, ...(fileSeated !== undefined ? { params_file_seated: fileSeated } : {}), ...(spellLines.length > 0 ? { spells: spellLines } : {}), ...(appliedDerivations.length > 0 ? { applied_derivations: appliedDerivations } : {}), ...(compile !== undefined ? { ...compile } : {}), ...landingOf(compile), ...(doc !== undefined ? { doc } : {}) });
+                    // B15: a nonce retry that found its own mint answers
+                    // idempotent — the SAME id, nothing written (no rev move)
+                    const idempotent = r['idempotent'] === true;
+                    return out({ rev: r.rev, stage: r.stage, ...(idempotent ? { idempotent: true } : {}), ...(fileSeated !== undefined ? { params_file_seated: fileSeated } : {}), ...(spellLines.length > 0 ? { spells: spellLines } : {}), ...(appliedDerivations.length > 0 ? { applied_derivations: appliedDerivations } : {}), ...(compile !== undefined ? { ...compile } : {}), ...landingOf(compile), ...(doc !== undefined ? { doc } : {}) });
                 }
                 if (verb === 'remove_stage') {
                     const r = await postBenchVerb(estate, bench, 'remove_stage', { stage: a.stage, expect_rev: a.expect_rev }, signal);
@@ -2460,7 +2550,7 @@ export function meliteConstruct(estate, opts = {}) {
                 // B3: the pressed stage id rides the read-back judge — when
                 // the args carry one (add_stage/patch/remove/rewire/archive)
                 const stageOf = typeof a['stage'] === 'string' ? a['stage'] : undefined;
-                return await refusalOf(e, verb, bench, estate, signal, stageOf);
+                return await refusalOf(e, verb, bench, estate, signal, stageOf, mintJudge);
             }
         },
     });

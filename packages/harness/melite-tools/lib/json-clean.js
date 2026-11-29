@@ -22,6 +22,22 @@
 export function jsonClean(value) {
     return clean(value, new WeakMap());
 }
+/** The canonical spelling two params bags compare equal under:
+ *  object keys sorted, no whitespace — the twin judge's equality
+ *  (melite-flow's never-run twin refusal, melite-construct's mint
+ *  read-back). `undefined` is `null` here (jsonClean's law), so an
+ *  absent knob and a stated null are one spelling.
+ * @param v - a JSON value.
+ * @returns the canonical string compared for equality. */
+export function canonJson(v) {
+    if (Array.isArray(v))
+        return '[' + v.map(canonJson).join(',') + ']';
+    if (v !== null && typeof v === 'object') {
+        const obj = v;
+        return '{' + Object.keys(obj).sort().map((k) => JSON.stringify(k) + ':' + canonJson(obj[k])).join(',') + '}';
+    }
+    return JSON.stringify(v === undefined ? null : v);
+}
 function clean(value, seen) {
     if (value === null || typeof value === 'string' || typeof value === 'boolean')
         return value;

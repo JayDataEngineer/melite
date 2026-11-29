@@ -33,6 +33,18 @@ its own shipped profile); melite carries no parallel mode.
   last run ENDED without completing (failed, stopped, swept by a host
   restart) presses fresh — nothing is in flight — and its pass row
   carries `prior_run` / `prior_status` (benchgen's defect sheet B17).
+- `melite_construct add_stage` (B15): the write's bound and the
+  pre-mint validate's bound size to the bench (15 s / 20 s + 100 ms
+  per live stage — the compose is linear, measured ~40 ms per stage
+  under load, and a mint composes the bench twice). When the POST's
+  answer dies anyway, the read-back PROVES the mint — a live row at
+  the projected id (or a new row with the mint's card + params)
+  answers `landing: landed_read_back` with the row's id in `stage`;
+  the render names the row to press and says never to mint again. A
+  stated `nonce` (1–64 chars `[A-Za-z0-9_.:-]`) makes the seat
+  idempotent: a retry with the same nonce gets the SAME id back
+  (`idempotent: true`, nothing written — the drafts add-stage door
+  judges it before the CAS word).
 - Config (decl schema): `cardTools` (default false — the
   card-abstraction law), `adhocTools`, and the press window
   `pressBaseMs`/`pressStageShareMs`/`pressCeilingMs` (defaults

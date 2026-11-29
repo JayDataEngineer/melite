@@ -293,12 +293,16 @@ export declare function diffParams(pre: Record<string, unknown>, post: Record<st
  * keys, recursively (a params view is a shallow record of scalars
  * and one-deep records; this spells both orders identically). */
 export declare function canonicalParams(view: Record<string, unknown>): string;
-/** The stage row: the arm's answer (stage id + rev). */
+/** The stage row: the arm's answer (stage id + rev). `idempotent`
+ *  rides a nonce retry that found its own mint already on the bench:
+ *  nothing was written, the rev is the bench's current one, and the
+ *  stage is the row the first mint landed. */
 export interface BenchStageRow {
     readonly draft_id: DraftId;
     readonly session: string;
     readonly rev: number;
     readonly stage: string;
+    readonly idempotent?: true;
 }
 /** The batch add's row: every minted stage id under the ONE rev the
  *  whole batch landed at. */

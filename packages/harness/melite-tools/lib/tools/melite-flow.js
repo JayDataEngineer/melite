@@ -46,7 +46,7 @@ import { CARD_PLANE_ENGINE, RUN_MEDIA_PREFIX, benchDraftIdOf, canonicalRunMediaU
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol';
 import { normalizeJsonArrayParams } from '@melite/estate-call/cardTool';
-import { jsonClean } from "../json-clean.js";
+import { canonJson as canonJsonOf, jsonClean } from "../json-clean.js";
 import { unwrapItemArrays } from '@melite/comfyui-card-kit';
 import { benchKeyOfExec } from "./melite-construct.js";
 import { loadCardDefs } from '@melite/comfyui-cordis';
@@ -1379,20 +1379,9 @@ inputRuns) {
  *  identical twin. Both sides are normalized (the press normalizes at
  *  normalizeJsonArrayParams, the held row was normalized at ITS
  *  write), so the canonical spellings compare equal only for
- *  identical work.
- *
- * @param v - a JSON params value.
- * @returns the canonical spelling compared for twin equality.
- */
-function canonJson(v) {
-    if (Array.isArray(v))
-        return '[' + v.map(canonJson).join(',') + ']';
-    if (v !== null && typeof v === 'object') {
-        const obj = v;
-        return '{' + Object.keys(obj).sort().map((k) => JSON.stringify(k) + ':' + canonJson(obj[k])).join(',') + '}';
-    }
-    return JSON.stringify(v);
-}
+ *  identical work. The spelling itself is json-clean's canonJson —
+ *  the one home the construct door's mint read-back shares. */
+const canonJson = canonJsonOf;
 /** SINGLE (the old card_run path, composed inside): manifest gate
  *  + runnability gate + defaults merge, then draft + {model}. */
 async function runSingle(estate, 
