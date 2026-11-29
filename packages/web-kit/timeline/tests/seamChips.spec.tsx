@@ -89,4 +89,44 @@ describe("THE SEAM CHIP — the cut choice rides the add-call surface", () => {
     fireEvent.click(chip.querySelector("button")!)
     expect(onSeamToggle).toHaveBeenCalledTimes(1)
   })
+
+  // THE THIRD STATE ON THE CHIP (the carry+keyframe audit 2026-11-08,
+  // cured 2026-11-29): the film card authors a seam in three words and
+  // the bar used to render two — a carry+keyframe row read as "not
+  // cut", i.e. carried, so the pin was invisible and its click was a
+  // silent rewrite to cut. Stated here: the third state repaints as
+  // ITSELF (raw data-seam-state), names the pin in its hover words and
+  // its accessible name, and keeps the read-only dot beside a tenant
+  // with no callback.
+  it("ARM 4 — a carry+keyframe seam renders as its own state, never collapsed onto carried", () => {
+    const onSeamToggle = vi.fn()
+    const prompts = [
+      { uuid: "call-0", text: "a", start_frame: 0, end_frame: 80, color: null },
+      { uuid: "call-1", text: "b", start_frame: 80, end_frame: 168, color: null, seam: "carry+keyframe" as const },
+    ]
+    const { container } = render(bar({ prompts, onSeamToggle }))
+    const chip = container.querySelector('[data-seam-toggle="call-1"]') as HTMLElement
+    expect(chip.getAttribute("data-seam-state")).toBe("keyframe")
+    expect(timelineCopy.seamKeyframeTitle).toMatch(/^carry\+keyframe — the latent tail carries and a keyframe pins/)
+    expect(chip.querySelector("button")!.getAttribute("aria-label")).toBe(
+      timelineCopy.seamToggleAria({ state: "keyframe" }),
+    )
+    expect(timelineCopy.seamToggleAria({ state: "keyframe" })).toMatch(/keyframe pin/)
+    // the glyph tells the pin apart from the plain carried arrow
+    expect(chip.querySelector("span[aria-hidden]")!.textContent).toBe("⇥")
+    fireEvent.click(chip.querySelector("button")!)
+    expect(onSeamToggle).toHaveBeenCalledWith("call-1")
+  })
+
+  it("ARM 5 — with no tenant callback the pinned seam keeps a read-only dot titled for the pin", () => {
+    const prompts = [
+      { uuid: "call-0", text: "a", start_frame: 0, end_frame: 80, color: null },
+      { uuid: "call-1", text: "b", start_frame: 80, end_frame: 168, color: null, seam: "carry+keyframe" as const },
+    ]
+    const { container } = render(bar({ prompts }))
+    expect(container.querySelectorAll("[class*=seamDot]")).toHaveLength(1)
+    expect(container.querySelector("[class*=seamDot]")!.getAttribute("title")).toBe(
+      timelineCopy.seamKeyframeTitle,
+    )
+  })
 })

@@ -76,14 +76,25 @@ export const timelineCopy = {
     /** The extend-seam dot's hover title. */
     seamExtendTitle: "extend — latent tail carries across this seam",
     /** THE SEAM CHIP (the collapse's cuts): the call boundary is
-     *  click-to-toggle between carried and cut. Carried is the default
+     *  click-to-cycle through the seam modes. Carried is the default
      *  (the drift-control latent tail at the film's seam); cut is the
-     *  explicit overlap-0 arm — nothing carries. */
-    seamCarriedTitle: "carried — the latent tail continues across this seam; click to cut it",
+     *  explicit overlap-0 arm — nothing carries. The film card's THIRD
+     *  mode, carry+keyframe, carries the tail AND pins a keyframe at the
+     *  seam (the chip cycles cut → extend → carry+keyframe → cut; the
+     *  card states the seam in words, the chip in one glyph). */
+    seamCarriedTitle: "carried — the latent tail continues across this seam; click to pin a keyframe there",
     /** The cut seam chip's hover title. */
     seamCutTitle: "cut — this call starts fresh; nothing carries across this seam; click to carry it",
-    /** The seam chip's accessible name. */
-    seamToggleAria: (p) => `Seam ${p.state} — click to ${p.state === "cut" ? "carry" : "cut"} it`,
+    /** The keyframe-carried seam chip's hover title (the film card's
+     *  third mode: the tail carries and a keyframe pins the seam). */
+    seamKeyframeTitle: "carry+keyframe — the latent tail carries and a keyframe pins this seam; click to cut it",
+    /** The seam chip's accessible name — the state it stands in and the
+     *  next state one click reaches (the three-step cycle). */
+    seamToggleAria: (p) => p.state === "cut"
+        ? "Seam cut — click to carry the tail across it"
+        : p.state === "carried"
+            ? "Seam carried — click to pin a keyframe at it"
+            : "Seam carried with a keyframe pin — click to cut it",
     /** The clip editor's placeholder. */
     promptPlaceholder: "Enter prompt…",
     /** A clip's face when its prompt text is empty. */

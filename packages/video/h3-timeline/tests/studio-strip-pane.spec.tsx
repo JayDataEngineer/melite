@@ -1032,11 +1032,14 @@ describe("THE SEAM CHIP — the tenant's cut choice", () => {
     assert.deepEqual(rec.seam, [[1, "extend"]])
   })
 
-  // (the EXPLICIT carried half — the toggle's other landing) a call
+  // (the EXPLICIT carried half — the cycle's second step) a call
   // whose transition states "extend" (the stitching law's own value,
   // distinct from the absent default) reads as carried, and the
-  // chip's press lands the "cut" write through the same doc channel.
-  it("an explicitly carried seam toggles to cut through the doc write (the absent-or-extend reading lands the cut)", () => {
+  // chip's press steps to the THIRD state — carry+keyframe, the film
+  // card's pinned carry — never straight to cut (the seam-chip
+  // downgrade gap, cured 2026-11-29: the old two-state toggle wrote
+  // cut over a pinned window and nothing recorded the loss).
+  it("an explicitly carried seam steps to the keyframe pin through the doc write (the cycle names the third state)", () => {
     const CARRIED: DocCall[] = [
       { text: "a", start_frame: 0, end_frame: 90 },
       { text: "b", start_frame: 90, end_frame: 175, transition: "extend" },
@@ -1046,7 +1049,32 @@ describe("THE SEAM CHIP — the tenant's cut choice", () => {
     assert.equal(chip.getAttribute("data-seam-state"), "carried",
       "the explicit extend carries the carried face, never the cut glyph")
     fireEvent.click(chip.querySelector("button") ?? chip)
-    // carried → cut (the toggle's other half); the call index, never the id
+    // carried → carry+keyframe (step two of three); the call index, never the id
+    assert.deepEqual(rec.seam, [[1, "carry+keyframe"]])
+  })
+
+  // THE PINNED WINDOW (the cure's own firing arm): a call authored as
+  // carry+keyframe must read as ITSELF on the chip — the projection
+  // used to flatten it onto "extend", so the chip showed the carried
+  // glyph over a pinned window and one press silently rewrote the pin
+  // to cut. Both halves judged: the state word the chip repaints from,
+  // and the press that follows it (keyframe → cut, step three).
+  it("a keyframe-pinned window reads as itself on the chip and its press cuts — the chip never downgrades the pin unspoken", () => {
+    const PINNED: DocCall[] = [
+      { text: "a", start_frame: 0, end_frame: 90 },
+      { text: "b", start_frame: 90, end_frame: 175, transition: "carry+keyframe" },
+    ]
+    const { rec } = strip({ calls: PINNED, barPrompts: callsToPrompts(PINNED) })
+    const chip = document.querySelector('[data-seam-toggle="call-1"]') as HTMLElement
+    assert.equal(chip.getAttribute("data-seam-state"), "keyframe",
+      "the pinned carry is its own state on the chip — never read as plain carried")
+    assert.match(
+      (chip.querySelector("button") ?? chip).getAttribute("aria-label") ?? "",
+      /keyframe pin/,
+      "the accessible name says the pin exists before the press destroys it",
+    )
+    fireEvent.click(chip.querySelector("button") ?? chip)
+    // keyframe → cut (step three of three); the call index, never the id
     assert.deepEqual(rec.seam, [[1, "cut"]])
   })
 

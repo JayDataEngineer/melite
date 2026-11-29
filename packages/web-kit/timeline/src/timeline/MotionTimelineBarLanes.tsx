@@ -50,6 +50,27 @@ export interface TimelinePromptsLaneProps {
   onPromptSplit?: (id: string) => void
 }
 
+/** THE SEAM'S THREE STATES ON THE CHIP (the carry+keyframe audit's
+ *  seam-chip downgrade gap, cured 2026-11-29): a clip states its seam
+ *  as cut | extend | carry+keyframe; the chip renders each as itself —
+ *  the third used to collapse silently onto extend, so a click on a
+ *  keyframe-seam clip rewrote it to cut with no sign the pin had ever
+ *  existed. The state word the aria and the data attribute carry. */
+const seamStateOf = (seam: TimelinePrompt["seam"]): "cut" | "carried" | "keyframe" =>
+  seam === "cut" ? "cut" : seam === "carry+keyframe" ? "keyframe" : "carried"
+
+/** The chip's hover title per seam state (the third names its pin). */
+const seamTitleOf = (seam: TimelinePrompt["seam"]): string =>
+  seam === "cut"
+    ? timelineCopy.seamCutTitle
+    : seam === "carry+keyframe" ? timelineCopy.seamKeyframeTitle : timelineCopy.seamCarriedTitle
+
+/** The chip's glyph per seam state: ✕ cut, → carried, ⇥ carried with
+ *  the keyframe pin (the third shares the carried colour, its glyph
+ *  names the difference at a glance). */
+const seamGlyphOf = (seam: TimelinePrompt["seam"]): string =>
+  seam === "cut" ? "✕" : seam === "carry+keyframe" ? "⇥" : "→"
+
 /** Draggable/resizable prompt clips (bar line 994). */
 export function TimelinePromptsLane(props: TimelinePromptsLaneProps) {
   const {
@@ -171,38 +192,42 @@ export function TimelinePromptsLane(props: TimelinePromptsLaneProps) {
               {/* Seam indicator (F9 — motion-context visibility):
                   a small glyph at the clip's LEFT edge (the join
                   point) so the author sees at a glance whether this
-                  cut chains motion (extend) or breaks it (cut).
-                  Extend = cyan dot (matches brand/playhead).
-                  Cut = no extra glyph — the default, unmarked. */}
+                  cut chains motion (extend / carry+keyframe) or breaks
+                  it (cut). Extend = cyan dot (matches brand/playhead).
+                  Cut = no extra glyph — the default, unmarked.
+                  THE THIRD STATE (the film card's carry+keyframe): the
+                  chip renders and names it too — never a silent
+                  collapse onto extend (the seam-chip downgrade gap,
+                  carry+keyframe audit 2026-11-08). */}
               {!isFirst && onSeamToggle !== undefined && (
                 <span
                   data-seam-toggle={p.uuid}
-                  data-seam-state={p.seam === "cut" ? "cut" : "carried"}
+                  data-seam-state={seamStateOf(p.seam)}
                   onPointerDown={(e) => e.stopPropagation()}
                   onDoubleClick={(e) => e.stopPropagation()}
                 >
-                  <Tip tip={p.seam === "cut" ? timelineCopy.seamCutTitle : timelineCopy.seamCarriedTitle}>
+                  <Tip tip={seamTitleOf(p.seam)}>
                     <Button
                       variant="ghost"
                       size="sm"
                       className={cn(css.seamChip, p.seam === "cut" ? css.seamChipCut : css.seamChipCarried)}
                       style={p.seam === "cut" ? undefined : { borderColor: playhead, color: playhead }}
-                      aria-label={timelineCopy.seamToggleAria({ state: p.seam === "cut" ? "cut" : "carried" })}
+                      aria-label={timelineCopy.seamToggleAria({ state: seamStateOf(p.seam) })}
                       onClick={(e) => {
                         e.stopPropagation()
                         onSeamToggle(p.uuid)
                       }}
                     >
-                      <span aria-hidden>{p.seam === "cut" ? "✕" : "→"}</span>
+                      <span aria-hidden>{seamGlyphOf(p.seam)}</span>
                     </Button>
                   </Tip>
                 </span>
               )}
-              {!isFirst && onSeamToggle === undefined && p.seam === "extend" && (
+              {!isFirst && onSeamToggle === undefined && p.seam !== undefined && p.seam !== "cut" && (
                 <div
                   className={css.seamDot}
                   style={{ background: playhead, boxShadow: `0 0 4px ${playhead}` }}
-                  title={timelineCopy.seamExtendTitle}
+                  title={p.seam === "carry+keyframe" ? timelineCopy.seamKeyframeTitle : timelineCopy.seamExtendTitle}
                 />
               )}
               {/* Right resize handle — on the LAST card this is the

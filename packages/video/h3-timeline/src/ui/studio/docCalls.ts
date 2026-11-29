@@ -382,7 +382,12 @@ export function callsToPrompts(calls: DocCall[], fps?: number): TimelinePrompt[]
     // of stitching"; the card's spanOverlap law treats absent as
     // extend, the UI glyph must never disagree — only an explicit
     // "cut" reads as a cut).
-    seam: c.transition === "cut" ? "cut" : "extend",
+    // THE THIRD MODE RIDES VERBATIM (the carry+keyframe audit's
+    // seam-chip downgrade gap, cured 2026-11-29): projecting
+    // carry+keyframe onto "extend" made the chip's click rewrite it to
+    // cut with no trace of the pin — the bar's own chip now names all
+    // three, so the projection states the call's seam as it stands.
+    seam: c.transition === "cut" ? "cut" : c.transition === "carry+keyframe" ? "carry+keyframe" : "extend",
   }))
 }
 

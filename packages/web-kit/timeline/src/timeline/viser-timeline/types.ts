@@ -24,10 +24,14 @@ export interface TimelinePrompt {
   refImages?: number;
   /** VideoTimelineStudio: how this call joins the previous one — "cut"
    * re-feeds the previous VIDEO tail as an opener clip; "extend" chains
-   * the previous LATENT for seamless motion carry. Rendered as a small
-   * glyph at the clip's right edge so the seam mode is visible at a
-   * glance on the timeline bar without selecting the call. */
-  seam?: "cut" | "extend";
+   * the previous LATENT for seamless motion carry; "carry+keyframe"
+   * carries the latent AND pins a keyframe at the seam (the film
+   * card's third seam, which composes an ImageFromBatch guide rather
+   * than the plain carry). Rendered as a small glyph at the clip's
+   * right edge so the seam mode is visible at a glance on the timeline
+   * bar without selecting the call. Motion surfaces set only the first
+   * two; the third is the film card's. */
+  seam?: "cut" | "extend" | "carry+keyframe";
 }
 
 export interface TimelineTrack {

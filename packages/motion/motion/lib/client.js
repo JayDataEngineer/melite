@@ -13573,14 +13573,21 @@ window.__ModuleLoader__.load({
 			/** The extend-seam dot's hover title. */
 			seamExtendTitle: "extend — latent tail carries across this seam",
 			/** THE SEAM CHIP (the collapse's cuts): the call boundary is
-			*  click-to-toggle between carried and cut. Carried is the default
+			*  click-to-cycle through the seam modes. Carried is the default
 			*  (the drift-control latent tail at the film's seam); cut is the
-			*  explicit overlap-0 arm — nothing carries. */
-			seamCarriedTitle: "carried — the latent tail continues across this seam; click to cut it",
+			*  explicit overlap-0 arm — nothing carries. The film card's THIRD
+			*  mode, carry+keyframe, carries the tail AND pins a keyframe at the
+			*  seam (the chip cycles cut → extend → carry+keyframe → cut; the
+			*  card states the seam in words, the chip in one glyph). */
+			seamCarriedTitle: "carried — the latent tail continues across this seam; click to pin a keyframe there",
 			/** The cut seam chip's hover title. */
 			seamCutTitle: "cut — this call starts fresh; nothing carries across this seam; click to carry it",
-			/** The seam chip's accessible name. */
-			seamToggleAria: (p) => `Seam ${p.state} — click to ${p.state === "cut" ? "carry" : "cut"} it`,
+			/** The keyframe-carried seam chip's hover title (the film card's
+			*  third mode: the tail carries and a keyframe pins the seam). */
+			seamKeyframeTitle: "carry+keyframe — the latent tail carries and a keyframe pins this seam; click to cut it",
+			/** The seam chip's accessible name — the state it stands in and the
+			*  next state one click reaches (the three-step cycle). */
+			seamToggleAria: (p) => p.state === "cut" ? "Seam cut — click to carry the tail across it" : p.state === "carried" ? "Seam carried — click to pin a keyframe at it" : "Seam carried with a keyframe pin — click to cut it",
 			/** The clip editor's placeholder. */
 			promptPlaceholder: "Enter prompt…",
 			/** A clip's face when its prompt text is empty. */
@@ -14014,6 +14021,19 @@ window.__ModuleLoader__.load({
 		* tracks, keyframe lanes. Chrome (gutter/ruler/playhead) lives in
 		* MotionTimelineBarChrome.
 		*/
+		/** THE SEAM'S THREE STATES ON THE CHIP (the carry+keyframe audit's
+		*  seam-chip downgrade gap, cured 2026-11-29): a clip states its seam
+		*  as cut | extend | carry+keyframe; the chip renders each as itself —
+		*  the third used to collapse silently onto extend, so a click on a
+		*  keyframe-seam clip rewrote it to cut with no sign the pin had ever
+		*  existed. The state word the aria and the data attribute carry. */
+		const seamStateOf = (seam) => seam === "cut" ? "cut" : seam === "carry+keyframe" ? "keyframe" : "carried";
+		/** The chip's hover title per seam state (the third names its pin). */
+		const seamTitleOf = (seam) => seam === "cut" ? timelineCopy.seamCutTitle : seam === "carry+keyframe" ? timelineCopy.seamKeyframeTitle : timelineCopy.seamCarriedTitle;
+		/** The chip's glyph per seam state: ✕ cut, → carried, ⇥ carried with
+		*  the keyframe pin (the third shares the carried colour, its glyph
+		*  names the difference at a glance). */
+		const seamGlyphOf = (seam) => seam === "cut" ? "✕" : seam === "carry+keyframe" ? "⇥" : "→";
 		/** Draggable/resizable prompt clips (bar line 994). */
 		function TimelinePromptsLane(props) {
 			const { prompts, fps, promptsHeight, emptyPromptsHint, onPromptAdd, dragId, lastPromptRef, firstPromptRef, selectedId, previews, frameToPx, frameAt, startDrag, playhead, onPromptUpdate, onPromptDelete, onSeamToggle, onPromptSplit } = props;
@@ -14103,11 +14123,11 @@ window.__ModuleLoader__.load({
 								}),
 								!isFirst && onSeamToggle !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
 									"data-seam-toggle": p.uuid,
-									"data-seam-state": p.seam === "cut" ? "cut" : "carried",
+									"data-seam-state": seamStateOf(p.seam),
 									onPointerDown: (e) => e.stopPropagation(),
 									onDoubleClick: (e) => e.stopPropagation(),
 									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_melite_card_base_client.Tip, {
-										tip: p.seam === "cut" ? timelineCopy.seamCutTitle : timelineCopy.seamCarriedTitle,
+										tip: seamTitleOf(p.seam),
 										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Button, {
 											variant: "ghost",
 											size: "sm",
@@ -14116,25 +14136,25 @@ window.__ModuleLoader__.load({
 												borderColor: playhead,
 												color: playhead
 											},
-											"aria-label": timelineCopy.seamToggleAria({ state: p.seam === "cut" ? "cut" : "carried" }),
+											"aria-label": timelineCopy.seamToggleAria({ state: seamStateOf(p.seam) }),
 											onClick: (e) => {
 												e.stopPropagation();
 												onSeamToggle(p.uuid);
 											},
 											children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
 												"aria-hidden": true,
-												children: p.seam === "cut" ? "✕" : "→"
+												children: seamGlyphOf(p.seam)
 											})
 										})
 									})
 								}),
-								!isFirst && onSeamToggle === void 0 && p.seam === "extend" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+								!isFirst && onSeamToggle === void 0 && p.seam !== void 0 && p.seam !== "cut" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
 									className: timeline_module_css_default.seamDot,
 									style: {
 										background: playhead,
 										boxShadow: `0 0 4px ${playhead}`
 									},
-									title: timelineCopy.seamExtendTitle
+									title: p.seam === "carry+keyframe" ? timelineCopy.seamKeyframeTitle : timelineCopy.seamExtendTitle
 								}),
 								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_melite_card_base_client.Tip, {
 									tip: isLast ? "PULL to extend the motion — the timeline + duration grow as you drag" : "Drag to resize this card",

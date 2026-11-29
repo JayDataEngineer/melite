@@ -14,6 +14,21 @@ import { Button, IconCloseOutlineRegular, Input } from '@deepseek-ai/dsh-client-
 import css from "./timeline.module.css";
 import { useState } from "react";
 import { timelineCopy } from "../timelineCopy.js";
+/** THE SEAM'S THREE STATES ON THE CHIP (the carry+keyframe audit's
+ *  seam-chip downgrade gap, cured 2026-11-29): a clip states its seam
+ *  as cut | extend | carry+keyframe; the chip renders each as itself —
+ *  the third used to collapse silently onto extend, so a click on a
+ *  keyframe-seam clip rewrote it to cut with no sign the pin had ever
+ *  existed. The state word the aria and the data attribute carry. */
+const seamStateOf = (seam) => seam === "cut" ? "cut" : seam === "carry+keyframe" ? "keyframe" : "carried";
+/** The chip's hover title per seam state (the third names its pin). */
+const seamTitleOf = (seam) => seam === "cut"
+    ? timelineCopy.seamCutTitle
+    : seam === "carry+keyframe" ? timelineCopy.seamKeyframeTitle : timelineCopy.seamCarriedTitle;
+/** The chip's glyph per seam state: ✕ cut, → carried, ⇥ carried with
+ *  the keyframe pin (the third shares the carried colour, its glyph
+ *  names the difference at a glance). */
+const seamGlyphOf = (seam) => seam === "cut" ? "✕" : seam === "carry+keyframe" ? "⇥" : "→";
 /** Draggable/resizable prompt clips (bar line 994). */
 export function TimelinePromptsLane(props) {
     const { prompts, fps, promptsHeight, emptyPromptsHint, onPromptAdd, dragId, lastPromptRef, firstPromptRef, selectedId, previews, frameToPx, frameAt, startDrag, playhead, onPromptUpdate, onPromptDelete, onSeamToggle, onPromptSplit, } = props;
@@ -89,10 +104,10 @@ export function TimelinePromptsLane(props) {
                                             startF: p.start_frame,
                                             endF: p.end_frame,
                                             moved: false,
-                                        }), children: _jsx("div", { className: css.gripPill }) }), !isFirst && onSeamToggle !== undefined && (_jsx("span", { "data-seam-toggle": p.uuid, "data-seam-state": p.seam === "cut" ? "cut" : "carried", onPointerDown: (e) => e.stopPropagation(), onDoubleClick: (e) => e.stopPropagation(), children: _jsx(Tip, { tip: p.seam === "cut" ? timelineCopy.seamCutTitle : timelineCopy.seamCarriedTitle, children: _jsx(Button, { variant: "ghost", size: "sm", className: cn(css.seamChip, p.seam === "cut" ? css.seamChipCut : css.seamChipCarried), style: p.seam === "cut" ? undefined : { borderColor: playhead, color: playhead }, "aria-label": timelineCopy.seamToggleAria({ state: p.seam === "cut" ? "cut" : "carried" }), onClick: (e) => {
+                                        }), children: _jsx("div", { className: css.gripPill }) }), !isFirst && onSeamToggle !== undefined && (_jsx("span", { "data-seam-toggle": p.uuid, "data-seam-state": seamStateOf(p.seam), onPointerDown: (e) => e.stopPropagation(), onDoubleClick: (e) => e.stopPropagation(), children: _jsx(Tip, { tip: seamTitleOf(p.seam), children: _jsx(Button, { variant: "ghost", size: "sm", className: cn(css.seamChip, p.seam === "cut" ? css.seamChipCut : css.seamChipCarried), style: p.seam === "cut" ? undefined : { borderColor: playhead, color: playhead }, "aria-label": timelineCopy.seamToggleAria({ state: seamStateOf(p.seam) }), onClick: (e) => {
                                                 e.stopPropagation();
                                                 onSeamToggle(p.uuid);
-                                            }, children: _jsx("span", { "aria-hidden": true, children: p.seam === "cut" ? "✕" : "→" }) }) }) })), !isFirst && onSeamToggle === undefined && p.seam === "extend" && (_jsx("div", { className: css.seamDot, style: { background: playhead, boxShadow: `0 0 4px ${playhead}` }, title: timelineCopy.seamExtendTitle })), _jsx(Tip, { tip: isLast
+                                            }, children: _jsx("span", { "aria-hidden": true, children: seamGlyphOf(p.seam) }) }) }) })), !isFirst && onSeamToggle === undefined && p.seam !== undefined && p.seam !== "cut" && (_jsx("div", { className: css.seamDot, style: { background: playhead, boxShadow: `0 0 4px ${playhead}` }, title: p.seam === "carry+keyframe" ? timelineCopy.seamKeyframeTitle : timelineCopy.seamExtendTitle })), _jsx(Tip, { tip: isLast
                                         ? "PULL to extend the motion — the timeline + duration grow as you drag"
                                         : "Drag to resize this card", children: _jsx("div", { "data-prompt-edge": "r", className: cn(css.edgeR, isLast && css.edgeWide), onPointerDown: (e) => startDrag(e, {
                                             kind: "prompt-r",

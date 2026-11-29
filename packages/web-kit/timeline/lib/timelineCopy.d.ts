@@ -87,15 +87,22 @@ export declare const timelineCopy: {
     /** The extend-seam dot's hover title. */
     readonly seamExtendTitle: "extend — latent tail carries across this seam";
     /** THE SEAM CHIP (the collapse's cuts): the call boundary is
-     *  click-to-toggle between carried and cut. Carried is the default
+     *  click-to-cycle through the seam modes. Carried is the default
      *  (the drift-control latent tail at the film's seam); cut is the
-     *  explicit overlap-0 arm — nothing carries. */
-    readonly seamCarriedTitle: "carried — the latent tail continues across this seam; click to cut it";
+     *  explicit overlap-0 arm — nothing carries. The film card's THIRD
+     *  mode, carry+keyframe, carries the tail AND pins a keyframe at the
+     *  seam (the chip cycles cut → extend → carry+keyframe → cut; the
+     *  card states the seam in words, the chip in one glyph). */
+    readonly seamCarriedTitle: "carried — the latent tail continues across this seam; click to pin a keyframe there";
     /** The cut seam chip's hover title. */
     readonly seamCutTitle: "cut — this call starts fresh; nothing carries across this seam; click to carry it";
-    /** The seam chip's accessible name. */
+    /** The keyframe-carried seam chip's hover title (the film card's
+     *  third mode: the tail carries and a keyframe pins the seam). */
+    readonly seamKeyframeTitle: "carry+keyframe — the latent tail carries and a keyframe pins this seam; click to cut it";
+    /** The seam chip's accessible name — the state it stands in and the
+     *  next state one click reaches (the three-step cycle). */
     readonly seamToggleAria: (p: {
-        state: "carried" | "cut";
+        state: "carried" | "cut" | "keyframe";
     }) => string;
     /** The clip editor's placeholder. */
     readonly promptPlaceholder: "Enter prompt…";

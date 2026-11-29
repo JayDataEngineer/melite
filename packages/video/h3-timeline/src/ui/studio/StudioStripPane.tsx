@@ -828,7 +828,20 @@ export function StudioStripPane({
           : (id: string) => {
               const idx = barPrompts.findIndex((p) => p.uuid === id)
               /* v8 ignore else -- the idx < 0 skip is a type fence: the kit renders a seam chip only for rows of the prompts array it was handed, and the chip arms only where shownPrompts is the unfiltered barPrompts (the dormant face's filter carries no chip — onSeamToggle is undefined there), so every uuid through this door is a barPrompts row; a face that filters prompts while keeping the chip armed would re-arm it */
-              if (idx >= 0) setCallTransition(idx, calls[idx]?.transition === "cut" ? "extend" : "cut")
+              // THE CYCLE IS THREE-STEP (the seam-chip downgrade gap,
+              // cured 2026-11-29): cut → extend → carry+keyframe → cut.
+              // The old two-step (cut ⇄ extend) read the THIRD seam as
+              // "not cut" and wrote cut, so one click on a
+              // keyframe-pinned window destroyed the pin with nothing
+              // said. Reading the call's OWN transition (never the
+              // bar's projected glyph) keeps the cycle exact.
+              if (idx >= 0) {
+                const seam = calls[idx]?.transition
+                setCallTransition(
+                  idx,
+                  seam === "cut" ? "extend" : seam === "carry+keyframe" ? "cut" : "carry+keyframe",
+                )
+              }
             }
       }
       // THE SPLIT SEAT (§0.5, the window split): the clip's visible
