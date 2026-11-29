@@ -716,12 +716,16 @@ describe("runOne's hung-run fuse (executeCeilMs)", () => {
     await runOne(run, ctx, () => undefined);
     assert.equal(run.status, "failed");
     assert.ok(String(run.error).includes("25ms"), "the voice renders the run's own ceiling: " + String(run.error));
-    // B6: the cure the voice names must be a lever the bench press can
+    // B6: the cure the voice names must be a lever the press can
     // state — the run-13c73da4e0cf burn named `execute_ceil_ms` with
     // no seat on a stage row; it is the fourth STAGE_RESERVED_PARAMS
-    // key now, and the voice says where to put it.
+    // key now, and the voice says where to put it. B6/B7 (2026-11-28):
+    // the key is RUN POLICY — the voice names both seats (the bench
+    // stage's params, the press body itself) because the lone-card
+    // door no longer refuses it.
     assert.match(String(run.error), /put it on the bench stage's params/, "the fuse voice names the seat: " + String(run.error));
-    assert.match(String(run.error), /a stage-policy key/, "the fuse voice names the key's class");
+    assert.match(String(run.error), /or on the press body itself/, "the fuse voice names the model-door seat");
+    assert.match(String(run.error), /a run-policy key/, "the fuse voice names the key's class");
   });
 });
 

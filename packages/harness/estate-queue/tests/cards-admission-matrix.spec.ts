@@ -50,6 +50,7 @@ import { join } from "node:path";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { stagePolicyWords } from "../src/cardsCompose.ts";
 import { STAGE_RESERVED_PARAMS } from "@melite/comfyui-cordis";
+import { RUN_POLICY_KEYS } from "../src/cardsFacts.ts";
 import { Context } from "@deepseek-ai/cordis";
 import { CardRegistryService, CardArmError } from "../src/cardsRegistry.ts";
 import { admissionRefusal } from "../src/cardsCompose.ts";
@@ -322,7 +323,7 @@ describe("T6 — THE ESTATE NAMING ROW'S DOOR SANCTION (queue 12's ONE SEAT law)
   });
 });
 
-describe("T6 — THE NO-SEAM VOICE (B5, 2026-11-27: a stage-policy key at the lone-card door)", () => {
+describe("T6 — THE NO-SEAM VOICE (B5, 2026-11-27: a stage-policy key at the lone-card door) and THE RUN-POLICY LIFT (B6, 2026-11-28)", () => {
   // THE BURN (benchgen's MELITE-UPSTREAM-ISSUES B5): a one-stage wall
   // carrying boundary_unload_models refused "unknown param(s) on the
   // h3-timeline card: boundary_unload_models" — the operator's word
@@ -331,7 +332,15 @@ describe("T6 — THE NO-SEAM VOICE (B5, 2026-11-27: a stage-policy key at the lo
   // lift the key out of the card walk for the merge to read; at THIS
   // door the card composes alone, so the refusal names the fault: no
   // seam to arm, where the key does belong, or drop it.
-  it("boundary_unload_models refuses on every matrix card with the no-seam sentence; vram_budget_mb with the no-merge sentence; execute_ceil_ms with the starts-nothing sentence; a stranger never wears stage-policy words", () => {
+  // THE SECOND BURN (benchgen's MELITE-DEFECTS B6/B7, 2026-11-28): the
+  // ceiling execute_ceil_ms refused at THIS door in words naming the
+  // bench-stage seat the refusal itself blocked — every melite_flow
+  // {stage} press, every row of a bench pass and every press-time
+  // params override ride the {model: card-id} door, so NO press
+  // through the tool could state the ceiling. The ceiling is RUN
+  // POLICY (RUN_POLICY_KEYS): its reader is the start door on every
+  // press, so every compose seat lifts it and no door refuses it.
+  it("boundary_unload_models refuses on every matrix card with the no-seam sentence; vram_budget_mb with the no-merge sentence; execute_ceil_ms is RUN POLICY — admitted on every matrix cell, never refused; a stranger never wears stage-policy words", () => {
     const facts = svc.modelFacts();
     const failures: string[] = [];
     let cells = 0;
@@ -350,14 +359,12 @@ describe("T6 — THE NO-SEAM VOICE (B5, 2026-11-27: a stage-policy key at the lo
         if (!declaredBudget && !/Stage-policy keys: 'vram_budget_mb' is STAGE POLICY — the merged run's VRAM headroom budget, read at the merge, and this press composes one card alone and never merges\. State it on a bench stage, or drop it/.test(budget.error)) {
           failures.push(`${card} × ${fam}: the no-merge sentence is missing (${budget.error})`);
         }
-        // B6: the run's own ceiling is the fourth policy key — the start
-        // door reads it for the whole run; a lone compose starts nothing
-        const declaredCeil = deriveDecls(cardDefsNow() ?? new Map(), facts)[card]?.schemaNames.includes("execute_ceil_ms") ?? false;
+        // B6: the run's own ceiling is RUN POLICY — the start door
+        // reads it for the whole run on EVERY door (the {model:} press
+        // melite_flow stages ride included), so the compose walk lifts
+        // it and no cell refuses it, declared or not
         const ceil = verdict(card, fam, "execute_ceil_ms", facts);
-        if (!declaredCeil && ceil.admitted) failures.push(`${card} × ${fam}: execute_ceil_ms ADMITTED at the lone-card door`);
-        if (!declaredCeil && !/Stage-policy keys: 'execute_ceil_ms' is STAGE POLICY — the run's own execute ceiling in milliseconds \(<= 0 disables the hung-run fuse\), read by the queue's start door for the whole run, and this press composes one card alone and starts nothing\. State it on a bench stage's params, or drop it/.test(ceil.error)) {
-          failures.push(`${card} × ${fam}: the starts-nothing sentence is missing (${ceil.error})`);
-        }
+        if (!ceil.admitted) failures.push(`${card} × ${fam}: execute_ceil_ms REFUSED at the lone-card door (${ceil.error}) — it is run policy: the start door reads it, the compose walk lifts it`);
         const stranger = verdict(card, fam, "definitely_not_a_key", facts);
         if (stranger.admitted) failures.push(`${card} × ${fam}: a stranger ADMITTED`);
         else if (/Stage-policy/.test(stranger.error)) failures.push(`${card} × ${fam}: a stranger wears the stage-policy voice (${stranger.error})`);
@@ -368,19 +375,29 @@ describe("T6 — THE NO-SEAM VOICE (B5, 2026-11-27: a stage-policy key at the lo
     expect(failures).toEqual([]);
   });
 
-  it("every reserved key the lone-card door can REFUSE carries its OWN sentence (a new STAGE_RESERVED_PARAMS key without words reds here); a key that admits everywhere needs none", () => {
+  it("every SEAM reserved key the lone-card door can REFUSE carries its OWN sentence (a new STAGE_RESERVED_PARAMS key without words reds here); a key that admits everywhere needs none; every RUN-POLICY key is a reserved member that admits everywhere and carries no fault sentence", () => {
     const facts = svc.modelFacts();
     const generic = stagePolicyWords("__a key the table has not met__");
     expect(generic).toMatch(/^STAGE POLICY \(STAGE_RESERVED_PARAMS\) — /);
+    // THE ROSTER SPLIT (B6): a run-policy key names a STAGE_RESERVED_PARAMS
+    // member whose reader is the start door — a typo here would lift a
+    // key no door declares, or leave the ceiling refusing again
+    for (const key of RUN_POLICY_KEYS) {
+      expect(STAGE_RESERVED_PARAMS, key + " lifts as run policy but is not a reserved key").toContain(key);
+    }
     for (const key of STAGE_RESERVED_PARAMS) {
       // can THIS door refuse the key anywhere on the matrix? (output_name
       // admits on every card — the estate naming row — so it never
-      // meets the refusal and carries no fault sentence)
+      // meets the refusal and carries no fault sentence; a run-policy
+      // key admits everywhere by law)
       let refusable = false;
       for (const { card, families } of matrixRows()) {
         for (const fam of families) if (!verdict(card, fam, key, facts).admitted) refusable = true;
       }
       const own = stagePolicyWords(key);
+      if ((RUN_POLICY_KEYS as readonly string[]).includes(key)) {
+        expect(refusable, key + " is run policy and must admit on every matrix cell").toBe(false);
+      }
       if (refusable) {
         expect(own, key + " is refused at the lone-card door but rides the generic sentence — give it its own fault").not.toBe(generic);
         expect(own.startsWith("STAGE POLICY — "), key + "'s sentence names the class first").toBe(true);

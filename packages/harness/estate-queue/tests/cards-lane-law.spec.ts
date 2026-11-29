@@ -121,6 +121,26 @@ describe("THE INCIDENT A WALL (CustomVoice + design_prompt — the persona on th
     expect(phase1.fam).toBe("qwen3-tts");
   });
 
+  it("THE RUN-POLICY LIFT AT THE RUN SEAT (benchgen's defect sheet B6, 2026-11-28): phase1Card composes a body carrying the run's own execute_ceil_ms — the prepared params shed it for the engine, the caller's body keeps it for the start door", async () => {
+    // THE BURN (MELITE-DEFECTS B6): the {model: card-id} door refused
+    // execute_ceil_ms as an unknown card param. The admission gate now
+    // passes a run-policy key (cards-admission-matrix T6); THIS arm
+    // judges the run seat's other half — the key the gate passed must
+    // not ride into the engine's compose copy (the merge plane's
+    // reserved keys never reach a graph) while the body the start door
+    // reads stays whole. Toggle the lift out of phase1Card and the
+    // ceiling appears in the prepared params.
+    const body = {
+      model: "qwen3-tts", variant: "voicedesign", text: "The harbour lights at dusk.",
+      design_prompt: "a warm, unhurried narrator", execute_ceil_ms: 2_700_000,
+    } as Record<string, unknown>;
+    const phase1 = await svc.phase1Card(body, String(body["model"]));
+    expect(phase1.fam).toBe("qwen3-tts");
+    expect(phase1.params["execute_ceil_ms"], "the compose copy carries the card's params without the ceiling").toBeUndefined();
+    expect(phase1.params["text"], "the card's own params ride the copy untouched").toBe("The harbour lights at dusk.");
+    expect(body["execute_ceil_ms"], "the start body keeps the ceiling for queueSubmit's reader").toBe(2_700_000);
+  });
+
   it("the CURED state admits — ON THE DESIGN LANE (the signature canon recut, 2026-10-12, re-derived 2026-10-22: design_prompt is the VoiceDesign lane's own input, never CustomVoice's)", () => {
     // the persona rides the lane upstream declares it on:
     // generate_voice_design(text, instruct, language)

@@ -26,6 +26,8 @@ import { RunsRuntimeService, benchWiring, withStageReports, sidecarReaderFor } f
 import { EnginesService } from "@melite/engine-contract";
 import { QueueCore } from "../src/queue.ts";
 import { CardArmError } from "../src/cardsRegistry.ts";
+import { admissionRefusal, liftStanza } from "../src/cardsCompose.ts";
+import { liftCardParams } from "../src/cardsVariant.ts";
 import type { RunRecord, RunStageRow } from "../src/runsTypes.ts";
 import type { RunId } from "../src/queueCore.ts";
 import { FlowsSeatService, linkedStage, plainStage } from "../src/flowsData.ts";
@@ -1148,6 +1150,69 @@ describe("validate", () => {
     assert.equal(JSON.stringify(stageParams["workflow"]).includes("3600000"), false,
       "the ceiling never lands inside the serialized graph");
     assert.equal(run.executeCeilMs, 3_600_000, "the start door read the stage's ceiling onto the run row");
+  });
+
+  it("THE CEILING LIFT ON THE TOOL'S OWN PRESS SHAPE (B6/B7, 2026-11-28): the {model: card-id} body melite_flow {stage} sends — the row's bag spread beside draft_id/bench_stage_id, and a press-time params override — carries the ceiling to the start door on the run row", async () => {
+    // THE SECOND BURN (benchgen's MELITE-DEFECTS B6, re-measured on the
+    // served tree 2026-11-28 20:18 UTC): the arm above proved the
+    // DRAFT door; every melite_flow press rides the MODEL door
+    // (melite-flow.ts spreads the row's resolved bag onto the start
+    // body with `model` set, so selectSubmitDoor picks "model"), and
+    // that door refused the ceiling as an unknown card param — in
+    // words naming the bench-stage seat the refusal blocked. The
+    // ceiling is run policy: the compose walk lifts it (the admission
+    // matrix T6 + merge-unload-boundary ARM 7c judge the predicate;
+    // cards-lane-law judges the run seat's own copy); THIS arm rides
+    // the REAL admission gate on the body the model door hands phase
+    // 1 (the burn's exact seat) and the other half — the start body
+    // keeps the key for queueSubmit's reader. Toggle the run-policy
+    // skip out of admissionRefusal and the press refuses here with
+    // the burn's own sentence.
+    const gate: Parameters<typeof admissionRefusal>[0] = {
+      cardDecls: (): unknown => ({
+        "image-gen": { skeleton: "edit", boarded: ["z-image"], schemaNames: ["prompt"], admits: [], spells: [] },
+      }),
+    } as unknown as Parameters<typeof admissionRefusal>[0];
+    const s = seat(
+      {
+        modelFacts: (): unknown => ({ "z-image": {} }),
+        resolveCardFamily: (): unknown => "z-image",
+        modelMids: (): unknown => new Set<string>(),
+        phase1Card: async (params: unknown): Promise<unknown> => {
+          // the real seat's own preamble (cardsRegistry.phase1Card): the
+          // envelope keys lift off first (liftCardParams — model, draft_id,
+          // bench_stage_id, test), then the REAL admission gate judges
+          // what is left — the run-policy key included (cardsRegistry's
+          // own lift of the prepared params has its own arm in
+          // cards-lane-law: THE RUN-POLICY LIFT AT THE RUN SEAT)
+          admissionRefusal(gate, "image-gen", "z-image", liftStanza(liftCardParams(params as Record<string, unknown>)), "1");
+          return { mid: "z-image", fam: "z-image", card: "image-gen", spell: null, params: {} };
+        },
+        phase2Card: async (): Promise<unknown> => ({
+          graph: { "9": { class_type: "EmptySD3LatentImage", inputs: {} } },
+          outputs: {},
+          outputNodes: { default: "9" },
+        }),
+      },
+      { stages: [{ id: "s_0", card: "image-gen", params: { prompt: "x" } }] },
+    );
+    const engine = engineSeat(s);
+    const ctx = (s.svc as unknown as { ctx: Context }).ctx;
+    (ctx as unknown as Record<string, unknown>)["engines"] = {
+      ids: (): string[] => ["comfyui"],
+      resolve: (): { executor: FakeEngine } => ({ executor: engine }),
+    };
+    engine.onFlow = async (rows) => ({
+      stages: Object.fromEntries(rows.map((r) => [r.stageId, { outputs: {}, artifacts: [] }])),
+      promptId: "p",
+    });
+    // THE PRESS SHAPE (melite-flow.ts:985): the row's resolved bag
+    // spread onto the body beside model/test/draft_id/bench_stage_id
+    const ans = await s.svc.start({ prompt: "x", execute_ceil_ms: 2_700_000, model: "image-gen", test: false, draft_id: "d1", bench_stage_id: "s_0" }, sig());
+    const run = await settleWait(s, ans.run_id);
+    assert.equal(run.status, "completed", "the ceiling-bearing model-door press composes and settles: " + String(run.error));
+    assert.equal(run.executeCeilMs, 2_700_000, "the model-door start body carried the ceiling onto the run row (the fuse the long film died without)");
+    assert.equal(JSON.stringify(run.params).includes("2700000"), false, "the ceiling never lands inside a serialized graph");
   });
 
   it("THE DECLARED-KEY SPARING (queue 12's file plane): a card that DECLARES output_name walks it into admission — the stem reaches the compose", async () => {

@@ -687,4 +687,48 @@ describe("THE PASS SEAM'S WALL (F41): the merged plan carries the unload boundar
       restoreLaneStoreOverlay();
     }
   });
+
+  it("ARM 7c THE RUN-POLICY SPLIT (benchgen's defect sheet B6/B7, 2026-11-28): the ceiling is RUN POLICY — a reserved key every compose seat lifts, never a seam knob the lone-card door refuses; the split is judged on the predicates, the copy and the roster", async () => {
+    // THE BURN (MELITE-DEFECTS B6, re-measured on the served tree
+    // 2026-11-28): `melite_flow stage:<id>` on an h3-timeline row
+    // carrying execute_ceil_ms refused "compose-door: unknown
+    // param(s) … State it on a bench stage's params, or drop it" — the
+    // cure the words named was the thing refused, because every
+    // melite_flow press rides the {model: card-id} door and that door
+    // judged the raw bag. The F41 lift (ARM 7/7b) covered the write
+    // door and the validate walk; the ceiling's reader is the START
+    // door on every press, so it lifts everywhere and refuses nowhere.
+    const { cardAdmits, runPolicyKeyLifts, liftRunPolicyForCompose, RUN_POLICY_KEYS } = await import(
+      "../../../../packages/harness/estate-queue/src/cardsFacts.ts"
+    );
+    const { STAGE_RESERVED_PARAMS } = await import("@melite/comfyui-cordis");
+    // THE ROSTER: every run-policy key is a reserved member (a key
+    // outside the reserved list would lift nothing any door declares)
+    for (const key of RUN_POLICY_KEYS as readonly string[]) {
+      expect(STAGE_RESERVED_PARAMS as readonly string[], key + " is run policy and must be reserved").toContain(key);
+    }
+    expect(RUN_POLICY_KEYS, "the ceiling is the run-policy roster's first member — the burn's own key").toContain("execute_ceil_ms");
+    // THE SPLIT: the seam knobs are NOT run policy — the lone-card door
+    // keeps refusing them in the no-seam voice (the admission matrix
+    // T6 judges that refusal on every card × family)
+    expect(runPolicyKeyLifts(undefined, "execute_ceil_ms"), "an undeclared ceiling lifts on every door").toBe(true);
+    expect(runPolicyKeyLifts(undefined, "boundary_unload_models"), "a seam knob never lifts as run policy").toBe(false);
+    expect(runPolicyKeyLifts(undefined, "vram_budget_mb"), "the VRAM budget is a seam knob").toBe(false);
+    expect(runPolicyKeyLifts(undefined, "definitely_not_a_key"), "a stranger is not run policy").toBe(false);
+    // THE DECLARED-KEY SPARING (the F41 mirror): a card that DECLARES
+    // the ceiling owns it — the key walks into admission, never lifts
+    const declaring = { skeleton: "edit", boarded: [], schemaNames: ["prompt", "execute_ceil_ms"], admits: [], spells: [] };
+    expect(cardAdmits(declaring as never, new Set(), "execute_ceil_ms"), "the sparing arm cannot pass vacuously").toBe(true);
+    expect(runPolicyKeyLifts(declaring as never, "execute_ceil_ms"), "a declared ceiling is the card's own param — judged, never lifted").toBe(false);
+    // THE COPY: the compose copy sheds the ceiling and keeps the card's
+    // bag verbatim; the caller's record is never touched (the start
+    // body keeps the key for queueSubmit's reader)
+    const body: Record<string, unknown> = { prompt: "a cat", execute_ceil_ms: 3_600_000, steps: 8 };
+    const copy = liftRunPolicyForCompose(undefined, body) as Record<string, unknown>;
+    expect(copy, "the compose copy carries the card's params without the ceiling").toEqual({ prompt: "a cat", steps: 8 });
+    expect(body, "the start body keeps the ceiling for the start door").toEqual({ prompt: "a cat", execute_ceil_ms: 3_600_000, steps: 8 });
+    expect(copy, "the copy is a new record").not.toBe(body);
+    const kept = liftRunPolicyForCompose(declaring as never, body) as Record<string, unknown>;
+    expect(kept["execute_ceil_ms"], "a declared ceiling rides the compose copy").toBe(3_600_000);
+  });
 });

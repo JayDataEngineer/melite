@@ -3,7 +3,7 @@
 // 2-6) and the in-process compose (steps 7-9). Explicit seat
 // deps; no Service state beyond the accessors the seat passes.
 import { ComfyUIService, resolveEngineBaseUrl, composeCards, ComposeRefusal, checkModelPresent, owningAtom } from "@melite/comfyui-cordis";
-import { cardAdmits, familyLanesOf, stageReservedKeyLifts } from "./cardsFacts.ts";
+import { cardAdmits, familyLanesOf, liftRunPolicyForCompose, runPolicyKeyLifts, stageReservedKeyLifts } from "./cardsFacts.ts";
 import { STAGE_RESERVED_PARAMS } from "@melite/comfyui-cordis";
 import { ESTATE_NAMING_ROW } from "@melite/contracts/formSpec";
 export { cardAdmits };
@@ -68,25 +68,28 @@ export function liftStanza(params: Record<string, unknown>): Record<string, unkn
   return params;
 }
 
-/** THE STAGE-POLICY WORDS (B5): what each reserved key arms and why
- *  a lone card compose refuses it — keyed by the reserved key, with
- *  one sentence (`default`) for a key this table has not met. */
+/** THE STAGE-POLICY WORDS (B5): what each SEAM reserved key arms and
+ *  why a lone card compose refuses it — keyed by the reserved key,
+ *  with one sentence (`default`) for a key this table has not met.
+ *  A RUN-POLICY key (RUN_POLICY_KEYS — the ceiling) has no row: its
+ *  reader is the start door on every press, so no door refuses it
+ *  (the B6 cure; the admission matrix judges the roster split). */
 const STAGE_POLICY_WORDS: Readonly<Record<string, () => string>> = {
   boundary_unload_models: (): string =>
     "STAGE POLICY — it arms the unload boundary at the seam between two WIRED stages of a merged run, and this press composes one card alone: there is no seam to arm. State it on the downstream stage of a two-stage bench, or drop it",
   vram_budget_mb: (): string =>
     "STAGE POLICY — the merged run's VRAM headroom budget, read at the merge, and this press composes one card alone and never merges. State it on a bench stage, or drop it",
-  execute_ceil_ms: (): string =>
-    "STAGE POLICY — the run's own execute ceiling in milliseconds (<= 0 disables the hung-run fuse), read by the queue's start door for the whole run, and this press composes one card alone and starts nothing. State it on a bench stage's params, or drop it",
   default: (): string =>
     "STAGE POLICY (STAGE_RESERVED_PARAMS) — read by the merge plane between stages, and this press composes one card alone. State it on a bench stage, or drop it",
 }
 
 /** The stage-policy words for one reserved key — its own sentence when
- *  the table has the key, the generic sentence otherwise. Every key of
- *  STAGE_RESERVED_PARAMS carries its own words (the admission matrix
- *  judges that: a new reserved key without its sentence reds there),
- *  so the generic sentence is reached by no key the merge declares. */
+ *  the table has the key, the generic sentence otherwise. Every SEAM
+ *  key of STAGE_RESERVED_PARAMS carries its own words (the admission
+ *  matrix judges that: a new seam key without its sentence reds
+ *  there), so the generic sentence is reached by no key the merge
+ *  declares; the run-policy keys (RUN_POLICY_KEYS) never reach this
+ *  table — no door refuses them. */
 export function stagePolicyWords(key: string): string {
   return (STAGE_POLICY_WORDS[key] ?? STAGE_POLICY_WORDS["default"])();
 }
@@ -145,7 +148,11 @@ export async function composeOnce(
       ctx.comfyui.setWeightPresent((relativePath, name) => checkModelPresent(relativePath, name) !== null);
       // THE NESTED STANZA UNWRAP (cli.ts:82-91): a `params` dict key in
       // the incoming params IS the stanza; siblings merge over it.
-      const lifted: Record<string, unknown> = liftStanza(params);
+      // THE RUN-POLICY LIFT (B6, 2026-11-28): a run-policy key rides
+    // the start body for the queue's own reader and never the card
+    // surface — the engine composes the copy without it, whatever
+    // door the press came through.
+    const lifted: Record<string, unknown> = liftRunPolicyForCompose(deps.cardDecls()[card], liftStanza(params));
       // THE ADMISSION CONTRACT GATE (cli.ts admission verbatim voice):
       // every param key must be a declared knob or ride the admits row.
       // (THE REFUSAL-ORDER LAW, 2026-09-21: admission is a BODY-SHAPE
@@ -283,7 +290,11 @@ export function admissionRefusal(
     // refuses is the no-cheat lie; the declared row (h3's slug) already
     // admits through schemaNames — this arm serves every OTHER card.
     const admitted = (key: string): boolean => key === ESTATE_NAMING_ROW.name || cardAdmits(decl, modNames, key)
-    const unknown: string[] = Object.keys(lifted).filter((k) => !admitted(k)).sort()
+    // A RUN-POLICY KEY IS NOT UNKNOWN (B6): the start door reads it
+    // off the body for the whole run; the compose walk lifts it on
+    // every door (liftRunPolicyForCompose hands the engine a copy
+    // without it). A seam knob keeps the no-seam refusal below.
+    const unknown: string[] = Object.keys(lifted).filter((k) => !admitted(k) && !runPolicyKeyLifts(decl, k)).sort()
     if (unknown.length > 0) {
       const hints = unknown
         .filter((k) => packFields.has(k))

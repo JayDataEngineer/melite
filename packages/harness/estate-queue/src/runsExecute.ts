@@ -65,7 +65,7 @@ async function raceExecuteFuse<T>(p: Promise<T>, ceilMs: number | undefined, wha
             reject(new Error(
               "runs/execute-hung: " + what + " exceeded the execute ceiling (" +
               shown +
-              ") — a hung engine call must never strand the serial queue; raise the queue config's executeCeilMs, set it <= 0 to disable, or state the run's own execute_ceil_ms (a stage-policy key: put it on the bench stage's params and the press carries it onto the start body)",
+              ") — a hung engine call must never strand the serial queue; raise the queue config's executeCeilMs, set it <= 0 to disable, or state the run's own execute_ceil_ms (a run-policy key: put it on the bench stage's params or on the press body itself — the start door reads it off the start body)",
             ));
           },
           { once: true },

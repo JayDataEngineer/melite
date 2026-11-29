@@ -142,4 +142,38 @@ export declare function stageReservedKeyLifts(decl: CardDeclRow | undefined, key
  * @param params the row's params bag.
  * @returns the judged copy (never the caller's record). */
 export declare function liftStageReservedForAdmission(decl: CardDeclRow | undefined, params: Record<string, unknown>): Record<string, unknown>;
+/** THE RUN-POLICY KEYS (benchgen's defect sheet B6/B7, 2026-11-28):
+ *  the STAGE_RESERVED_PARAMS keys whose READER is the queue's start
+ *  door for the whole run (queueSubmit's ceiling verdict reads
+ *  `execute_ceil_ms` off the start body), never the card surface and
+ *  never a stage seam. A seam knob (boundary_unload_models,
+ *  vram_budget_mb) has nothing to arm in a lone-card press, so the
+ *  lone-card door refuses it in the no-seam voice (B5); a run-policy
+ *  key reads the same on EVERY door — the `{model: card-id}` press
+ *  melite_flow stages ride, each row of a bench pass, a press-time
+ *  params override — so every compose seat LIFTS it out of the card
+ *  walk (phase 1 never refuses it) while the start body keeps it for
+ *  its reader. Before this list the ceiling was reachable only
+ *  through the draft door: the tool's model-door press was refused
+ *  in words naming the bench-stage seat the refusal itself blocked. */
+export declare const RUN_POLICY_KEYS: readonly string[];
+/** THE RUN-POLICY LIFT PREDICATE: a run-policy key the card's own
+ *  DECLARATION does not admit is run policy, not a card param — the
+ *  compose walk lifts it (stageReservedKeyLifts's declared-key
+ *  sparing applies verbatim: a card that declares the key owns it,
+ *  and it walks).
+ *  @param decl the card's DECL projection (undefined lifts — no card
+ *  admits a policy key by default).
+ *  @param key the params key being judged.
+ *  @returns true when the key is run policy the compose walk lifts. */
+export declare function runPolicyKeyLifts(decl: CardDeclRow | undefined, key: string): boolean;
+/** THE COMPOSE COPY a compose seat hands its card walk and the
+ *  engine when the bag carries run-policy keys (runPolicyKeyLifts
+ *  above): the run-policy set lifts OUT, everything else rides
+ *  verbatim. The start body is NEVER this copy's business — the
+ *  caller's body keeps the key for the start door's reader.
+ *  @param decl the card's DECL projection.
+ *  @param params the compose bag.
+ *  @returns the compose copy (never the caller's record). */
+export declare function liftRunPolicyForCompose(decl: CardDeclRow | undefined, params: Record<string, unknown>): Record<string, unknown>;
 //# sourceMappingURL=cardsFacts.d.ts.map

@@ -97,7 +97,7 @@ import { CardArmError, EnvelopeRefusal, phaseRefusal, phaseRefusalCode } from ".
 import { RUNS_ERROR_CODES } from "./runsErrorCodes.ts";
 export { CardArmError } from "./cardsArmError.ts";
 import type { CardDeclRow, ModelFactsRow, ResolvedVariantRow, VariantCellRow } from "./cardsFacts.ts";
-import { cardAdmits, factsPath, deriveDecls, familyLanesOf, liftStageReservedForAdmission } from "./cardsFacts.ts";
+import { cardAdmits, factsPath, deriveDecls, familyLanesOf, liftRunPolicyForCompose, liftStageReservedForAdmission } from "./cardsFacts.ts";
 import { reseatDeadKeys, type FamilyLaw } from "@melite/contracts/familyLane";
 import type { LaneRelations, LaneViolation } from "@melite/contracts/laneRelations";
 import { dropAuthoringIncomplete, isEitherOrHalfVoice, isTogetherHalfVoice, isUnstatedRequiredVoice, judgeDeliverableSize, judgeLaneBounds, judgeLaneCanvas, judgeLaneRelations, judgeLaneSurface, laneBlank, laneBoundsOf, laneStaleCarry, laneSurfaceOf, laneTogetherClosure, RELATION_WORDS } from "@melite/contracts/laneRelations";
@@ -2256,7 +2256,18 @@ export class CardRegistryService extends Service {
     // size knobs gets no stamped keys — the stamp may not invent
     // params admission will refuse.
     stampClipGeometry(body, clipGeometryAdmits(this, mid));
-    const prep: PreparedCard = prepareCardParams(this, body, mid, "1");
+    const prepared: PreparedCard = prepareCardParams(this, body, mid, "1");
+    // THE RUN-POLICY LIFT AT THE RUN SEAT (benchgen's defect sheet B6,
+    // 2026-11-28): the {model: card-id} door — every melite_flow
+    // {stage} press, every row of a bench pass, every press-time
+    // params override — composed the RAW body and refused the run's
+    // own execute_ceil_ms as an unknown card param, in words naming
+    // the bench-stage seat the refusal blocked. A run-policy key is
+    // the start door's (queueSubmit reads it off the BODY, which
+    // stays untouched here); the compose walk and the engine get the
+    // copy without it. A card that DECLARES the key keeps it
+    // (runPolicyKeyLifts's declared-key sparing).
+    const prep: PreparedCard = { ...prepared, params: liftRunPolicyForCompose(prepared.decl, prepared.params) };
     // THE SILENT-SOURCE REFUSAL (F26): an armed sound-carrying bag's
     // source must carry audio — refused here, zero GPU, with the lane
     // and the file named (the run door's own envelope walk, so the
