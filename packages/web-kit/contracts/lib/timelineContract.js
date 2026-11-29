@@ -987,6 +987,15 @@ export function migrateCallKnobKey(key) {
  *  refuses: a silent window at least this long gets a notice naming
  *  the invented-line hazard and the cures. */
 export const SILENT_WINDOW_WARN_FRAMES = 68;
+/** The measured PIN-STATE GAP (B14, the benchgen sheet 2026-11-28/29):
+ *  two consecutive keyframe pins naming DIFFERENT images closer than
+ *  this dissolve — a pin holds a state, it does not animate a
+ *  transition, and the receipt's state change (pins at f132 and f164,
+ *  32 f apart) began dissolving ~30 f BEFORE the later pin (a person
+ *  moving from her seat to the aisle as a double exposure). The
+ *  composer names the pair; it never refuses, because a deliberate
+ *  dissolve is a legal authoring choice. */
+export const PIN_STATE_MIN_GAP = 48;
 /** The card's admission notices for a film doc (brief M-T1/M-T2/M-T3,
  *  2026-11-20): the pure recomputation the run record reports — the
  *  promoted silent tail, each call's authored-vs-rendered span when
@@ -1015,6 +1024,28 @@ export function filmAdmissionNotices(doc) {
         if (typeof soleEnd === 'number') {
             notices.push(`promoted: appended 51 f silent tail after calls[0] — audio clips ride the film path, and one call is a film of one window`);
         }
+    }
+    // B14: THE PIN-STATE GAP (measured 2026-11-28/29). A pin holds a
+    // state; two consecutive pins of DIFFERENT images closer than
+    // PIN_STATE_MIN_GAP dissolve — the receipt's 32 f pair began
+    // changing ~30 f before the later pin. Doc-derived only (the model
+    // plane reads no pixels, no fs): the STRINGS differ, which is the
+    // author's own statement that two states ride this window. Sorted by
+    // frame so an out-of-order doc judges by the plan, not the listing.
+    const pins = (Array.isArray(doc.keyframes) ? doc.keyframes : [])
+        .filter((k) => typeof k?.frame === 'number' && Number.isFinite(k.frame)
+        && typeof k.image === 'string' && k.image.trim() !== '')
+        .map((k) => ({ frame: k.frame, image: k.image.trim() }))
+        .sort((a, b) => a.frame - b.frame);
+    for (let i = 1; i < pins.length; i++) {
+        const prev = pins[i - 1];
+        const cur = pins[i];
+        const gap = cur.frame - prev.frame;
+        if (gap <= 0 || gap >= PIN_STATE_MIN_GAP || prev.image === cur.image)
+            continue;
+        notices.push(`keyframes: "${cur.image}" pins a different image ${gap} f after "${prev.image}" — a pin holds a state, ` +
+            `it does not animate a transition (measured: two states 32 f apart dissolved ~30 f early); ` +
+            'write the change as motion in the call text, or keep one state\'s pins per window');
     }
     // M-T3: the whole-doc admit pass owns the snap notices — the same
     // pass the compose's span rows ride (one law, one home).

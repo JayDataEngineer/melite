@@ -617,6 +617,15 @@ export declare function migrateCallKnobKey(key: string): string;
  *  refuses: a silent window at least this long gets a notice naming
  *  the invented-line hazard and the cures. */
 export declare const SILENT_WINDOW_WARN_FRAMES = 68;
+/** The measured PIN-STATE GAP (B14, the benchgen sheet 2026-11-28/29):
+ *  two consecutive keyframe pins naming DIFFERENT images closer than
+ *  this dissolve — a pin holds a state, it does not animate a
+ *  transition, and the receipt's state change (pins at f132 and f164,
+ *  32 f apart) began dissolving ~30 f BEFORE the later pin (a person
+ *  moving from her seat to the aisle as a double exposure). The
+ *  composer names the pair; it never refuses, because a deliberate
+ *  dissolve is a legal authoring choice. */
+export declare const PIN_STATE_MIN_GAP = 48;
 /** The card's admission notices for a film doc (brief M-T1/M-T2/M-T3,
  *  2026-11-20): the pure recomputation the run record reports — the
  *  promoted silent tail, each call's authored-vs-rendered span when
