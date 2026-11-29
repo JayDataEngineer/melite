@@ -145,6 +145,21 @@ Both are WITNESSES, not deliverables: the film is the deliverable, and
 the run's poster/tile is taken from the video (a witness plate carries
 the raw magenta disocclusions the film itself resolves away).
 
+## The promoted tail (a render step, not footage)
+
+A re-shoot authored as ONE call plus clips is PROMOTED to the film
+path: the card appends a **51-frame silent tail** after the sole call
+(the smallest grid-legal carried window; the run status voices it —
+*promoted: appended 51 f silent tail*). The tail exists so the single
+call tiles into a film the mixer can lay audio over.
+
+Its PICTURE is unusable as footage: the tail's frames are the last
+re-shot frame carried forward with the bake's character sheet
+double-exposed over it — a faint figure standing in the room, a face
+panel translucent over the subject. So the deliverable cut is frames
+`0 … N−1`, where `N` is the authored call's `end_frame`; read `N`
+from the authored call, never from the film's duration.
+
 ## How short a window can be
 
 The camera guide needs a floor: `crossviewGuideSeconds` derives the

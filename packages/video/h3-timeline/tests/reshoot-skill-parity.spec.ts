@@ -23,6 +23,7 @@ import assert from "node:assert/strict";
 import { loadCardDefs } from "@melite/comfyui-cordis";
 import type { CardDefinition } from "@melite/comfyui-card-kit/card-definition";
 import { RESHOOT_DIAL_BOUNDS, readReshootAim } from "../../../models/h3/src/reshoot.ts";
+import { SILENT_TAIL_FRAMES } from "@melite/contracts/timelineContract";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILLS = join(HERE, "..", "src", "agents", "skills");
@@ -178,6 +179,25 @@ describe("the re-shoot skill's dial table agrees with the code's own homes", () 
       "reshoot/SKILL.md cites no receipt path");
     assert.doesNotMatch(md, /run-[0-9a-f]{8,}/,
       "reshoot/SKILL.md cites no run id");
+  });
+
+  it("THE PROMOTED TAIL'S PICTURE IS TAUGHT: the skill states the tail's frames and the authored cut, derived from the constant", () => {
+    // B27 (the defects sheet's reshoot double exposure): a re-shoot is
+    // ONE call plus clips — the card promotes it and appends the silent
+    // tail, and the tail's frames are the last re-shot frame carried
+    // forward with the bake's character sheet double-exposed over it.
+    // The skill was silent, so an author cut the whole film's duration
+    // and shipped the tail. The law: the leaf states the tail (its
+    // frame count DERIVED from the constant the card mints with) and
+    // the authored cut (0 … N−1, N = the authored end_frame) — a
+    // reworded-away clause or a moved constant reds here.
+    const md = readSkill("reshoot");
+    assert.match(md, new RegExp(`\\*\\*${SILENT_TAIL_FRAMES}-frame silent tail\\*\\*`),
+      "the skill states the promoted tail's frame count (the card's own constant)");
+    assert.match(md, /frames\s*`0 … N−1`/,
+      "the skill states the deliverable cut: frames 0 … N−1");
+    assert.match(md, /character sheet[\s\n-]*double-exposed/,
+      "the skill states the tail's picture (the sheet double exposure)");
   });
 
   it("THE AIM SEAT'S DIAL LAW: readReshootAim passes the stated threshold verbatim and defaults the absent one to 0.5", () => {
