@@ -225,7 +225,7 @@ const ALL_FORMS_BASELINE: Record<string, number> = {
   // returns (film-first default + named-miss fallback) — see the
   // `as unknown as {` census row above for the adjudication.
   'packages/harness/melite-tools/src/tools/melite-view.ts': 10,
-  'packages/models/h3/src/actions.ts': 2, // 3→2 2026-11-20: the docCalls plane is typed once at its Array.isArray narrow (Array<Record<string, unknown>> | null) — the promotion block and the film-grammar read lost their casts; the remaining pair rides the pre-existing unknown[] length arms.
+  'packages/models/h3/src/actions.ts': 1, // 3→2 2026-11-20: the docCalls plane is typed once at its Array.isArray narrow (Array<Record<string, unknown>> | null) — the promotion block and the film-grammar read lost their casts; the remaining pair rides the pre-existing unknown[] length arms. 2→1 2026-11-29 (B26): the promotion's inline row predicate (`(p.audio_clips ?? []) as unknown[]` + two casts) is the one-home audioRowsRide(timelineContract) — the walk's film-only gate and the notices read the same typed helper; the remaining site is the pre-existing unknown[] length arm.
   'packages/models/yue2/src/actions.ts': 1,
   'packages/motion/motion/src/ui/studio/motionDoc.ts': 2,
   'packages/video/h3-timeline/src/tool.ts': 1,

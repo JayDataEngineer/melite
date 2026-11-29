@@ -1993,7 +1993,7 @@ describe.skipIf(!ESTATE_STORE_SEATED)("THE ONE-BENCH FAMILY DOOR — RETIRED (20
   // validate walk lands it, and the serve hands it on with its
   // stamps — four doors, one verdict. The only family-shaped refusal
   // left is the compose walk's film-only gate (schema.ts:
-  // duck_depth_db is read only inside the multi-window film tail),
+  // duck_depth_db is read only by the mix a riding audio row composes),
   // and that gate fires at the run door; packages/models/h3/tests/
   // door.spec.ts owns its firing proof.
   const clean = { model: "h3", image: "data/input/first.png" };

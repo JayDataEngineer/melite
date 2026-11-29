@@ -1004,18 +1004,22 @@ window.__ModuleLoader__.load({
 		*  making it fire (or by the FILM_ONLY gate's precedent: a walk gate
 		*  whose repair is a different doc shape, never a lane's dead letter).
 		*/
-		/** The knobs only the FILM shape can honor (2026-10-16, audit
+		/** The knobs only a MIX can honor (2026-10-16, audit
 		*  3f0b7c1a ui-truth-gap #4; the walk leg closed B6,
-		*  timeline-calls-burn §CURES-OWED 5). `duck_depth_db` is read in
-		*  exactly one place — computeFilmMix's manifest, inside the
-		*  multi-window film boundary (actions.ts) — so on a single-window doc
-		*  (t4_open, t4r) the row rendered, persisted and composed into NO
-		*  node: the operator set a duck depth the mix desk never saw. TWO
-		*  judges read THIS set (one home): the schema walk refuses it loud
-		*  on a non-film family (`film-only inject keys`, the t4r gate's
-		*  sibling), and the studio's served surface omits it unless the doc
-		*  derives t4_chain (the same one-spelling family derivation the t4r
-		*  gate uses). */
+		*  timeline-calls-burn §CURES-OWED 5; re-scoped to the knob's true
+		*  readers by B26, 2026-11-29). `duck_depth_db` is read in exactly
+		*  one seat — computeFilmMix's manifest — so a doc no mix is composed
+		*  over rendered, persisted and composed it into NO node: the
+		*  operator set a duck depth the mix desk never saw. The mix is
+		*  composed exactly when an audio row rides the doc (see
+		*  {@link audioRowsRide}): the old gate judged the FAMILY (refusing
+		*  a one-call doc whose rows promote it to the film path — a knob
+		*  that fires — while admitting a row-less chain film — the silent
+		*  no-op it was built to kill). TWO judges read THIS set: the schema
+		*  walk refuses it loud when no row rides (any lane), and the
+		*  studio's served surface withholds it unless the doc derives
+		*  t4_chain (the withhold is a convenience keyed on the family shape;
+		*  the walk is the law). */
 		const FILM_ONLY_KEYS = ["duck_depth_db"];
 		/** THE FAMILY-LAW DATA (the ERROR g/h cure, 2026-11-08): the
 		*  family-conditional key law in the SERVED spelling — the shape
@@ -6747,13 +6751,14 @@ window.__ModuleLoader__.load({
 		* 2026-10-16, audit 0be61df8 F1). The t4r half of that cure is dead:
 		* the t4r arm now mounts the post chain, so a Final Cut stamp
 		* (sr_switch / second_pass_enabled / upscale_route) lands and fires
-		* on a keyframe doc. What survives is the FILM shape's own knob:
-		* duck_depth_db is read only inside the multi-window film boundary
-		* (computeFilmMix), so a single-window doc whose row stamps it would
-		* carry a knob the run never reads — the walk refuses it at the run
-		* door, and this row judge withholds the pill one hop earlier.
-		* Judged on the row's OWN stamp (never a hand id list), one spelling
-		* with the walk's FILM_ONLY gate.
+		* on a keyframe doc. What survives is the MIX's own knob:
+		* duck_depth_db is read only by computeFilmMix, composed exactly when
+		* an audio row rides the doc (the walk's film-only gate judges that
+		* row — B26). This rail keys on the family SHAPE: a single-window
+		* doc has no rows in the ordinary case, so its row would stamp a knob
+		* the run door refuses; the pill is withheld one hop earlier. (A
+		* one-call doc WITH rows is promoted to the film path and reads the
+		* dial — this withhold still hides it there; the walk is the law.)
 		*
 		* @param spec the served form spec (the same doc the pick composes
 		*   against at the compose gate); `null` never omits — the caller's
@@ -6766,10 +6771,11 @@ window.__ModuleLoader__.load({
 			const stamp = (0, _melite_card_base_client.axisPickPatch)(spec, row, {});
 			return Object.keys(stamp).some((k) => FILM_ONLY_KEYS.includes(k));
 		}
-		/** THE FIELDS the single-window lanes must not serve (one spelling
-		*  with the walk's FILM_ONLY gate): `duck_depth_db` is read only
-		*  inside the multi-window film boundary, so a t4r or t4_open rail
-		*  omits it; the walk refuses it loud if a doc states it anyway.
+		/** THE FIELDS the single-window lanes must not serve: `duck_depth_db`
+		*  is read only by computeFilmMix over the film's audio rows (the
+		*  walk's film-only gate refuses it loud when no row rides the doc —
+		*  B26), so a t4r or t4_open rail omits it; in the ordinary case the
+		*  run door would refuse the stamp anyway.
 		*
 		* @param name the field name the omit predicate is judging.
 		* @returns true when the field is film-only.

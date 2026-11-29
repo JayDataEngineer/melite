@@ -1633,10 +1633,59 @@ describe("the walk's film-only gate (duck_depth_db)", () => {  it("a single-wind
     }
     assert.match(message, /^h3_window\(t4_open\): film-only inject keys: duck_depth_db — /,
       "the key and its dash survive (the door's shape): " + message);
-    assert.ok(message.includes("read only inside the multi-window film boundary (computeFilmMix)"),
-      "the voice states the reason the key is inert: " + message);
-    assert.ok(message.includes("state the second window or null the named key at the patch door"),
-      "the voice states both gestures in one sentence: " + message);
+    assert.ok(message.includes("no audio row rides this doc, so no mix desk is composed to read it"),
+      "the voice states the TRUE reason the key is inert (B26: the row, never the family): " + message);
+    assert.ok(message.includes("seat the audio row the dial shapes, or null the named key at the patch door"),
+      "the voice states both gestures in one sentence — the row is the gesture (a second window without rows reads no duck): " + message);
+  });
+
+  it("B26 — a t4_chain film with NO rows and a stated duck REFUSES: the silent no-op the gate was built to kill, live on the chain lane until the row-predicate cure", () => {
+    // The old gate judged the family — t4_chain admitted the knob
+    // unconditionally, though computeFilmMix has nothing to duck over
+    // a row-less film: the operator set a depth the mix desk never saw,
+    // the exact burn of ui-truth-gap #4, on the one lane the gate
+    // trusted. The knob's reader is the ROW, on every lane.
+    expect(() => h3schema({
+      loras: [{ name: "distill-8.safetensors", strength: 0.6 }], seed: 7,
+      duck_depth_db: -20,
+      calls: [
+        { text: "first", start_frame: 0, end_frame: 90 },
+        { text: "second", start_frame: 90, end_frame: 175 },
+      ],
+    })).toThrow(/h3_window\(t4_chain\): film-only inject keys: duck_depth_db — no audio row rides this doc/);
+  });
+
+  it("B26 — a one-call doc WITH rows and a stated duck ADMITS, and the promotion's mix reads the depth (the old refusal was false since the M-T1 promotion)", () => {
+    // A single call plus rows rides the film path (the dispatch appends
+    // the silent tail and renders renderH3Film — computeFilmMix reads
+    // duck_depth_db there), so the knob FIRES on this shape; the old
+    // family predicate refused it as "read only inside the
+    // multi-window film boundary", a sentence the promotion had made
+    // untrue. The walk admits; the graph carries the depth.
+    const walked = h3schema({
+      loras: [{ name: "distill-8.safetensors", strength: 0.6 }], seed: 7,
+      prompt: "a slow push in",
+      duck_depth_db: -20,
+      calls: [{ text: "a slow push in", start_frame: 0, end_frame: 90 }],
+      // the row reaches across the promoted tail (90 + 51 = 141): the
+      // TAIL-STAMP law (F4/F5) — a seatless tail refuses before any mix
+      audio_clips: [{ src: "/a/line.flac", start_frame: 0, dur_frames: 141, text: "Run." }],
+    });
+    expect(walked.duck_depth_db).toBe(-20);
+    const g = new GraphBuilder();
+    instantiateAction(film, walked, WINDOW_MODEL, g, "run_b26_promoted_duck");
+    const mix = Object.values(g.toJSON() as Doc).find((n) => n.class_type === "MeliteFilmAudioMix");
+    expect(mix, "the promoted one-call film composes the mix").toBeDefined();
+    expect(mix!.inputs.duck_db).toBe(-20);
+  });
+
+  it("B26 — a row with a BLANK src is no row (the promotion's own grammar): the duck still refuses, the mix is never composed over nothing", () => {
+    expect(() => h3schema({
+      prompt: "a slow push in",
+      duck_depth_db: -20,
+      calls: [{ text: "a slow push in", start_frame: 0, end_frame: 90 }],
+      audio_clips: [{ src: "   ", start_frame: 0, dur_frames: 64, text: "Run." }],
+    })).toThrow(/h3_window\(t4_open\): film-only inject keys: duck_depth_db — no audio row rides this doc/);
   });
 
   it("a t4_chain film carries duck_depth_db legally — the mix desk composes the stated depth", () => {

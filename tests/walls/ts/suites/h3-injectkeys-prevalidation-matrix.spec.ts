@@ -23,10 +23,12 @@
  * none. Every cell must pass the walk, the write door and (on a
  * representative per lane) the RUN DOOR — a lane where a stated
  * finish key fires nothing is the class this wall exists to catch.
- * The surviving single-window omission is the film-only knob
- * (duck_depth_db): sanctioned on t4_chain, refused by the walk and
- * the run door on t4r/t4_open, and withheld from the rail by
- * omitFilmRecipeRow. NO FROZEN FIXTURES: rows come from formSpecArm
+ * The surviving omission is the mix's own knob (duck_depth_db):
+ * admitted when an audio row rides the doc (the mix composes — B26
+ * judges the row, never the family), refused by the walk and the run
+ * door when none does (every lane), and withheld from the
+ * single-window rail by omitFilmRecipeRow (a family-shape withhold).
+ * NO FROZEN FIXTURES: rows come from formSpecArm
  * over the booted estate.
  *
  * THE LAWS:
@@ -261,12 +263,34 @@ describe("THE PRE-VALIDATION SEAT, re-aimed (the matrix — no served cell refus
   it("LAW B — the film-only letter keeps its teeth: t4_chain composes duck_depth_db; the single-window lanes refuse it at the walk AND the run door; the row gate withholds a film-stamped row", async () => {
     // THE SANCTIONED LEG (the positive control — a gate that refused
     // duck_depth_db everywhere would pass the other half while
-    // breaking the mix desk): the chain doc carries it clean.
+    // breaking the mix desk): the chain doc WITH A ROW carries it
+    // clean — the row is the knob's reader (B26, the benchgen sheet
+    // 2026-11-29: the mix is composed exactly when an audio row rides
+    // the doc, so the gate judges the row, never the family).
     const chainBase = LANES.find((l) => l.lane === "t4_chain")!.assemble();
-    const chainDoc = { ...chainBase, [FILM_ONLY]: -14 };
+    const ROW = { id: "a", name: "a", src: "data:audio/x", start_frame: 0, dur_frames: 24 };
+    const chainDoc = { ...chainBase, [FILM_ONLY]: -14, audio_clips: [ROW] };
     expect(walk(chainDoc), "the multi-window chain composes the mix-desk knob").toBeNull();
     await expect(svc.phase1Card({ ...chainDoc, card: "h3-timeline", model: "h3" }, "h3"),
       "the chain's mix-desk knob reaches the run door").resolves.toBeDefined();
+    // B26 — THE SILENT HOLE, CLOSED: the same chain doc with NO row
+    // refuses by name at the walk — the knob composes into no mix
+    // (the no-op this gate was built to kill, which the old family
+    // predicate ADMITTED on the chain lane).
+    expect(walk({ ...chainBase, [FILM_ONLY]: -14 }),
+      "a row-less chain film refuses the knob it cannot read").toMatch(new RegExp(FILM_ONLY));
+    // B26 — THE FALSE REFUSAL, CURED: a one-call doc WITH a row is
+    // promoted to the film path and its mix reads the knob — the walk
+    // admits it on the single-window lanes too (the row reaches across
+    // the promoted tail: the TAIL-STAMP law).
+    const TAIL_ROW = { ...ROW, dur_frames: 141 };
+    for (const lane of ["t4r", "t4_open"] as const) {
+      const base = LANES.find((l) => l.lane === lane)!.assemble();
+      const admitted = { ...base, [FILM_ONLY]: -14, audio_clips: [TAIL_ROW] };
+      expect(walk(admitted), `${lane}: a one-call doc with a row admits the knob its promotion reads`).toBeNull();
+      await expect(svc.phase1Card({ ...admitted, card: "h3-timeline", model: "h3" }, "h3"),
+        `${lane}: the promoted one-call film composes the knob at the run door`).resolves.toBeDefined();
+    }
     // THE SINGLE-WINDOW LEGS: the walk refuses BY NAME, and the run
     // door (which rides the walk) refuses the same doc — one spelling.
     for (const lane of ["t4r", "t4_open"] as const) {

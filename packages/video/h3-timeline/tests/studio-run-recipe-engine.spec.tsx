@@ -882,10 +882,12 @@ describe("RunRecipeEngine: the finishing rail on every family (the retired t4r g
   })
 
   // THE FILM-ONLY KNOB (2026-10-16, audit 3f0b7c1a ui-truth-gap #4):
-  // duck_depth_db is read ONLY inside the multi-window film boundary
-  // (computeFilmMix's manifest) — on a single-window doc it rendered,
-  // persisted and composed into NO node. The studio's served surface
-  // omits it unless the doc derives t4_chain; this arm judges the row
+  // duck_depth_db is read ONLY by the film's audio mix
+  // (computeFilmMix's manifest), composed when an audio row rides the
+  // doc — on a row-less single-window doc it rendered, persisted and
+  // composed into NO node. The studio's served surface omits it
+  // unless the doc derives t4_chain (a family-shape withhold; the
+  // walk's B26 gate judges the row); this arm judges the row
   // face across ALL THREE families (the chain arm is the positive
   // control: a gate that hid it everywhere would pass a one-sided
   // assertion while breaking the mix desk).

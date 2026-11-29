@@ -105,11 +105,12 @@ export function RunRecipeEngine({
   // THE DEAD-ROW GATE — FILM-ONLY ONLY (2026-11-15, the lane-law
   // retirement: the t4r dead-letter set is gone, the post chain
   // mounts on every arm, so the second-pass vocabulary renders
-  // wherever the doc derives). What still cannot fire on a
-  // single-window doc is the film-only knob (FILM_ONLY_KEYS:
-  // duck_depth_db is read only inside the multi-window film
-  // boundary), so a t4r/t4_open rail omits exactly that set; the
-  // walk refuses the same key at the run door.
+  // wherever the doc derives). The film-only knob (FILM_ONLY_KEYS:
+  // duck_depth_db is read only by the film's audio mix, composed
+  // when a row rides the doc — the walk's B26 row predicate) cannot
+  // fire on a row-less single-window doc, the ordinary case there, so
+  // a t4r/t4_open rail omits exactly that set; the walk refuses the
+  // same key at the run door when no row rides.
   const omitDead = family === "t4_chain"
     ? undefined
     : (name: string): boolean => omitFilmOnlyField(name)

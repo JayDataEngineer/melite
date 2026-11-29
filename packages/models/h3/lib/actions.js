@@ -31,7 +31,7 @@ import { computeFilmMix, laneStamps, parseFilmMixClips, spanOverlap, stanzaSecs 
 import { lanePromptText, speechLanguageOf } from "./audioStamp.js";
 import { SECOND_PASS_WINDOW } from "./secondPass.js";
 import { mountRefModBake } from "./refmodBake.js";
-import { DOC_FPS_DEFAULT, GRID_REMAINDER, GRID_STEP_FRAMES, IMAGE_BUS_SLOTS, LAST_FRAME_BATCH_INDEX, REF_CAPS, SILENT_TAIL_FRAMES, SILENT_TAIL_TEXT, admitCallSpans, assertGridLength, bookSeconds, retimeRowsToRendered, isGridLength, isMediaRef, spanStanzaFrames, transitionOverlap } from "./timelineContract.js";
+import { DOC_FPS_DEFAULT, GRID_REMAINDER, GRID_STEP_FRAMES, IMAGE_BUS_SLOTS, LAST_FRAME_BATCH_INDEX, REF_CAPS, SILENT_TAIL_FRAMES, SILENT_TAIL_TEXT, admitCallSpans, assertGridLength, audioRowsRide, bookSeconds, retimeRowsToRendered, isGridLength, isMediaRef, spanStanzaFrames, transitionOverlap } from "./timelineContract.js";
 import { applyH3ReshootCond, applyH3ReshootModel, buildH3Reshoot, reshootArmed, reshootPrompt, } from "./reshoot.js";
 // THE ABSENT-BAG DEFAULT (h3-a, 2026-10-12; bytedance DMAD row
 // 2026-10-11 → the LightX2V Turbo 8-Step v1.0 row 2026-11-07 → the
@@ -2954,9 +2954,11 @@ export const film = {
         // and rides the film path, the promotion reported on the run
         // record. The refusal survives only for the FROZEN k-marked
         // stanza shape, where no film can be authored at all.
-        const clips = (p.audio_clips ?? []);
-        const clipsPresent = clips.some((c) => c !== null && typeof c === 'object'
-            && typeof c.src === 'string' && c.src.trim() !== '');
+        // The row predicate is the ONE every mix-desk seat reads
+        // (audioRowsRide — the walk's film-only gate and the admission
+        // notices judge the same spelling, so the promotion, the gate and
+        // the notices cannot disagree about what a row is).
+        const clipsPresent = audioRowsRide(p);
         if (clipsPresent) {
             if (p.k !== undefined || docCalls === null || docCalls.length === 0) {
                 throw new Error('h3-timeline: audio clips ride the FILM path — this frozen single-window doc has clips but no film to mix over ' +

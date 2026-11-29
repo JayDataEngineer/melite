@@ -10,7 +10,7 @@ import { vocabulary } from '@melite/comfyui-card-kit/vocab'
 import { samplingExtra } from '@melite/comfyui-card-kit/fields'
 import { bag } from '@melite/contracts/extraKeys'
 import { coerceWireArrays } from '@melite/comfyui-card-kit'
-import { CALL_KEYS, CALL_TRANSITIONS, DOC_FPS_DEFAULT, FILM_ONLY_KEYS, GRID_BASE_FRAMES, GRID_MAX_FRAMES, GRID_STEP_FRAMES, REF_CAPS, bookSeconds, assertGridLength, admitSpanGrid, deriveWindowFamily, isMediaRef, normalizeDeclaredRefs, transitionOverlap } from './timelineContract.ts'
+import { CALL_KEYS, CALL_TRANSITIONS, DOC_FPS_DEFAULT, FILM_ONLY_KEYS, GRID_BASE_FRAMES, GRID_MAX_FRAMES, GRID_STEP_FRAMES, REF_CAPS, audioRowsRide, bookSeconds, assertGridLength, admitSpanGrid, deriveWindowFamily, isMediaRef, normalizeDeclaredRefs, transitionOverlap } from './timelineContract.ts'
 
 // the window families this renderer builds (three shapes:
 // t4r opener / t4_open window / t4_chain window).
@@ -904,39 +904,34 @@ export function schema(v: unknown): Record<string, unknown> {
   // gate, the guide seats).
   // (B6, timeline-calls-burn §CURES-OWED 5 / ui-truth-gap #4's walk
   // leg) THE FILM-ONLY GATE, the t4r gate's sibling: FILM_ONLY_KEYS
-  // are read in exactly one seat — computeFilmMix's manifest, inside
-  // the multi-window film tail (actions.ts) — so a single-window doc
-  // (t4r, t4_open) stating one composed it into NO node: the operator
-  // set a duck depth the mix desk never saw. The studio rail's omit
-  // law (RunRecipeEngine.tsx) judges the SAME contract set — one
-  // home, timelineContract.ts — so a row either door refuses is
-  // refused at both.
-  // THE CONTINUATION'S MIX (F8, 2026-11-27): a continuation carrying
-  // audio_clips rows composes ONE MeliteFilmAudioMix over the
-  // appended seconds (extend.ts) and reads duck_depth_db there — the
-  // knob FIRES on that lane, so the gate admits it when a
-  // continuation bag and rows ride the doc together. The gate's law
-  // is "refuse what composes into no node"; rows without a
-  // continuation (the single-window press the gate was built for)
-  // and a continuation without rows keep the refusal verbatim. (The
-  // extend door itself refuses a multi-window continuation with rows
-  // before any read — the knob never reaches a mix that is not
-  // composed.)
-  const entriesOf = (k: string): unknown[] => { const v = out[k]; return Array.isArray(v) ? v : [] }
-  const bagArmed = (k: string): boolean => entriesOf(k).length > 0
-  const continuationArmed = bagArmed('extend')
-    || entriesOf('edit').some(
-      (e) => typeof e === 'object' && e !== null && (e as Record<string, unknown>)['continuation'] === true,
-    )
-  const rowsOnContinuation = bagArmed('audio_clips') && continuationArmed
-  if (variant !== 't4_chain' && !rowsOnContinuation) {
+  // are read in exactly one seat — computeFilmMix's manifest — so a
+  // doc no mix is composed over rendered, persisted and composed the
+  // stated knob into NO node: the operator set a duck depth the mix
+  // desk never saw. The studio rail's omit law (RunRecipeEngine.tsx)
+  // judges the SAME contract set — one home, timelineContract.ts.
+  // THE KNOB'S TRUE READERS (B26, the benchgen sheet 2026-11-28/29;
+  // F8's 2026-11-27 continuation carve-out folded in): the mix is
+  // composed exactly when an AUDIO ROW rides the doc — the
+  // multi-window film tail, the one-call film the dispatch promotes
+  // from its rows (brief M-T1), or the continuation's mix (extend.ts)
+  // — so the gate judges audioRowsRide(out), never the family. The
+  // old family predicate was wrong in both directions: it REFUSED a
+  // one-call doc whose rows promote it (a knob that fires), and it
+  // ADMITTED a row-less chain film (the silent no-op this gate exists
+  // to kill, live on the chain lane). The gate's law is unchanged —
+  // refuse what composes into no node — on every lane.
+  if (!audioRowsRide(out)) {
     const b = bad(FILM_ONLY_KEYS)
     // THE REFUSAL STATES THE CURE (B26, the benchgen sheet 2026-11-28/29):
-    // the gate was right to refuse (a stated duck depth on a one-window
-    // doc composes into no mix node — the silent no-op it was built to
-    // kill), but the voice named only the key, so the author learned the
-    // fault and not the gesture.
-    if (b.length) throw new Error(`h3_window(${variant}): film-only inject keys: ${b.join(', ')} — the mix-desk knob is read only inside the multi-window film boundary (computeFilmMix); the repair is one gesture: state the second window or null the named key at the patch door`)
+    // the gate was right to refuse (a stated duck depth no mix reads
+    // composes into no node — the silent no-op it was built to kill),
+    // but the voice named only the key, so the author learned the
+    // fault and not the gesture. The reason and the gesture both name
+    // the true reader: the row the dial shapes. (The drafts bench door
+    // mirrors this voice VERBATIM in its own stub —
+    // packages/estate/drafts/tests/bench-family-admission.spec.ts; the
+    // door.spec cure-voice arm pins the real clause.)
+    if (b.length) throw new Error(`h3_window(${variant}): film-only inject keys: ${b.join(', ')} — no audio row rides this doc, so no mix desk is composed to read it (the knob is read by computeFilmMix over the film's audio rows: a multi-window film, a one-call film its rows promote, or a continuation with rows); the repair is one gesture: seat the audio row the dial shapes, or null the named key at the patch door`)
   }
   // THE ROUTE-MASTER GATE (F44, 2026-10-31 — the dead-route burn
   // run-d96317409da9: the doc stated the sub-gate alone, the ledger's

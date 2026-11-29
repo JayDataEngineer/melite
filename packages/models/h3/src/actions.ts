@@ -38,7 +38,7 @@ import { lanePromptText, speechLanguageOf } from './audioStamp.ts'
 import type { FilmMixClip, FilmMixClipClass, FilmMixManifest, FilmMixSpan, LaneStamp } from './filmMix.ts'
 import { SECOND_PASS_WINDOW } from './secondPass.ts'
 import { mountRefModBake } from './refmodBake.ts'
-import { DOC_FPS_DEFAULT, GRID_REMAINDER, GRID_STEP_FRAMES, IMAGE_BUS_SLOTS, LAST_FRAME_BATCH_INDEX, REF_CAPS, SILENT_TAIL_FRAMES, SILENT_TAIL_TEXT, admitCallSpans, assertGridLength, admitSpanGrid, bookSeconds, retimeRowsToRendered, isGridLength, isMediaRef, spanStanzaFrames, transitionOverlap } from './timelineContract.ts'
+import { DOC_FPS_DEFAULT, GRID_REMAINDER, GRID_STEP_FRAMES, IMAGE_BUS_SLOTS, LAST_FRAME_BATCH_INDEX, REF_CAPS, SILENT_TAIL_FRAMES, SILENT_TAIL_TEXT, admitCallSpans, assertGridLength, admitSpanGrid, audioRowsRide, bookSeconds, retimeRowsToRendered, isGridLength, isMediaRef, spanStanzaFrames, transitionOverlap } from './timelineContract.ts'
 import {
   applyH3ReshootCond,
   applyH3ReshootModel,
@@ -3090,9 +3090,11 @@ export const film: ComfyActionSpec<Record<string, unknown>, H3Facts> = {
     // and rides the film path, the promotion reported on the run
     // record. The refusal survives only for the FROZEN k-marked
     // stanza shape, where no film can be authored at all.
-    const clips = (p.audio_clips ?? []) as unknown[]
-    const clipsPresent = clips.some((c) => c !== null && typeof c === 'object'
-      && typeof (c as Record<string, unknown>).src === 'string' && ((c as Record<string, unknown>).src as string).trim() !== '')
+    // The row predicate is the ONE every mix-desk seat reads
+    // (audioRowsRide — the walk's film-only gate and the admission
+    // notices judge the same spelling, so the promotion, the gate and
+    // the notices cannot disagree about what a row is).
+    const clipsPresent = audioRowsRide(p)
     if (clipsPresent) {
       if (p.k !== undefined || docCalls === null || docCalls.length === 0) {
         throw new Error(

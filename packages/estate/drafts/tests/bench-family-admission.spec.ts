@@ -45,12 +45,15 @@ const FAMILY_RESOLVER = {
     if (filmLetter && !multiWindow) {
       return {
         ok: false,
-        // ONE SPELLING mirror (2026-11-03): the real clause carries
-        // the walk's own voice; this stub mirrors it verbatim.
+        // ONE SPELLING mirror (2026-11-03; re-voiced with the walk's
+        // B26 cure, 2026-11-29): the real clause carries the walk's
+        // own voice; this stub mirrors it verbatim (the walk's own arm
+        // in models/h3 door.spec pins the real clause).
         error: "card 'h3-timeline' refused params: h3_window(t4r): film-only inject keys: duck_depth_db"
-          + " — the mix-desk knob is read only inside the multi-window film boundary"
-          + " (computeFilmMix); the repair is one gesture: state the second window"
-          + " or null the named key at the patch door",
+          + " — no audio row rides this doc, so no mix desk is composed to read it"
+          + " (the knob is read by computeFilmMix over the film's audio rows: a multi-window film,"
+          + " a one-call film its rows promote, or a continuation with rows); the repair is one gesture:"
+          + " seat the audio row the dial shapes, or null the named key at the patch door",
       };
     }
     return { ok: true };

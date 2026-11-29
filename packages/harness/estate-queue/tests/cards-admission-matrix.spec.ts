@@ -490,9 +490,9 @@ describe("T6 — the family admission against the REAL defs (B5)", () => {
     // retirement note). The family seat therefore passes every doc the
     // card's declaration carries; the genuinely unfireable shape
     // (duck_depth_db, read only inside the multi-window film tail) is
-    // refused by the card's own compose walk — schema.ts:818's
-    // film-only letter — which packages/models/h3/tests/door.spec.ts
-    // fires directly. The seat judges no lane dead letter of its own.
+    // refused by the card's own compose walk — schema.ts's
+    // film-only letter, judged on the audio row (B26) — which
+    // packages/models/h3/tests/door.spec.ts fires directly. The seat judges no lane dead letter of its own.
     const quartet = svc.admitStageFamily("h3-timeline", {
       ...KEYFRAME_DOC, second_pass_enabled: true, sr_switch: true,
     });

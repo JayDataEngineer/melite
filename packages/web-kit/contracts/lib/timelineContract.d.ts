@@ -167,19 +167,37 @@ export declare const DOC_LENGTH_DEFAULT: 56;
  *  making it fire (or by the FILM_ONLY gate's precedent: a walk gate
  *  whose repair is a different doc shape, never a lane's dead letter).
  */
-/** The knobs only the FILM shape can honor (2026-10-16, audit
+/** The knobs only a MIX can honor (2026-10-16, audit
  *  3f0b7c1a ui-truth-gap #4; the walk leg closed B6,
- *  timeline-calls-burn §CURES-OWED 5). `duck_depth_db` is read in
- *  exactly one place — computeFilmMix's manifest, inside the
- *  multi-window film boundary (actions.ts) — so on a single-window doc
- *  (t4_open, t4r) the row rendered, persisted and composed into NO
- *  node: the operator set a duck depth the mix desk never saw. TWO
- *  judges read THIS set (one home): the schema walk refuses it loud
- *  on a non-film family (`film-only inject keys`, the t4r gate's
- *  sibling), and the studio's served surface omits it unless the doc
- *  derives t4_chain (the same one-spelling family derivation the t4r
- *  gate uses). */
+ *  timeline-calls-burn §CURES-OWED 5; re-scoped to the knob's true
+ *  readers by B26, 2026-11-29). `duck_depth_db` is read in exactly
+ *  one seat — computeFilmMix's manifest — so a doc no mix is composed
+ *  over rendered, persisted and composed it into NO node: the
+ *  operator set a duck depth the mix desk never saw. The mix is
+ *  composed exactly when an audio row rides the doc (see
+ *  {@link audioRowsRide}): the old gate judged the FAMILY (refusing
+ *  a one-call doc whose rows promote it to the film path — a knob
+ *  that fires — while admitting a row-less chain film — the silent
+ *  no-op it was built to kill). TWO judges read THIS set: the schema
+ *  walk refuses it loud when no row rides (any lane), and the
+ *  studio's served surface withholds it unless the doc derives
+ *  t4_chain (the withhold is a convenience keyed on the family shape;
+ *  the walk is the law). */
 export declare const FILM_ONLY_KEYS: readonly ["duck_depth_db"];
+/** Whether an AUDIO ROW rides the doc — the one predicate every mix-desk
+ *  seat reads (B26, the benchgen sheet 2026-11-28/29): the dispatch's
+ *  one-call promotion (a single call plus rows rides the film path),
+ *  the walk's film-only gate, and the admission notices. A row is an
+ *  entry of `audio_clips` whose `src` is a non-blank string; a blank
+ *  src is no row (the promotion's own grammar). This is the knob's
+ *  TRUE reader set: `duck_depth_db` is read by computeFilmMix over the
+ *  film's rows — a multi-window film, a one-call film its rows
+ *  promote, or a continuation with rows — so the gate admits the knob
+ *  exactly when this is true, on every lane, and refuses it exactly
+ *  when no mix is composed to read it.
+ * @param p the card doc (walked or raw)
+ * @returns true when at least one audio row rides the doc */
+export declare function audioRowsRide(p: Record<string, unknown>): boolean;
 /** THE FAMILY-LAW DATA (the ERROR g/h cure, 2026-11-08): the
  *  family-conditional key law in the SERVED spelling — the shape
  *  FormSpecDoc.familyLaw carries so the GENERIC seats (the
@@ -626,14 +644,35 @@ export declare const SILENT_WINDOW_WARN_FRAMES = 68;
  *  composer names the pair; it never refuses, because a deliberate
  *  dissolve is a legal authoring choice. */
 export declare const PIN_STATE_MIN_GAP = 48;
+/** The measured TWIN-FIGURE cure (B30, the benchgen sheet
+ *  2026-11-28/29): a re-shoot whose aim tracks a subject draws them
+ *  large as asked, but the warp guide is the SOURCE'S OWN PIXELS seen
+ *  from the moved camera — the subject's source figure is scene
+ *  content to the warp, so a subject standing in the wide keeps a
+ *  second figure of themselves in the re-render's background (two of
+ *  one person in one frame: run-764e3dd185d2-25f47144,
+ *  run-819824ddfb44-25fa956d — the aim armed, zoom unstated). A
+ *  telephoto lens at or under this field of view crops the source
+ *  figure out of the moved camera's frustum: four re-shoots at 28°
+ *  carried no twin (run-a546a0732d2a-2606c835,
+ *  run-fb382fda1cbf-260d3762, run-6c66c180fe80-26138759,
+ *  run-07ae38fe876b-26190d90). The lens dial's own band and default
+ *  live in the h3 family's reshoot module; this constant sits inside
+ *  that band (the notice wall derives it). A warn, never a refusal:
+ *  a subject who sits where the re-render puts them shows no twin,
+ *  and the tighter lens reshapes the shot to fit the cure — the
+ *  author's call. */
+export declare const RESHOOT_TWIN_CURE_ZOOM = 28;
 /** The card's admission notices for a film doc (brief M-T1/M-T2/M-T3,
  *  2026-11-20): the pure recomputation the run record reports — the
  *  promoted silent tail, each call's authored-vs-rendered span when
- *  the snap moved its end frame, and each window's speech state with
- *  the silent-window hazard warn. One law-adjacent home: the
+ *  the snap moved its end frame, each window's speech state with the
+ *  silent-window hazard warn, the pin-state gap (B14), and the
+ *  re-shoot twin figure (B30). One law-adjacent home: the
  *  admission-warns hook and the compose re-ride the same helpers,
  *  so the notice cannot disagree with the film that renders.
- * @param doc the admitted card doc (calls + audio_clips rows)
+ * @param doc the admitted card doc (calls + audio_clips rows; the
+ *   re-shoot bag when armed)
  * @returns the notice lines, in call order — empty when nothing to say */
 export declare function filmAdmissionNotices(doc: Record<string, unknown>): readonly string[];
 //# sourceMappingURL=timelineContract.d.ts.map
