@@ -965,3 +965,69 @@ describe("THE EVERY-ADDRESS WALL — every served address composes its own decla
     );
   });
 });
+
+// THE SERVED COPY'S OWN WALL (B23/B32(a)/B33, the benchgen defects
+// sheet 2026-11-28/29): the card's principles are the agent guidance
+// `melite_load` serves, so a law the measurement overturned has to be
+// corrected THERE, not in a comment. The geometry principle used to
+// promise that a stated pair sizes "the finished edit (lanczos,
+// post-decode)" on EVERY lane — false since the ground-truth cure: on
+// the 2.1 lane the stated pair is the sampler's OWN latent, no resize
+// tail at all, which is why an edit crop stated far above its pixels
+// comes back re-styled whole (a 111-px crop at 1024 re-drew every
+// edge; a 226-px crop at ~1.1x changed only the named chair). The
+// sheet's proposed `upscale-ratio` LINT stays unbuilt (the model plane
+// reads no pixels, so the input crop's px is not a fact it has) — the
+// card's hands are the words, so the words carry the warning.
+describe("the served principles state the canvas law the graphs prove", () => {
+  const principles = (): readonly string[] =>
+    (def.identity?.principles ?? []) as readonly string[];
+
+  it("ARM 1 — the stated canvas is named a RE-RENDER, with the measured cost of a far pair", () => {
+    const copy = principles().find((p) => p.startsWith("A STATED CANVAS IS A RE-RENDER"));
+    assert.ok(copy, "the card serves the stated-canvas law");
+    assert.match(copy!, /NEVER A FREE UPSCALE/i, "the law says what a stated pair is NOT");
+    assert.match(copy!, /re-draws the WHOLE crop/i, "the law names the whole-crop risk");
+    assert.match(copy!, /≈2\.3×/, "the law carries the measured far pair");
+    assert.match(copy!, /≈1\.1×/, "the law carries the measured near pair");
+    assert.match(copy!, /near 1× of its source's pixels/i, "the law states the cure");
+  });
+
+  it("ARM 2 — the geometry law names the 2.1 lane's OWN canvas seat, and the graph proves the same seats", () => {
+    const geo = principles().find((p) => p.startsWith("THE GEOMETRY LAW"));
+    assert.ok(geo, "the card serves the geometry law");
+    // the doc's claims, in its own words
+    assert.match(geo!, /empty latent at that exact pair/i, "the law names the 2.1's stated-canvas seat");
+    assert.match(geo!, /no resize tail/i, "the law removes the retired post-decode resize claim");
+    assert.match(geo!, /delivered frame IS the rendered frame/i, "the law states the identity");
+    assert.match(geo!, /fibo2-edit at its encoder's trained size/i, "the law keeps the fibo2 lane's own seat");
+    assert.match(geo!, /lanczos/i, "the law keeps the deliverable tail where it exists");
+    // THE DEPTH ARM: the graph the law describes, composed through the
+    // real door — no ImageScale anywhere, the empty latent AT the pair.
+    const g = new GraphBuilder();
+    def.compose({ prompt: "warm the hallway", image1: "/m/anchor.png", match_input_resolution: false, width: 1344, height: 768, steps: 8, cfg: 1, seed: 4 }, model, g, "r_principles_canvas");
+    const rows = Object.values(g.toJSON() as Record<string, { class_type: string; inputs: Record<string, unknown> }>);
+    assert.equal(rows.filter((n) => n.class_type === "ImageScale").length, 0,
+      "the 2.1 lane composes NO resize tail — the law's 'no resize tail' is the graph's own truth");
+    const empty = rows.find((n) => n.class_type === "EmptyLatentImage");
+    assert.ok(empty, "the stated pair seats an empty latent");
+    assert.deepEqual([empty!.inputs.width, empty!.inputs.height], [1344, 768], "at the exact stated pair");
+    const sampler = rows.find((n) => n.class_type === "KSampler");
+    assert.match(String(sampler!.inputs.latent_image), /^EmptyLatentImage/,
+      "the sampler samples that canvas — the delivered frame IS the rendered frame");
+  });
+
+  it("ARM 3 — a sheet is for placing a figure (the edit lane's twin), stated in the served copy", () => {
+    const copy = principles().find((p) => p.startsWith("A CHARACTER SHEET IS FOR PLACING A FIGURE"));
+    assert.ok(copy, "the card serves the sheet law");
+    assert.match(copy!, /drew her again beside herself/i, "the law names the measured burn");
+    assert.match(copy!, /absent or turned away/i, "the law states when a sheet is safe");
+  });
+
+  it("ARM 4 — the h3-image-edit lane's camera follows IMAGE 1, and the served copy says so", () => {
+    const copy = principles().find((p) => p.startsWith("h3-image-edit FOLLOWS IMAGE 1'S CAMERA"));
+    assert.ok(copy, "the card serves the camera law for the h3 lane it boards");
+    assert.match(copy!, /image 1 IS the differently-angled original/i, "the law states the cure");
+    assert.ok(BOARDED.includes("h3-image-edit"), "the lane the law names is a boarded lane (never a dead name)");
+  });
+});

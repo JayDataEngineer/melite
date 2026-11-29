@@ -1609,6 +1609,36 @@ describe("the walk's film-only gate (duck_depth_db)", () => {  it("a single-wind
     })).toThrow(/h3_window\(t4r\): film-only inject keys: duck_depth_db/);
   });
 
+  it("THE REFUSAL STATES THE CURE: the walk names the suite's gesture, the same words the bench door mirrors", () => {
+    // B26 (the benchgen sheet 2026-11-28/29): a spec shortened to one
+    // silent window was refused for a key that is inert there, and the
+    // voice named the KEY only. The gate stays a refusal — ignoring a
+    // stated key would be the silent no-op the gate was built to kill
+    // (the burn: "the operator set a duck depth the mix desk never
+    // saw") — but a refusal that does not state its gesture costs a
+    // round trip per press. The estate's bench door has long mirrored
+    // this voice VERBATIM in its own stub
+    // (packages/estate/drafts/tests/bench-family-admission.spec.ts);
+    // this arm pins the real clause those words claim to mirror, so
+    // the mirror can never drift from the walk.
+    let message = "";
+    try {
+      h3schema({
+        prompt: "a slow push in",
+        duck_depth_db: -20,
+        calls: [{ text: "a slow push in", start_frame: 0, end_frame: 90 }],
+      });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    assert.match(message, /^h3_window\(t4_open\): film-only inject keys: duck_depth_db — /,
+      "the key and its dash survive (the door's shape): " + message);
+    assert.ok(message.includes("read only inside the multi-window film boundary (computeFilmMix)"),
+      "the voice states the reason the key is inert: " + message);
+    assert.ok(message.includes("state the second window or null the named key at the patch door"),
+      "the voice states both gestures in one sentence: " + message);
+  });
+
   it("a t4_chain film carries duck_depth_db legally — the mix desk composes the stated depth", () => {
     const g = new GraphBuilder();
     const walked = h3schema({

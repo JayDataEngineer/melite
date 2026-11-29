@@ -160,6 +160,51 @@ panel translucent over the subject. So the deliverable cut is frames
 `0 … N−1`, where `N` is the authored call's `end_frame`; read `N`
 from the authored call, never from the film's duration.
 
+## The twin figure (the source's own figure rides the warp)
+
+The warp guide is the SOURCE'S OWN PIXELS seen from the moved camera.
+The subject's source figure is scene content to that warp, so it is
+carried into the re-render's background — and nothing in the chain
+knows that the figure the re-render draws large and the figure the warp
+carries are one person. So a re-shoot TWINS the subject whenever they
+stand in the wide: the close-up is drawn as asked, and the source wide's
+own figure of them stays at their true seat behind it — the same hair,
+wardrobe and bearing, for the whole window. A subject who SITS where the
+re-render puts them shows no twin: the source figure lies under the
+re-drawn one.
+
+The measured cure is a TIGHTER LENS. `zoom` is the lens field of view
+(20–120, 50 = normal), so a telephoto `zoom 28` crops the source figure
+out of the moved camera's frustum and the re-shoot carries no twin
+(measured on four re-shoots; lips, wardrobe and hair held). The cost is
+the framing: the tighter lens reshapes the shot to fit the cure, and
+whether a given window twins is learned by pressing it. So the check is
+the BACKGROUND, not the face: read the frame's left and right thirds at
+a crop before judging the face — a whole-frame sheet shows a 60-px
+figure as 27 px. Masking the subject's source figure out of the warp
+guide is the engine's cure (the same inpaint class as disocclusion
+holes), not the card's.
+
+## A moving subject: keep the camera on the source's side
+
+The re-render follows the SOURCE camera's own view of that scene. Carried
+round a subject who moves, the reprojection turns their travel into depth
+the re-render does not draw: a 150° orbit on a window where the boy
+steps out of his seat and walks toward the camera came back as a clean
+frontal close-up at his desk, background unchanged for the whole window —
+the walk missing, no twin. The SAME source window re-shot with the camera
+on the source's own side (`orbit −30, tilt 20, zoom 70`, a push, no
+orbit round the subject) followed the walk frame for frame: walking
+toward the camera from the start, past it late in the window, the aisle
+empty to its end.
+
+THE LAW: a re-shoot of a window where the aimed subject travels more than
+about a third of the frame keeps the camera on the source's own side —
+|orbit| ≤ 45 — and a large orbit (the 150° class) is for a subject who
+stays in one place. A departure or arrival that crosses the frame is
+often better left to the wide that carries it and to the close-ups on
+either side.
+
 ## How short a window can be
 
 The camera guide needs a floor: `crossviewGuideSeconds` derives the

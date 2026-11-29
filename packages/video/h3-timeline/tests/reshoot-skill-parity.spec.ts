@@ -200,6 +200,45 @@ describe("the re-shoot skill's dial table agrees with the code's own homes", () 
       "the skill states the tail's picture (the sheet double exposure)");
   });
 
+  it("THE TWIN FIGURE IS TAUGHT: the source's own figure rides the warp, and the tighter lens is the measured cure", () => {
+    // B30 (the defects sheet): a re-shoot of a window whose aimed
+    // subject STANDS in the wide draws them TWICE — the close-up as
+    // asked plus the source wide's own figure left at their true seat,
+    // because the warp guide is the source's own pixels and nothing in
+    // the chain knows the two figures are one person. The measured
+    // cure is the LENS, not the move (a telephoto crops the source
+    // figure out of the moved camera's frustum, four measured
+    // re-shoots), at the cost of the framing; the check is the
+    // BACKGROUND, never the face. The skill was silent, so a twin
+    // shipped as if authored — this arm reds if the teaching is
+    // reworded away, and the warp-mask cure stays the engine's.
+    const md = readSkill("reshoot");
+    assert.match(md, /SOURCE'S OWN PIXELS/, "the skill names why the twin exists (the warp is the source's own pixels)");
+    assert.match(md, /source wide's[\s\n]+own figure/, "the skill names the figure left standing behind");
+    assert.match(md, /TIGHTER LENS/, "the skill names the measured cure (the lens, not the move)");
+    assert.match(md, /`zoom 28`/, "the skill states the telephoto that crops the source figure out");
+    assert.match(md, /BACKGROUND, not the face/i, "the skill states the check: the background thirds, never the face");
+    assert.match(md, /engine's cure/, "the skill names the warp-mask cure as the engine's, never the card's");
+  });
+
+  it("A MOVING SUBJECT IS TAUGHT: keep the camera on the source's side — a large orbit turns travel into depth", () => {
+    // B31 (the same sheet): a 150° orbit round a subject who walks out
+    // of the window came back as a STATIC close-up — the walk missing,
+    // nothing else wrong — because the reprojection turns their travel
+    // into depth the re-render does not draw; the same window on the
+    // source's own side followed the walk frame for frame. The skill
+    // was silent, so a large orbit read as a free camera move. The
+    // law: the leaf states the cause, the bound for a moving subject,
+    // the measured shape of the cure, and when a large orbit IS
+    // lawful (a subject who stays in one place).
+    const md = readSkill("reshoot");
+    assert.match(md, /turns their travel into depth/i, "the skill names the cause");
+    assert.match(md, /\|orbit\| ≤ 45/, "the skill states the bound for a moving subject");
+    assert.match(md, /source's own side/, "the skill states where the camera stays");
+    assert.match(md, /stays in one place/i, "the skill states when a large orbit is lawful");
+    assert.match(md, /followed the walk frame for frame/i, "the skill states the measured cure");
+  });
+
   it("THE AIM SEAT'S DIAL LAW: readReshootAim passes the stated threshold verbatim and defaults the absent one to 0.5", () => {
     // The region-aim seat's threshold is the detection dial the
     // skill's table documents: a stated number rides VERBATIM (the

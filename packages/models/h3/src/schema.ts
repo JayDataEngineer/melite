@@ -931,7 +931,12 @@ export function schema(v: unknown): Record<string, unknown> {
   const rowsOnContinuation = bagArmed('audio_clips') && continuationArmed
   if (variant !== 't4_chain' && !rowsOnContinuation) {
     const b = bad(FILM_ONLY_KEYS)
-    if (b.length) throw new Error(`h3_window(${variant}): film-only inject keys: ${b.join(', ')}`)
+    // THE REFUSAL STATES THE CURE (B26, the benchgen sheet 2026-11-28/29):
+    // the gate was right to refuse (a stated duck depth on a one-window
+    // doc composes into no mix node — the silent no-op it was built to
+    // kill), but the voice named only the key, so the author learned the
+    // fault and not the gesture.
+    if (b.length) throw new Error(`h3_window(${variant}): film-only inject keys: ${b.join(', ')} — the mix-desk knob is read only inside the multi-window film boundary (computeFilmMix); the repair is one gesture: state the second window or null the named key at the patch door`)
   }
   // THE ROUTE-MASTER GATE (F44, 2026-10-31 — the dead-route burn
   // run-d96317409da9: the doc stated the sub-gate alone, the ledger's

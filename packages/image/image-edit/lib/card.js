@@ -160,8 +160,11 @@ export const identity = {
         'Region detail rides mask_detail_size (working size) + mask_denoise (rework strength); grow + context pad compose the region halo, feather blends the paste',
         'Mask prep (grow/feather/invert) rides in-graph ahead of the sampler; re-threshold has no node and refuses non-zero',
         'Iterate HERE, not in video — an edit costs seconds, a render minutes; name what changes, state the rest as unchanged',
-        'THE GEOMETRY LAW: every edit lane RUNS at the source\'s own frame — the 2.1 lane samples the encoder\'s anchor-sized latent (any other size shifts the edit, the node\'s own law), fibo2-edit samples its encoder\'s latent at the trained size, and the crop_stitch detailer owns the crop size. The DELIVERABLE may resize: flip Match Input Resolution off and state Width/Height — the finished edit scales (lanczos, post-decode, one artifact) to that size. Match ON + a stated axis refuses field-named with the flip in the voice',
+        'THE GEOMETRY LAW: each lane edits where its own sampler can — the 2.1 lane at the ANCHOR (Match Input Resolution ON: the encoder\'s anchor-sized latent, any other size shifts the edit, the node\'s own law) or at the STATED CANVAS (Match OFF + both axes: an empty latent at that exact pair, the encoder\'s reference budget scaled to match — no resize tail, the delivered frame IS the rendered frame); fibo2-edit at its encoder\'s trained size, with the stated pair resizing the DELIVERABLE post-decode (lanczos, one artifact); the crop_stitch detailer owns the crop size. Match ON + a stated axis refuses field-named with the flip in the voice',
         'Previous card outputs ride as artifact URLs (/v1/assets/runs/<run>/<file>); the compose resolves them to data/runs/output/<run>/<file> and stages into the comfy input dir (phase 1 validates on the mounts BEFORE registration)',
+        'A STATED CANVAS IS A RE-RENDER, NEVER A FREE UPSCALE: the canvas is the 2.1 sampler\'s own latent, so a pair set far above the source crop\'s pixels re-draws the WHOLE crop at that scale — a 111-px crop stated at 1024 (≈2.3×) came back re-styled in the edit\'s own line weight, while the same instruction on a 226-px crop at ≈1.1× changed only the named chair. Keep an edit\'s canvas near 1× of its source\'s pixels; Match ON edits at the anchor\'s own frame',
+        'A CHARACTER SHEET IS FOR PLACING A FIGURE, never for re-working one already in frame: with the sheet as image 2 on a crop where her face is visible the edit drew her again beside herself. Put a sheet on a crop where the subject is absent or turned away, else name the position and view and carry no sheet',
+        'h3-image-edit FOLLOWS IMAGE 1\'S CAMERA: a camera instruction on a plate fed as its own image 1 comes back as that plate — to re-angle, image 1 IS the differently-angled original; the words agree with the picture, they never overrule it',
     ],
 };
 export function registerCard(ctx, comfy) {
@@ -301,13 +304,14 @@ export function registerCard(ctx, comfy) {
                 throw new Error("required param 'input_images' missing on the image-edit card (the first image is the one being edited — an ordered list; legacy drafts may state image1 alone instead)");
             }
             refuseImageEditFiring(doc, model);
-            // THE GEOMETRY LAW (the latent law, 2026-11-08 + the resize
-            // order, 2026-11-12): the edit always runs at the source's own
-            // frame — the 2.1 lane samples the ENCODER'S OWN anchor-sized
-            // latent (any other size shifts the edit, the node's own law).
-            // A stated size is a DELIVERABLE resize (degrees-freed from
-            // the latent): decode → lanczos ImageScale → save, one
-            // artifact.
+            // THE GEOMETRY LAW (the latent law, 2026-11-08 + the
+            // ground-truth cure, 2026-11-12): the 2.1 lane runs at the
+            // ANCHOR (Match ON: the encoder's own anchor-sized latent — the
+            // node's law, any other size shifts the edit) or AT the stated
+            // canvas (Match OFF: an empty latent at that exact pair, no
+            // ImageScale tail — the delivered frame IS the rendered frame);
+            // fibo2-edit keeps the kit's post-decode lanczos deliverable
+            // tail. The gate below judges the pair; the lanes size from it.
             // THE SEATED DISPATCH (the compose door above): the seat read
             // refuses loud, by name, for a familyless or pruned-family
             // address (session 7a82's refusal lives in the door's voice).
