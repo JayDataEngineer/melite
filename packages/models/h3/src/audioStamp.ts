@@ -62,24 +62,40 @@ export function speechLanguageOf(p: Readonly<Record<string, unknown>>): string {
  *  false end would silence a line still being spoken). The film
  *  track's duck holds over the same frames (computeFilmMix's ghost
  *  hold): the prompt asks, the mix guarantees.
+ *  THE INSERTED HEAD NEVER OWES A MOUTH (F2, 2026-11-29): the mouth
+ *  clause is a claim about the shot's own picture, and a window whose
+ *  generation head is an INSERTED still (a keyframe pin at
+ *  generation-local frame 0, the frame-0 shorthand, a carry+keyframe
+ *  seam) does not own that picture — it opens on the author's frame.
+ *  Stated bare, the clause asked the model to draw a speaking face the
+ *  author never composed (the sheet's held wide came back articulating,
+ *  EP01 Draft 2). Under an insertion the line is HEARD over the
+ *  picture, never performed by a mouth the window invents.
  *  @param stamp the window's dialogue stamp
  *  @param speechLang the bracket's language (the doc's
  *  speech_language; English when unstated)
+ *  @param pictureHeld whether this window's generation head is an
+ *  inserted still (the caller's own derivation — the assembly cannot
+ *  see the pins)
  *  @returns the sentences, joined by the caller under one
  *  overall_soundscape field */
-export function dialogueSentences(stamp: DialogueStampText, speechLang: string): string[] {
+export function dialogueSentences(stamp: DialogueStampText, speechLang: string, pictureHeld: boolean): string[] {
   const t = stampClock(stamp.delay_seconds)
   const lineEnd = stamp.delay_seconds + stamp.slice_duration_seconds
   const lineEndSentence = stamp.endsHere
     ? `\nThe line ends at ${stampClock(lineEnd)}; after it nobody speaks — room tone only.`
     : ''
   if (!stamp.fromHead) {
-    return [
-      `At ${t} the same voice is already speaking: the line began before this shot, so the speaker is mid-sentence — mouth articulating the continuing voice; never restart the line.${lineEndSentence}`,
-    ]
+    const cont = pictureHeld
+      ? `At ${t} the same voice is already speaking over the inserted frame: the line began before this shot, so the speaker is mid-sentence — the voice rides the picture the shot opens from (no mouth is drawn for it); never restart the line.`
+      : `At ${t} the same voice is already speaking: the line began before this shot, so the speaker is mid-sentence — mouth articulating the continuing voice; never restart the line.`
+    return [`${cont}${lineEndSentence}`]
   }
+  const head = pictureHeld
+    ? `At ${t}, the shot opens from the inserted frame and the line below is HEARD over it — a voice riding the picture, not a mouth performing it; room tone continues underneath.`
+    : `At ${t}, the on-screen speaker says the line below, mouth visible and articulating the words; room tone continues underneath.`
   return [
-    `At ${t}, the on-screen speaker says the line below, mouth visible and articulating the words; room tone continues underneath.\nThe line: <d>[${speechLang}] ${stamp.text}</d>${lineEndSentence}`,
+    `${head}\nThe line: <d>[${speechLang}] ${stamp.text}</d>${lineEndSentence}`,
   ]
 }
 
@@ -151,6 +167,12 @@ export interface LanePromptSeats {
   /** the authored text's seat name for the refusal (`the call
    *  text`, `extend_prompt`) */
   readonly textSeat: string
+  /** whether this window's generation head is an inserted still (the
+   *  film door's pin/shorthand/seam derivation). False for a window
+   *  that composes its own opening, and for the extension (its fresh
+   *  window continues the source's motion, it does not insert a
+   *  still) */
+  readonly pictureHeld: boolean
 }
 
 /** THE LANE PROMPT — the one assembly of a window's text under its
@@ -181,7 +203,7 @@ export function lanePromptText(text: string, stamps: LaneStamps, seats: LaneProm
         `Keep ${seats.textSeat} free of dialogue: the row is the only voice (SPOKEN-FORM's own advice, refused here where ownership is known)`,
       )
     }
-    soundscapeSentences.push(...dialogueSentences(stamps.dialogue, seats.speechLang))
+    soundscapeSentences.push(...dialogueSentences(stamps.dialogue, seats.speechLang, seats.pictureHeld))
   }
   if (stamps.sfx !== undefined && stamps.sfx.text !== '') {
     soundscapeSentences.push(sfxSentence(stamps.sfx))

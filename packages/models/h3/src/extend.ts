@@ -326,6 +326,9 @@ export function renderH3Extend(
     ? lanePromptText(roster ? roster[0]! : extendPromptSeat, lineStamps, {
         speechLang: speechLanguageOf(p),
         hearsRefAudio: false,
+        // the extension continues the source's MOTION from its last
+        // frame — it inserts no still, so the mouth clause stands
+        pictureHeld: false,
         where: 'extend',
         textSeat: roster ? 'window_prompts line 1' : 'extend_prompt',
       })

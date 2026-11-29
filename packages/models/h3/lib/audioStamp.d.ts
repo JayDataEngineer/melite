@@ -38,12 +38,24 @@ export declare function speechLanguageOf(p: Readonly<Record<string, unknown>>): 
  *  false end would silence a line still being spoken). The film
  *  track's duck holds over the same frames (computeFilmMix's ghost
  *  hold): the prompt asks, the mix guarantees.
+ *  THE INSERTED HEAD NEVER OWES A MOUTH (F2, 2026-11-29): the mouth
+ *  clause is a claim about the shot's own picture, and a window whose
+ *  generation head is an INSERTED still (a keyframe pin at
+ *  generation-local frame 0, the frame-0 shorthand, a carry+keyframe
+ *  seam) does not own that picture — it opens on the author's frame.
+ *  Stated bare, the clause asked the model to draw a speaking face the
+ *  author never composed (the sheet's held wide came back articulating,
+ *  EP01 Draft 2). Under an insertion the line is HEARD over the
+ *  picture, never performed by a mouth the window invents.
  *  @param stamp the window's dialogue stamp
  *  @param speechLang the bracket's language (the doc's
  *  speech_language; English when unstated)
+ *  @param pictureHeld whether this window's generation head is an
+ *  inserted still (the caller's own derivation — the assembly cannot
+ *  see the pins)
  *  @returns the sentences, joined by the caller under one
  *  overall_soundscape field */
-export declare function dialogueSentences(stamp: DialogueStampText, speechLang: string): string[];
+export declare function dialogueSentences(stamp: DialogueStampText, speechLang: string, pictureHeld: boolean): string[];
 /** The sfx stamp's sentence — the event's onset on the window's own
  *  clock. THE ONE-CLOCK LAW (2026-09-24): an authored text that
  *  already opens with its own "At MM:SS.mmm," clock carries no second
@@ -96,6 +108,12 @@ export interface LanePromptSeats {
     /** the authored text's seat name for the refusal (`the call
      *  text`, `extend_prompt`) */
     readonly textSeat: string;
+    /** whether this window's generation head is an inserted still (the
+     *  film door's pin/shorthand/seam derivation). False for a window
+     *  that composes its own opening, and for the extension (its fresh
+     *  window continues the source's motion, it does not insert a
+     *  still) */
+    readonly pictureHeld: boolean;
 }
 /** THE LANE PROMPT — the one assembly of a window's text under its
  *  stamps, in lane order: dialogue first, then sfx, under ONE

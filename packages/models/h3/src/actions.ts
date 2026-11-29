@@ -908,8 +908,19 @@ function renderH3Film(
     const voicePinnedHere = stamps.dialogue !== undefined || stamps.sfx !== undefined
     const hearsRefAudio = !voicePinnedHere
       && (wireList(p.ref_audios).length > 0 || wireList(rb.audios).length > 0)
+    // THE INSERTED HEAD (F2, 2026-11-29): three seats put an author's
+    // still at this window's generation-local frame 0 — a keyframe pin
+    // at 0, the frame-0 shorthand (the doc's guide, seated on the
+    // opening call only), and a carry+keyframe seam. Under any of them
+    // the window does not choreograph its own opening, so the
+    // dialogue sentence must not claim a mouth the insertion never
+    // composed (audioStamp.ts's inserted-head law).
+    const winPins = ((p.__keyframe_pins ?? {}) as Record<string, Array<{ frame_idx?: unknown }>>)[String(k)] ?? []
+    const pictureHeld = winPins.some((pin) => pin.frame_idx === 0)
+      || guide !== ''
+      || (i > 0 && call.transition === 'carry+keyframe')
     text = lanePromptText(text, stamps, {
-      speechLang, hearsRefAudio,
+      speechLang, hearsRefAudio, pictureHeld,
       where: `window ${k}`, textSeat: 'the call text',
     })
     const stanza: Record<string, unknown> = { ...p, ...knobs, prompt: text, k }
@@ -949,7 +960,6 @@ function renderH3Film(
     // derivation knows every seat the compose knows — one law here and
     // in renderH3Window's family line, never a window that claims
     // t4_open while its chain rides the reference arm).
-    const winPins = ((p.__keyframe_pins ?? {}) as Record<string, Array<unknown>>)[String(k)] ?? []
     // the seam keyframe pin is the same class (an image guide at
     // frame 0) — the window derives the reference lane with it
     const seamKeyframe = stanza.__seam_keyframe === true

@@ -191,7 +191,7 @@ describe("the extension carries the spoken line (F8)", () => {
     // the same words the film loop composes for the same stamp — one
     // owner (lanePromptText), judged against the lib's own face
     const stamps = laneStamps(parseFilmMixClips([ROW]), 0, 90, 0, 24);
-    assert.equal(lanePromptText(BASE, stamps, { speechLang: "English", hearsRefAudio: false, where: "extend", textSeat: "extend_prompt" }), expected);
+    assert.equal(lanePromptText(BASE, stamps, { speechLang: "English", hearsRefAudio: false, pictureHeld: false, where: "extend", textSeat: "extend_prompt" }), expected);
   });
 
   it("THE STAMPS: laneStamps books the extension's single window on the extension clock (one owner with the film loop)", () => {
@@ -303,7 +303,7 @@ describe("the extension carries the spoken line (F8)", () => {
 });
 
 describe("lanePromptText — the assembly's own face (every arm the two doors ride)", () => {
-  const SEATS = { speechLang: "English", hearsRefAudio: false, where: "extend", textSeat: "extend_prompt" };
+  const SEATS = { speechLang: "English", hearsRefAudio: false, pictureHeld: false, where: "extend", textSeat: "extend_prompt" };
   const stampOf = (rows: ReadonlyArray<Record<string, unknown>>, end = 90) =>
     laneStamps(parseFilmMixClips(rows), 0, end, 0, 24);
 
