@@ -29,7 +29,10 @@ its own shipped profile); melite carries no parallel mode.
   bench press ADOPTS rows that already own a run (one `runsStatus`
   probe, never a re-send); a budget-spent or aborted observation
   returns a pending receipt carrying `run_id` and the re-press
-  drain counsel (`pass[]` rows carry `adopted: true`).
+  drain counsel (`pass[]` rows carry `adopted: true`). A row whose
+  last run ENDED without completing (failed, stopped, swept by a host
+  restart) presses fresh — nothing is in flight — and its pass row
+  carries `prior_run` / `prior_status` (benchgen's defect sheet B17).
 - Config (decl schema): `cardTools` (default false — the
   card-abstraction law), `adhocTools`, and the press window
   `pressBaseMs`/`pressStageShareMs`/`pressCeilingMs` (defaults

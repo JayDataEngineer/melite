@@ -1648,6 +1648,130 @@ describe('melite_flow bench — THE ADOPT LAW (a row owning a run is adopted, ne
     assert.ok(!('adopted' in pass[0]!), 'a re-run carries no adoption mark')
   })
 
+  // THE DEAD-RUN RE-PRESS (benchgen's defect sheet B17, 2026-11-28): a
+  // host restart swept the active run (`failed — swept: host restarted
+  // (boot sweep): stale active sidecar from a dead process`) while the
+  // row still wore the observer's LIVE stamp (the restart killed the
+  // observer before the settle mirror wrote the terminal word). The
+  // next press probed the dead run, ADOPTED it, and re-reported `ended
+  // error` — the row never re-rendered although nothing was in flight.
+  test('a prior run the probe answers FAILED (the boot sweep\u2019s verdict) RE-PRESSES — nothing is in flight; the pass row carries the dead run\u2019s id and word', async () => {
+    const lanes: Array<(lane: string, args: unknown[]) => { status: number; body: unknown } | undefined> = [
+      (lane: string) => {
+        if (lane === 'benchGet') return { status: 200, body: benchWith([liveRow('s_0', 'r_swept'), freshRow('s_1')]) }
+        return undefined
+      },
+      (lane: string, args: unknown[]) => {
+        if (lane === 'runsStatus' && String(args[0]) === 'r_swept') {
+          return { status: 200, body: { status: 'failed', error: 'swept: host restarted (boot sweep): stale active sidecar from a dead process', stages: [] } }
+        }
+        if (lane === 'runsStatus') return { status: 200, body: { status: 'completed', stages: [{ id: 's_0', url: 'out/fresh.png' }] } }
+        return undefined
+      },
+      (lane: string, args: unknown[]) => {
+        if (lane === 'runsStart') return { status: 202, body: { run_id: `r_new_${String((args[0] as Record<string, unknown>)['bench_stage_id'])}`, status: 'queued' } }
+        if (lane === 'draftsStagePatch') return { status: 200, body: { delivered: true } }
+        return undefined
+      },
+    ]
+    const fake = fakeEstateStatus(lanes)
+    const tool = meliteFlow(fake.estate)
+    const out = await tool.execute({ bench: true }, fakeExec(new AbortController().signal, { agent: { id: 'session-chat7' } })) as Record<string, unknown>
+    assert.equal(out.status, 'done', 'the dead run is not this press\u2019s outcome — the fresh run settles')
+    const starts = fake.calls.filter((c) => c.lane === 'runsStart')
+    assert.deepEqual(starts.map((c) => (c.args[0] as Record<string, unknown>)['bench_stage_id']), ['s_0', 's_1'], 'the swept row RE-PRESSES and the tail drains')
+    const pass = out.pass as Array<Record<string, unknown>>
+    assert.equal(pass[0]!['run_id'], 'r_new_s_0')
+    assert.ok(!('adopted' in pass[0]!), 'a dead run is never adopted — nothing was in flight')
+    assert.equal(pass[0]!['prior_run'], 'r_swept', 'the dead run\u2019s id rides the row — the evidence is never lost')
+    assert.equal(pass[0]!['prior_status'], 'failed')
+    assert.equal(pass[0]!['status'], 'done')
+    assert.deepEqual(out.pressed, ['s_0', 's_1'], 'the census names both starts')
+  })
+
+  test('every non-completed terminal word on the probe re-presses the same way (error, stopped, interrupted, unknown); COMPLETED and the live words still adopt', async () => {
+    for (const word of ['error', 'stopped', 'interrupted', 'unknown']) {
+      let started = 0
+      const fake = fakeEstateStatus([
+        (lane: string) => {
+          if (lane === 'benchGet') return { status: 200, body: benchWith([liveRow('s_0', 'r_dead')]) }
+          return undefined
+        },
+        (lane: string, args: unknown[]) => {
+          if (lane === 'runsStatus' && String(args[0]) === 'r_dead') return { status: 200, body: { status: word, stages: [] } }
+          if (lane === 'runsStatus') return { status: 200, body: { status: 'completed', stages: [{ id: 's_0', url: 'out/fresh.png' }] } }
+          return undefined
+        },
+        (lane: string) => {
+          if (lane === 'runsStart') {
+            started += 1
+            return { status: 202, body: { run_id: 'r_again', status: 'queued' } }
+          }
+          if (lane === 'draftsStagePatch') return { status: 200, body: { delivered: true } }
+          return undefined
+        },
+      ])
+      const tool = meliteFlow(fake.estate)
+      const out = await tool.execute({ bench: true }, fakeExec(new AbortController().signal, { agent: { id: 'session-chat7' } })) as Record<string, unknown>
+      assert.equal(started, 1, `probe word ${word}: the row re-presses`)
+      assert.equal(out.status, 'done', `probe word ${word}: the fresh run is the press\u2019s outcome`)
+      assert.equal((out.pass as Array<Record<string, unknown>>)[0]!['prior_status'], word)
+    }
+    // the adopt half stands: a completed prior is observed, never re-sent
+    let started = 0
+    const fake = fakeEstateStatus([
+      (lane: string) => {
+        if (lane === 'benchGet') return { status: 200, body: benchWith([liveRow('s_0', 'r_done')]) }
+        return undefined
+      },
+      (lane: string) => {
+        if (lane === 'runsStatus') return { status: 200, body: { status: 'completed', stages: [{ id: 's_0', url: 'out/late.png' }] } }
+        return undefined
+      },
+      (lane: string) => {
+        if (lane === 'runsStart') {
+          started += 1
+          return { status: 202, body: { run_id: 'r_never', status: 'queued' } }
+        }
+        if (lane === 'draftsStagePatch') return { status: 200, body: { delivered: true } }
+        return undefined
+      },
+    ])
+    const tool = meliteFlow(fake.estate)
+    const out = await tool.execute({ bench: true }, fakeExec(new AbortController().signal, { agent: { id: 'session-chat7' } })) as Record<string, unknown>
+    assert.equal(started, 0, 'a completed prior adopts — never re-sent')
+    assert.equal((out.pass as Array<Record<string, unknown>>)[0]!['adopted'], true)
+  })
+
+  test('the per-stage press rides the same cure: {stage} on a swept row starts the fresh run and names the dead one', async () => {
+    const fake = fakeEstateStatus([
+      (lane: string) => {
+        if (lane === 'benchGet') return { status: 200, body: benchWith([liveRow('s_0', 'r_swept'), freshRow('s_1')]) }
+        return undefined
+      },
+      (lane: string, args: unknown[]) => {
+        if (lane === 'runsStatus' && String(args[0]) === 'r_swept') return { status: 200, body: { status: 'failed', stages: [] } }
+        if (lane === 'runsStatus') return { status: 200, body: { status: 'completed', stages: [{ id: 's_0', url: 'out/fresh.png' }] } }
+        return undefined
+      },
+      (lane: string, args: unknown[]) => {
+        if (lane === 'runsStart') return { status: 202, body: { run_id: 'r_stage_new', status: 'queued' } }
+        if (lane === 'draftsStagePatch') return { status: 200, body: { delivered: true } }
+        return undefined
+      },
+    ])
+    const tool = meliteFlow(fake.estate)
+    const out = await tool.execute({ stage: 's_0' }, fakeExec(new AbortController().signal, { agent: { id: 'session-chat7' } })) as Record<string, unknown>
+    assert.equal(out.status, 'done')
+    assert.equal(out.stage, 's_0')
+    const starts = fake.calls.filter((c) => c.lane === 'runsStart')
+    assert.deepEqual(starts.map((c) => (c.args[0] as Record<string, unknown>)['bench_stage_id']), ['s_0'])
+    const pass = out.pass as Array<Record<string, unknown>>
+    assert.equal(pass[0]!['run_id'], 'r_stage_new')
+    assert.equal(pass[0]!['prior_run'], 'r_swept')
+    assert.equal(pass[0]!['prior_status'], 'failed')
+  })
+
   test('a non-Error probe throw rides the stopped face verbatim — and the receipt carries the bench intent and the pressed stage', async () => {
     // the estate lane can throw bare values (a torn-down transport
     // surfacing a string): the unreadable face must carry the word

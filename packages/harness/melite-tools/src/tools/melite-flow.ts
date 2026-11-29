@@ -572,7 +572,7 @@ async function runBench(
     stageId: string,
     card: string,
     currentInputs: Record<string, string> | undefined,
-    extras: { stale?: string; warning?: string; adopted?: boolean } = {},
+    extras: { stale?: string; warning?: string; adopted?: boolean; prior?: { run_id: string; status: string } } = {},
   ): Promise<Record<string, unknown> | undefined> => {
     // THE REMAINDER (the 9-at-a-time burn's receipt half): the
     // pending face names how many bench rows this press never
@@ -612,6 +612,7 @@ async function runBench(
     }
     pass.push({ stage: stageId, card, run_id: runId, status: outcome.status,
       ...(extras.adopted === true ? { adopted: true } : {}),
+      ...(extras.prior !== undefined ? { prior_run: extras.prior.run_id, prior_status: extras.prior.status } : {}),
       ...(extras.stale !== undefined ? { stale: extras.stale } : {}),
       ...(extras.warning !== undefined ? { warning: extras.warning } : {}),
       ...(outcome.url !== '' ? { url: outcome.url } : {}),
@@ -773,6 +774,18 @@ async function runBench(
       ? adoptResult['run_id'] as string : ''
     const adoptInFlight = adoptResult !== null && Object.keys(adoptResult).every((k) => k === 'run_id')
     const adoptFold = statusOrPendingOf(typeof row['runStatus'] === 'string' ? row['runStatus'] as string : '')
+    // THE DEAD-RUN RE-PRESS (benchgen's defect sheet B17, 2026-11-28):
+    // a host restart swept the active run (`failed — swept: host
+    // restarted (boot sweep): stale active sidecar from a dead
+    // process`) and the next press ADOPTED the dead run — the probe
+    // answered its terminal word, the settle re-reported `ended error`,
+    // and the row never re-rendered although nothing was in flight;
+    // the cure the refusal did not name was to seat the film again
+    // from its params file. A prior run that ENDED without completing
+    // (failed, error, stopped, interrupted, unknown) is no observation
+    // in flight: the row presses FRESH, and the pass row carries the
+    // dead run's id and word so the evidence is never lost.
+    let deadPrior: { run_id: string; status: string } | undefined
     if (adoptPrior !== '' && adoptInFlight && (adoptFold === 'running' || adoptFold === 'queued')) {
       let probed: Record<string, unknown> | null = null
       let probeWhy = ''
@@ -803,7 +816,9 @@ async function runBench(
       }
       const probeWord = probed !== null && typeof probed['status'] === 'string' && (probed['status'] as string) !== ''
         ? probed['status'] as string : ''
-      if (probeWord !== '') {
+      if (probeWord !== '' && (statusOrPendingOf(probeWord) === 'error' || statusOrPendingOf(probeWord) === 'stopped')) {
+        deadPrior = { run_id: adoptPrior, status: probeWord }
+      } else if (probeWord !== '') {
         mintedRuns.set(stageId, adoptPrior)
         // W-2 × ADOPT: currentInputs resolves the wires as they stand
         // at DRAIN time, but an adopted run consumed the identities
@@ -818,7 +833,9 @@ async function runBench(
         if (settled !== undefined) return settled
         continue
       }
-      if (!probeGone) {
+      // a dead prior (above) and a gone run both heal to the fresh press
+      // below — only an unreadable existence stops here
+      if (!probeGone && deadPrior === undefined) {
         return { mode: 'bench', target, draft_id: draftId, status: 'stopped', stoppedAt: stageId,
           ...(intent !== '' ? { intent } : {}),
           ...(only !== undefined ? { stage: only } : {}),
@@ -1012,7 +1029,7 @@ async function runBench(
     // budget check, observation, pass row, pending receipt /
     // failure / continue — one law for every observed run, freshly
     // pressed or adopted.
-    const settled = await settleObserved(runId, stageId, card, currentInputs, { stale: staleVoice, warning: rowWarningText })
+    const settled = await settleObserved(runId, stageId, card, currentInputs, { stale: staleVoice, warning: rowWarningText, ...(deadPrior !== undefined ? { prior: deadPrior } : {}) })
     if (settled !== undefined) return settled
   }
   // THE RUN-ID VISIBILITY LAW (commissions 032/033, the transcript-016
@@ -1800,6 +1817,8 @@ export function meliteFlow(estate: Estate, press?: PressWindow): ToolDefinition 
       + 'long render returns status pending WITH the run_id — the run is durable on the queue, poll with run_status. '
       + 'A pending bench press is RE-PRESSED to drain its tail: a row that already owns a live run is ADOPTED '
       + '(observed, never re-sent) and settled rows skip, so the re-press is the drain verb, never a double. '
+      + 'A row whose last run ENDED without completing (failed, stopped, swept by a host restart) presses FRESH on the '
+      + 're-press \u2014 nothing is in flight \u2014 and its pass row carries prior_run / prior_status for the run it replaces. '
       + 'A MANY-STAGE bench pass composes and starts each stage in turn and can run past the tool\'s own window '
       + '(five stages measured over 200 s before an answer, 2026-11-25): no answer arrives but the starts keep '
       + 'landing on the queue — read ledger_tail (or run_status) for what landed before anything else; a re-press '
