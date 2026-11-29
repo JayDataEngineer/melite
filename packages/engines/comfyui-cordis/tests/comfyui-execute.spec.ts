@@ -374,6 +374,27 @@ describe("submitPrompt (the receipt law)", () => {
     expect(caught?.message).toMatch(/^the engine refused the prompt — HTTP 400: prompt_outputs_failed_validation/);
     expect(caught?.message).not.toMatch(/the press waited/);
   });
+  it("a retry that meets neither the transport word nor the 4xx shape passes through untouched — the window never invents a verdict", async () => {
+    // The window's last door: a retry error in neither class (the
+    // SDK's own voice, a coding fault) must reach the caller
+    // byte-identical — exactly the WO-1 belt's pass-through, held on
+    // the retry path too. Rewrapping it would bury the real fault
+    // behind an engine-unreachable story that never happened.
+    let posts = 0;
+    const cause = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8188"), { code: "ECONNREFUSED" });
+    const stranger = new Error("sdk said so");
+    const c = fakeClient({
+      queuePrompt: async () => {
+        posts++;
+        if (posts === 1) throw new TypeError("fetch failed", { cause });
+        throw stranger;
+      },
+    });
+    const caught = await submitPrompt(c, { n: {} })
+      .then(() => null, (e: unknown) => e as Error);
+    expect(posts).toBe(2);
+    expect(caught).toBe(stranger);
+  });
   it("an engine that stays down past the window fails the run with the waited time stated — the press never hangs past its bound", async () => {
     // The health read refuses too (the whole stack is down): the
     // window expires on its bound and the voice states the wait. The
