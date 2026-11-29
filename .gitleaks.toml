@@ -40,6 +40,14 @@
       '''tests/walls/ts/fixtures/models-lib-sync-manifest\.json$''',
       '''tests/walls/ts/suites/timeline-agent-run-projection\.spec\.ts$''',
       '''\.js\.map$''',
+      # the DECLARATION-map arm (2026-11-29, the seam-chip push): a
+      # `.d.ts.map`'s "sources" row carries the same slash-bearing
+      # relative src path as its `.js.map` sibling — here
+      # 'src/timeline/MotionTimelineBarLanes', 33 chars of the base64
+      # class, read as a key by the entropy heuristic. Same generated
+      # artifact class as the row above; the keyword rules below stay
+      # armed on every file.
+      '''\.d\.ts\.map$''',
       # the drafts domain's emitted typert host adapter: its 32-44
       # char base64 runs are generated reference tables, never keys;
       # the keyword rules below stay armed on this file.
