@@ -116,3 +116,23 @@ export const CARD_ENVELOPE_KEYS: readonly string[] = [
  *  marriage's own judge is the variant door, which refuses unknown
  *  coordinates LOUD (never a silent neighbor cell). */
 export const SELECTOR_KEYS: readonly string[] = ["variant", "quant"];
+
+/** THE STRUCTURAL SWITCHES (benchgen B3, 2026-11-29): declared card
+ *  params the compose door consumes into WHICH ARM composes, never
+ *  wired as a node literal in any lawful position — so
+ *  literal-matching reads an honored press as "dropped" and the
+ *  receipt tells the same hour-long lie the selector roster cured
+ *  (B3's rows: `params_unbound dropped:["match_input_resolution"]`
+ *  on qwen image-edit presses that landed the stated canvas —
+ *  match ON steered the anchor arm, the flag itself rides no node).
+ *  The receipt classifies them `consumed` — named for the agent,
+ *  never judged as drops; the switch's own judge is the size law
+ *  (judgeDeliverableSize and refuseDeliverableSize), which refuses a
+ *  dishonored position LOUD (match ON + a stated pair refuses with
+ *  the flip in the voice; match OFF demands both axes).
+ *  MEMBERSHIP LAW: a key joins this roster only while NO composed
+ *  node in any family takes it as a literal input in any lawful
+ *  position — the walls' declaration sweep judges the roster
+ *  against the three edit DECLs' served surface and both press
+ *  positions through the real door. */
+export const STRUCTURAL_KEYS: readonly string[] = ["match_input_resolution"];

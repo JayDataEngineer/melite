@@ -5,7 +5,7 @@
 // Erasable-syntax TS only (node --experimental-strip-types): no
 // enums, import type for types, .ts specifiers for relative imports.
 import type { DraftId } from "@melite/contracts/benchStage";
-import { CARD_ENVELOPE_KEYS, SELECTOR_KEYS } from "./vocab.ts";
+import { CARD_ENVELOPE_KEYS, SELECTOR_KEYS, STRUCTURAL_KEYS } from "./vocab.ts";
 
 // ── sidecar document (sidecar 2124-2169) ──────────────────────────
 
@@ -165,6 +165,16 @@ export interface GraphReceiptPair {
    *  that read `dropped: ["variant"]` as "your variant was
    *  ignored". Absent when none rode. */
   readonly resolved?: readonly string[];
+  /** THE CONSUMED ROSTER (benchgen B3, 2026-11-29): structural
+   *  switches (STRUCTURAL_KEYS — match_input_resolution) the run
+   *  body stated. They steer which arm composes and never ride a
+   *  node as a literal in any lawful position, so literal-matching
+   *  cannot see the steering. Named here so the agent reads
+   *  `consumed: ["match_input_resolution"]` — the door took it
+   *  into the anchor arm — instead of `dropped:
+   *  ["match_input_resolution"]` on a press that landed the stated
+   *  canvas. Absent when none rode. */
+  readonly consumed?: readonly string[];
   readonly verdict: "complete" | "params_unbound";
   /** THE BAKE'S RECORD (study §7 item 2, the run voice): present
    *  iff the composed graph bakes or loads a refmod mod — read off
@@ -297,6 +307,7 @@ export function graphReceiptOf(
   const found: string[] = [];
   const missed: string[] = [];
   const resolved: string[] = [];
+  const consumed: string[] = [];
   for (const [key, value] of Object.entries(params)) {
     if (CARD_ENVELOPE_KEYS.includes(key)) continue;
     // B4 (promgen handoff): selector coordinates name their own
@@ -304,6 +315,13 @@ export function graphReceiptOf(
     // them; see SELECTOR_KEYS' doc for the burn's shape)
     if (SELECTOR_KEYS.includes(key)) {
       resolved.push(key);
+      continue;
+    }
+    // B3 (benchgen): structural switches name their own roster —
+    // never judged as knobs (the compose door consumed them into
+    // arm selection; see STRUCTURAL_KEYS' doc for the burn's shape)
+    if (STRUCTURAL_KEYS.includes(key)) {
+      consumed.push(key);
       continue;
     }
     const scalar = receiptScalarOf(value);
@@ -315,12 +333,14 @@ export function graphReceiptOf(
   found.sort();
   missed.sort();
   resolved.sort();
+  consumed.sort();
   return {
     nodes,
     populated,
     carried: found,
     dropped: missed,
     ...(resolved.length > 0 ? { resolved } : {}),
+    ...(consumed.length > 0 ? { consumed } : {}),
     // the verdict names its plane (D-11): not integration
     // vocabulary — populated params whose literal never rode
     verdict: missed.length === 0 ? "complete" : "params_unbound",
@@ -338,14 +358,15 @@ export function graphReceiptStageOf(stage: string, pair: GraphReceiptPair): Grap
     carried: [...pair.carried],
     dropped: [...pair.dropped],
     ...(pair.resolved !== undefined ? { resolved: [...pair.resolved] } : {}),
+    ...(pair.consumed !== undefined ? { consumed: [...pair.consumed] } : {}),
     verdict: pair.verdict,
     ...(pair.bake !== undefined ? { bake: pair.bake } : {}),
   };
 }
 
 /** Fold per-stage rows into the run-level receipt (nodes SUM —
- *  the run's graph key space; populated/carried/dropped/resolved
- *  the sorted union; verdict `complete` iff every stage is). */
+ *  the run's graph key space; populated, carried, dropped, resolved
+ *  and consumed the sorted union; verdict `complete` iff every stage is). */
 export function graphReceiptFoldOf(rows: readonly GraphReceiptStageRow[], promptId?: string): GraphReceipt {
   const union = (pick: (r: GraphReceiptStageRow) => readonly string[]): string[] => {
     const s = new Set<string>();
@@ -359,12 +380,14 @@ export function graphReceiptFoldOf(rows: readonly GraphReceiptStageRow[], prompt
     if (r.verdict !== "complete") complete = false;
   }
   const resolved = union((r) => r.resolved ?? []);
+  const consumed = union((r) => r.consumed ?? []);
   return {
     nodes,
     populated: union((r) => r.populated),
     carried: union((r) => r.carried),
     dropped: union((r) => r.dropped),
     ...(resolved.length > 0 ? { resolved } : {}),
+    ...(consumed.length > 0 ? { consumed } : {}),
     verdict: complete ? "complete" : "params_unbound",
     stages: rows.map((r) => graphReceiptStageOf(r.stage, r)),
     // THE BAKE rides the fold: the first stage that carries one

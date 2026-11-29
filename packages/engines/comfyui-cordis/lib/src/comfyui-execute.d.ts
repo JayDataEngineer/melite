@@ -24,7 +24,9 @@ export interface ExecuteResult {
      *  assignable: absent means unknown, never clean. */
     readonly replaySuspect?: boolean;
 }
-export declare function submitPrompt(client: Client, graph: Record<string, EngineJson>): Promise<{
+export declare function submitPrompt(client: Client, graph: Record<string, EngineJson>, opts?: {
+    pressWaitMs?: number;
+}): Promise<{
     promptId: string;
     clientId: string;
 }>;

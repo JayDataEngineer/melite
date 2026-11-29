@@ -1,4 +1,4 @@
-import { CARD_ENVELOPE_KEYS, SELECTOR_KEYS } from "./vocab.js";
+import { CARD_ENVELOPE_KEYS, SELECTOR_KEYS, STRUCTURAL_KEYS } from "./vocab.js";
 export function sidecarStageOf(stage) {
     const out = {
         id: stage.id,
@@ -127,6 +127,7 @@ export function graphReceiptOf(params, composed) {
     const found = [];
     const missed = [];
     const resolved = [];
+    const consumed = [];
     for (const [key, value] of Object.entries(params)) {
         if (CARD_ENVELOPE_KEYS.includes(key))
             continue;
@@ -135,6 +136,13 @@ export function graphReceiptOf(params, composed) {
         // them; see SELECTOR_KEYS' doc for the burn's shape)
         if (SELECTOR_KEYS.includes(key)) {
             resolved.push(key);
+            continue;
+        }
+        // B3 (benchgen): structural switches name their own roster —
+        // never judged as knobs (the compose door consumed them into
+        // arm selection; see STRUCTURAL_KEYS' doc for the burn's shape)
+        if (STRUCTURAL_KEYS.includes(key)) {
+            consumed.push(key);
             continue;
         }
         const scalar = receiptScalarOf(value);
@@ -147,12 +155,14 @@ export function graphReceiptOf(params, composed) {
     found.sort();
     missed.sort();
     resolved.sort();
+    consumed.sort();
     return {
         nodes,
         populated,
         carried: found,
         dropped: missed,
         ...(resolved.length > 0 ? { resolved } : {}),
+        ...(consumed.length > 0 ? { consumed } : {}),
         // the verdict names its plane (D-11): not integration
         // vocabulary — populated params whose literal never rode
         verdict: missed.length === 0 ? "complete" : "params_unbound",
@@ -169,13 +179,14 @@ export function graphReceiptStageOf(stage, pair) {
         carried: [...pair.carried],
         dropped: [...pair.dropped],
         ...(pair.resolved !== undefined ? { resolved: [...pair.resolved] } : {}),
+        ...(pair.consumed !== undefined ? { consumed: [...pair.consumed] } : {}),
         verdict: pair.verdict,
         ...(pair.bake !== undefined ? { bake: pair.bake } : {}),
     };
 }
 /** Fold per-stage rows into the run-level receipt (nodes SUM —
- *  the run's graph key space; populated/carried/dropped/resolved
- *  the sorted union; verdict `complete` iff every stage is). */
+ *  the run's graph key space; populated, carried, dropped, resolved
+ *  and consumed the sorted union; verdict `complete` iff every stage is). */
 export function graphReceiptFoldOf(rows, promptId) {
     const union = (pick) => {
         const s = new Set();
@@ -192,12 +203,14 @@ export function graphReceiptFoldOf(rows, promptId) {
             complete = false;
     }
     const resolved = union((r) => r.resolved ?? []);
+    const consumed = union((r) => r.consumed ?? []);
     return {
         nodes,
         populated: union((r) => r.populated),
         carried: union((r) => r.carried),
         dropped: union((r) => r.dropped),
         ...(resolved.length > 0 ? { resolved } : {}),
+        ...(consumed.length > 0 ? { consumed } : {}),
         verdict: complete ? "complete" : "params_unbound",
         stages: rows.map((r) => graphReceiptStageOf(r.stage, r)),
         // THE BAKE rides the fold: the first stage that carries one

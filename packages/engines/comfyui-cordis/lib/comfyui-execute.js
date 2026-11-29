@@ -46,21 +46,9 @@ function engineGoneAtPress(err) {
         " — the engine process is down or restarting (a stop/restart landed under this run, or the unit died); the graph never ran." +
         " comfy_manage status names the unit's state; comfy_manage launch is the road back; the rerun rides the node cache");
 }
-export async function submitPrompt(client, graph) {
-    let res;
+export async function submitPrompt(client, graph, opts) {
     try {
-        // THE WORKFLOW SLOT (the openjutsu lane burn, 2026-10-28): the
-        // SDK wraps this verbatim into extra_data.extra_pnginfo.workflow.
-        // `null` shipped {workflow: null} — the key PRESENT, so VHS's
-        // `.get('workflow', {})` default never fired and every
-        // VHS_VideoCombine died post-sampling ("'NoneType' object has
-        // no attribute 'get'", runs dd6b4477/3d6484224 — 6 nodes
-        // executed first). An OBJECT rides: metadata-reading nodes see
-        // an empty workflow, never null.
-        res = await client.queuePrompt(0, {
-            prompt: graph,
-            workflow: {},
-        });
+        return await attemptSubmit(client, graph);
     }
     catch (err) {
         // WO-1 (the 2026-10-22 input-prep audit, cured 2026-11-12): the
@@ -101,11 +89,89 @@ export async function submitPrompt(client, graph) {
         // never a verdict on the graph. Left raw it surfaced as the two
         // words "fetch failed" in the run row (the burn: the operator
         // read a doc fault and re-cut a film the engine never saw).
+        // THE PRESS WINDOW (benchgen B12, 2026-11-29): the voice alone
+        // still failed the run on the spot while the engine came back
+        // seconds later (the burn: two presses ~10s after a free died
+        // `fetch failed` + `comfyui is unreachable` over an engine that
+        // was mid-boot). A refused POST queued NOTHING — the port was
+        // closed — so after a BOUNDED readiness wait the press retries
+        // ONCE: success lands the run, expiry keeps the honest voice
+        // with the waited time. Only the initial POST retries (never a
+        // mid-run drop — the orphan risk keeps the adopt-machinery
+        // path, waitTerminal's own law).
         if (isTransportDownError(err)) {
-            throw new ComfyError(engineGoneAtPress(err));
+            const window = await waitPressWindow(client, opts?.pressWaitMs ?? PRESS_WAIT_MS);
+            if (window.answered) {
+                try {
+                    return await attemptSubmit(client, graph);
+                }
+                catch (retryErr) {
+                    if (isTransportDownError(retryErr)) {
+                        throw new ComfyError(engineGoneAtPress(retryErr) + pressWaitedVoice(window.waitedMs));
+                    }
+                    throw retryErr;
+                }
+            }
+            throw new ComfyError(engineGoneAtPress(err) + pressWaitedVoice(window.waitedMs));
         }
         throw err;
     }
+}
+/** THE PRESS WINDOW'S BOUNDS (benchgen B12, 2026-11-29): the engine
+ *  answers /system_stats the moment its HTTP stack is back — long
+ *  before the weights finish loading — so a minute covers the
+ *  post-free boot the burn watched, and the 5s probe bound keeps a
+ *  wedged engine from eating the window one hanging read at a time.
+ *  The run's own deadline still bounds the wait from outside. */
+const PRESS_WAIT_MS = 60_000;
+const PRESS_PROBE_BOUND_MS = 5_000;
+const PRESS_PROBE_CADENCE_MS = 1_000;
+/** Wait for the engine's HTTP stack to answer inside the press
+ *  window (B12): poll the same /system_stats liveness the health
+ *  gate reads, answered/short. @param waitMs - the window's bound
+ *  (PRESS_WAIT_MS in production; the tests seat a short window).
+ *  @returns whether the engine answered, and the milliseconds waited
+ *  either way (the voice states the wait — a silent wait reads as a
+ *  hang). */
+async function waitPressWindow(client, waitMs) {
+    const start = Date.now();
+    for (;;) {
+        const signal = await engineHealthSignal(client, PRESS_PROBE_BOUND_MS);
+        if (signal === "answered")
+            return { answered: true, waitedMs: Date.now() - start };
+        if (Date.now() - start >= waitMs)
+            return { answered: false, waitedMs: Date.now() - start };
+        await new Promise((done) => setTimeout(done, PRESS_PROBE_CADENCE_MS));
+    }
+}
+/** The press window's own clause on the dead-engine voice (B12): the
+ *  run did not fail on the spot — it waited for the unit and either
+ *  the retry still found the port closed, or the window expired. */
+function pressWaitedVoice(waitedMs) {
+    return " the press waited " + String(Math.round(waitedMs / 1000)) + "s for the unit and the port stayed closed"
+        + " (a refused POST queues nothing — nothing ran twice; comfy_manage status names the unit's state, comfy_manage launch is the road back)";
+}
+/** ONE submit attempt (B12, 2026-11-29): the POST plus the answer's
+ *  own verdict (the truncation refusal, the prompt_id stamp). The
+ *  press window retries THIS whole — never a fragment — so a
+ *  retried press is judged exactly like a first press. */
+async function attemptSubmit(client, graph) {
+    let res;
+    // THE WORKFLOW SLOT (the openjutsu lane burn, 2026-10-28): the
+    // SDK wraps this verbatim into extra_data.extra_pnginfo.workflow.
+    // `null` shipped {workflow: null} — the key PRESENT, so VHS's
+    // `.get('workflow', {})` default never fired and every
+    // VHS_VideoCombine died post-sampling ("'NoneType' object has
+    // no attribute 'get'", runs dd6b4477/3d6484224 — 6 nodes
+    // executed first). An OBJECT rides: metadata-reading nodes see
+    // an empty workflow, never null.
+    res = await client.queuePrompt(0, {
+        prompt: graph,
+        workflow: {},
+    });
+    // (The WO-1 4xx dialect fold stays the CALLER's — submitPrompt's
+    // catch converts before the transport gate, so a retried press
+    // meets the identical classification; this attempt throws raw.)
     // THE SILENT-TRUNCATION REFUSAL (2026-10-08, the operator's
     // "it gave me a red box instead of a mask" hunt): ComfyUI
     // answers 200 with node_errors populated and EXECUTES ONLY THE

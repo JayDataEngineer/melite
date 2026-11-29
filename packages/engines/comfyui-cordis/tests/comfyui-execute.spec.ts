@@ -296,6 +296,64 @@ describe("submitPrompt (the receipt law)", () => {
     expect(caught).toBeInstanceOf(ComfyError);
     expect(caught?.message).toMatch(/^engine unreachable at the press — the engine process is down/);
   });
+  it("THE PRESS WINDOW (benchgen B12, 2026-11-29 — the post-free burn): a refused POST waits for the unit and retries ONCE — the press that would have died lands", async () => {
+    // The burn: two presses ~10s after a free died `fetch failed` +
+    // `comfyui is unreachable` over an engine that was mid-boot. The
+    // port was closed, so the refused POST queued NOTHING — the
+    // retry cannot double-execute. The health read answers at once
+    // here (the base wire), so the window is short and the retry
+    // lands the run instead of failing it.
+    let posts = 0;
+    const cause = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8188"), { code: "ECONNREFUSED" });
+    const c = fakeClient({
+      queuePrompt: async () => {
+        posts++;
+        if (posts === 1) throw new TypeError("fetch failed", { cause });
+        return { prompt_id: "p-window" };
+      },
+    });
+    await expect(submitPrompt(c, { n: {} })).resolves.toEqual({ promptId: "p-window", clientId: "client-1" });
+    expect(posts).toBe(2);
+  });
+  it("a retry that still finds the port closed keeps the dead-engine voice WITH the waited clause — exactly two POSTs, never a loop", async () => {
+    let posts = 0;
+    const cause = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8188"), { code: "ECONNREFUSED" });
+    const c = fakeClient({
+      queuePrompt: async () => {
+        posts++;
+        throw new TypeError("fetch failed", { cause });
+      },
+    });
+    const caught = await submitPrompt(c, { n: {} })
+      .then(() => null, (e: unknown) => e as Error);
+    expect(caught).toBeInstanceOf(ComfyError);
+    expect(caught?.message).toMatch(/^engine unreachable at the press \(ECONNREFUSED\)/);
+    expect(caught?.message).toMatch(/the press waited \d+s for the unit and the port stayed closed/);
+    expect(caught?.message).toMatch(/a refused POST queues nothing — nothing ran twice/);
+    expect(posts).toBe(2);
+  });
+  it("an engine that stays down past the window fails the run with the waited time stated — the press never hangs past its bound", async () => {
+    // The health read refuses too (the whole stack is down): the
+    // window expires on its bound and the voice states the wait. The
+    // short test window keeps this arm fast; production rides the
+    // minute bound.
+    const cause = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8188"), { code: "ECONNREFUSED" });
+    rawWireSeam(() => Promise.reject(new TypeError("fetch failed", { cause })));
+    try {
+      const t0 = Date.now();
+      const caught = await submitPrompt(
+        fakeClient({ queuePrompt: async () => { throw new TypeError("fetch failed", { cause }); } }),
+        { n: {} },
+        { pressWaitMs: 50 },
+      ).then(() => null, (e: unknown) => e as Error);
+      expect(Date.now() - t0).toBeLessThan(30_000);
+      expect(caught).toBeInstanceOf(ComfyError);
+      expect(caught?.message).toMatch(/^engine unreachable at the press \(ECONNREFUSED\)/);
+      expect(caught?.message).toMatch(/the press waited \d+s for the unit/);
+    } finally {
+      rawWireSeam(null);
+    }
+  });
   it("THE SILENT-TRUNCATION REFUSAL (the red-box hunt, 2026-10-08): a 200 answer carrying node_errors REFUSES LOUD — the node, its message, and the outputs that would have silently vanished — never a success with half the artifacts", async () => {
     const dropped = {
       queuePrompt: async () => ({

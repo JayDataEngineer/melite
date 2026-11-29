@@ -2137,6 +2137,13 @@ async function hFree(req, ctx) {
     // what the chain released — never the silent no-op face the burn
     // served ("free issued" while 8.35 GB stayed resident).
     let warmed;
+    // THE FREE'S OWN WITNESS (benchgen B12, 2026-11-29): the burn's
+    // free answered "free issued" while the engine left — two presses
+    // ~10s later died `fetch failed` + `comfyui is unreachable`. The
+    // answer names which path the free took: the unit census before
+    // and after (a moved boot is a restart under the free), plus the
+    // post-free /system_stats read (reachable or still coming back).
+    const censusBefore = await engineUnitCensus(ctx);
     try {
         await managerPost(b, "/free", { unload_models: true, free_memory: true }, { ctx, timeoutMs: 30_000 });
     }
@@ -2168,7 +2175,48 @@ async function hFree(req, ctx) {
     finally {
         releaseLifecycle();
     }
-    return ok(req.action, "free issued (next worker iteration); " + warmed, { next_action: "status" });
+    // THE FREE'S VERDICT (B12): restart-vs-unload, answered — never
+    // the bare "free issued" the burn served while the engine left.
+    const censusAfter = await engineUnitCensus(ctx);
+    const probe = await probeEndpoint(ctx);
+    return ok(req.action, freeVoice(censusBefore, censusAfter, probe.reachable, warmed), {
+        next_action: "status",
+        free_restarted: freeRestarted(censusBefore, censusAfter),
+        engine_boot_before: engineBootRow(ctx, censusBefore),
+        engine_boot_after: engineBootRow(ctx, censusAfter),
+        post_free_reachable: probe.reachable,
+    });
+}
+/** The free's restart judgment (B12, 2026-11-29): a moved unit boot
+ *  across the free is a restart under the free (true); the same boot
+ *  is the unload path (false); an unanswerable census on either side
+ *  is honestly unknown — never a guessed path. */
+function freeRestarted(before, after) {
+    if (before.started_at === undefined || after.started_at === undefined)
+        return "unknown";
+    return before.started_at !== after.started_at;
+}
+/** The free's own voice (B12): names the path the census judged —
+ *  restarted (with the boot move and the road back), stayed up (with
+ *  the steady boot), or census-unknown (with the probe's word) — so
+ *  the operator never presses blind into a booting engine again. */
+function freeVoice(before, after, reachable, warmed) {
+    const path = freeRestarted(before, after);
+    const road = reachable
+        ? "the engine answers — your next press queues normally (a still-settling unit is waited for at the press)"
+        : "the engine is still coming back — give it a minute; the next press waits for the unit before failing";
+    if (path === true) {
+        return "free issued (next worker iteration); the engine RESTARTED under the free"
+            + " (unit boot moved " + String(before.started_at) + " → " + String(after.started_at) + "); "
+            + warmed + "; " + road;
+    }
+    if (path === false) {
+        return "free issued (next worker iteration); the engine stayed up through the free"
+            + " (same boot " + String(after.started_at) + ", VRAM freed in place); "
+            + warmed + "; " + road;
+    }
+    return "free issued (next worker iteration); the unit census cannot answer on this lane"
+        + " (restart-vs-unload unknown); " + warmed + "; " + road;
 }
 /** THE STALE-CLAIM SETTLE (tts NEW-2, 2026-11-12): retire sidecars
  *  that claim a live word but cannot be live, so the lifecycle

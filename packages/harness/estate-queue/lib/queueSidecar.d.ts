@@ -106,6 +106,16 @@ export interface GraphReceiptPair {
      *  that read `dropped: ["variant"]` as "your variant was
      *  ignored". Absent when none rode. */
     readonly resolved?: readonly string[];
+    /** THE CONSUMED ROSTER (benchgen B3, 2026-11-29): structural
+     *  switches (STRUCTURAL_KEYS — match_input_resolution) the run
+     *  body stated. They steer which arm composes and never ride a
+     *  node as a literal in any lawful position, so literal-matching
+     *  cannot see the steering. Named here so the agent reads
+     *  `consumed: ["match_input_resolution"]` — the door took it
+     *  into the anchor arm — instead of `dropped:
+     *  ["match_input_resolution"]` on a press that landed the stated
+     *  canvas. Absent when none rode. */
+    readonly consumed?: readonly string[];
     readonly verdict: "complete" | "params_unbound";
     /** THE BAKE'S RECORD (study §7 item 2, the run voice): present
      *  iff the composed graph bakes or loads a refmod mod — read off
@@ -166,8 +176,8 @@ export declare function graphReceiptOf(params: Record<string, unknown>, composed
  *  inside the run-level `graph_receipt`). */
 export declare function graphReceiptStageOf(stage: string, pair: GraphReceiptPair): GraphReceiptStageRow;
 /** Fold per-stage rows into the run-level receipt (nodes SUM —
- *  the run's graph key space; populated/carried/dropped/resolved
- *  the sorted union; verdict `complete` iff every stage is). */
+ *  the run's graph key space; populated, carried, dropped, resolved
+ *  and consumed the sorted union; verdict `complete` iff every stage is). */
 export declare function graphReceiptFoldOf(rows: readonly GraphReceiptStageRow[], promptId?: string): GraphReceipt;
 /** THE VARIANT LIFT (commission 033's self-critique #5, 2026-09-24):
  *  the first non-empty `variant` string across the submitted bodies —

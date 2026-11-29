@@ -119,6 +119,15 @@ import { ACTION_BINDINGS } from "../../../../packages/audio/music/src/card.ts";
 import { ACTION_BINDINGS as H3_BINDINGS } from "../../../../packages/video/h3-timeline/src/card.ts";
 import { DECL as music3Decl } from "@melite/models-music3";
 import { DECL as h3Decl } from "@melite/models-h3";
+// ARM-k imports (benchgen B3 — the real qwen edit door, both press
+// positions, plus the declaration sweep's three edit DECLs):
+import { STRUCTURAL_KEYS } from "../../../../packages/harness/estate-queue/src/vocab.ts";
+import { DECL as qwenEditDecl, edit as qwenEdit } from "@melite/models-qwen-img-edit-21";
+import { DECL as h3ImageEditDecl } from "@melite/models-h3-image-edit";
+import { DECL as fibo2EditDecl } from "@melite/models-fibo2-edit";
+import { GraphBuilder } from "@melite/comfyui-card-kit/graph";
+import { instantiateAction } from "@melite/comfyui-card-kit";
+import type { ModelFacts } from "@melite/comfyui-card-kit/facts";
 import { installLaneStoreOverlay, restoreLaneStoreOverlay } from "../../../helpers/lane-store-overlay.ts";
 import { LOADED_WAIT } from "../../../helpers/loaded-wait.ts";
 import { FlowsSeatService } from "../../../../packages/harness/estate-queue/src/flowsData.ts";
@@ -777,6 +786,95 @@ describe("runs-graph-receipt (the served-graph receipt, purge P1)", () => {
     const stages = receipt["stages"] as Array<Record<string, unknown>>;
     assert.equal(stages[0]!["verdict"], "complete", "the stage row agrees: " + JSON.stringify(stages[0]));
     assert.deepEqual(stages[0]!["resolved"], ["quant", "variant"], "the stage row carries the resolved roster too: " + JSON.stringify(stages[0]));
+  });
+
+  // ARM k — THE MATCH-INPUT-RESOLUTION HONESTY FACE (benchgen B3,
+  // 2026-11-29): the ledger's graph_receipt read `verdict:
+  // "params_unbound", dropped:["match_…"]` on qwen image-edit rows
+  // that landed the stated canvas (run-28a1700a81c5,
+  // run-b5bef6c51830) — the verdict word described no outcome. The
+  // true fault: the flag steers WHICH ARM composes (match ON rides
+  // the anchor arm, OFF + a stated pair sizes the render) and never
+  // rides any node as a literal in any lawful position — a working
+  // press read as a drop, the SELECTOR lie's structural twin. The
+  // cure receipts it on the CONSUMED roster: both press positions
+  // through the REAL door receipt COMPLETE with consumed naming the
+  // key, the declaration sweep pins the roster to the three edit
+  // DECLs' served surface, and the membership scan proves no node
+  // takes the key literally on either composed graph.
+  it("ARM k — THE MATCH-INPUT-RESOLUTION HONESTY FACE: the real qwen edit door receipts COMPLETE with the consumed roster in both press positions — the steering is never a drop", async () => {
+    // THE REAL DOOR (the qwen action spec's proven rig — the DECL's
+    // own lane_inputs on a minimal family row, the real build, the
+    // real graph; hermetic: no engine, no lane reads).
+    const laneInputs = qwenEditDecl.lane_inputs;
+    assert.ok(laneInputs, "the qwen-img-edit-21 DECL declares lane_inputs — the door under test");
+    const facts: ModelFacts = {
+      id: qwenEditDecl.id,
+      card: "image-edit",
+      defaults: {},
+      lane_inputs: laneInputs,
+      variants: [],
+      variant_groups: [],
+      outputs: [],
+      mods: [],
+    };
+    const baseParams = {
+      prompt: "make the hallway blue",
+      negative_prompt: "blur",
+      input_images: ["input/anchor.png"],
+      seed: 7,
+      steps: 25,
+      cfg: 1,
+      sampler: "euler",
+      scheduler: "simple",
+    };
+    const compose = (params: Record<string, unknown>): Record<string, { class_type: string; inputs: Record<string, unknown> }> => {
+      const g = new GraphBuilder({});
+      instantiateAction(qwenEdit, params, facts, g, "b3-probe");
+      return g.toJSON() as Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+    };
+    // POSITION 1 — B3's rows: match ON (the default), the anchor arm.
+    const onParams = { ...baseParams, match_input_resolution: true };
+    const onGraph = compose(onParams);
+    const onReceipt = graphReceiptOf(onParams, { workflow: onGraph });
+    assert.equal(onReceipt.verdict, "complete",
+      "match ON steers the anchor arm — an honored press never reads unbound: " + JSON.stringify({ dropped: onReceipt.dropped }));
+    assert.deepEqual(onReceipt.dropped, [], "nothing dropped: " + JSON.stringify(onReceipt.dropped));
+    assert.deepEqual(onReceipt.consumed, ["match_input_resolution"],
+      "the consumed roster names the steering for the agent: " + JSON.stringify(onReceipt.consumed));
+    assert.ok(!(onReceipt.populated).includes("match_input_resolution"),
+      "the switch is never a knob — not populated");
+    // POSITION 2 — match OFF + a stated pair sizes the RENDER.
+    const offParams = { ...baseParams, match_input_resolution: false, width: 832, height: 1216 };
+    const offGraph = compose(offParams);
+    const offReceipt = graphReceiptOf(offParams, { workflow: offGraph });
+    assert.equal(offReceipt.verdict, "complete",
+      "match OFF + a stated pair is honored structurally too: " + JSON.stringify({ dropped: offReceipt.dropped }));
+    assert.deepEqual(offReceipt.dropped, [], "nothing dropped: " + JSON.stringify(offReceipt.dropped));
+    assert.deepEqual(offReceipt.consumed, ["match_input_resolution"],
+      "the OFF position steers as well — consumed in either position: " + JSON.stringify(offReceipt.consumed));
+    assert.ok(offReceipt.carried.includes("width") && offReceipt.carried.includes("height"),
+      "the stated pair sizes the render — width/height ride literally: " + JSON.stringify(offReceipt.carried));
+    // THE MEMBERSHIP SCAN (the roster's standing law): no composed
+    // node on either graph takes the key as a literal input — wire
+    // it literally tomorrow and this arm reds before any agent reads
+    // a lie.
+    for (const [name, graph] of [["match-ON", onGraph], ["match-OFF", offGraph]] as const) {
+      for (const [id, node] of Object.entries(graph)) {
+        assert.ok(!Object.keys(node.inputs).includes("match_input_resolution"),
+          `${name}: node ${id} (${node.class_type}) takes the switch as a literal input — the roster's membership law broke: ` + JSON.stringify(node.inputs));
+      }
+    }
+    // THE DECLARATION SWEEP: every roster key is a served param on
+    // every edit family's DECL (the ARM-j shape — a roster key no
+    // card serves is a finding, not a law).
+    for (const [family, decl] of [["qwen-img-edit-21", qwenEditDecl], ["h3-image-edit", h3ImageEditDecl], ["fibo2-edit", fibo2EditDecl]] as const) {
+      const served = decl.params as unknown as string[];
+      for (const key of STRUCTURAL_KEYS) {
+        assert.ok(served.includes(key),
+          `the roster key ${key} is served on ${family}'s DECL — a consumed key no card serves is a finding: ` + JSON.stringify(served));
+      }
+    }
   });
 });
 

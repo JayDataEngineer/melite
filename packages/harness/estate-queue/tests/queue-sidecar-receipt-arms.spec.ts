@@ -61,8 +61,58 @@ describe("the resolved roster (promgen B4, 2026-11-17)", () => {
   });
 });
 
-describe("the bake rides the fold (the first seat that carries one)", () => {
-  const plainRow: GraphReceiptStageRow = {
+describe("the consumed roster (benchgen B3, 2026-11-29)", () => {
+  it("names the structural switch the door consumed — it never reads as a dropped knob", () => {
+    const receipt = graphReceiptOf(
+      // The run body stated match ON; no composed node takes the
+      // flag as a literal in any lawful position (the size law
+      // steered the anchor arm on it) — without the roster this
+      // reads `dropped: ["match_input_resolution"]` on a press that
+      // landed the stated canvas (B3's two rows).
+      { match_input_resolution: true, prompt: "make the hallway blue", steps: 25 },
+      { workflow: { "1": { class_type: "KSampler", inputs: { steps: 25 } }, "2": { class_type: "CLIPTextEncode", inputs: { text: "make the hallway blue" } } } },
+    );
+    expect(receipt.consumed).toEqual(["match_input_resolution"]);
+    expect(receipt.dropped).toEqual([]);
+    expect(receipt.populated).toEqual(["prompt", "steps"]);
+    expect(receipt.verdict).toBe("complete");
+  });
+
+  it("consumes the OFF position too — the switch steers, never rides, in either position", () => {
+    const receipt = graphReceiptOf(
+      { match_input_resolution: false, width: 832, height: 1216, steps: 25 },
+      { workflow: { "1": { class_type: "EmptyLatentImage", inputs: { width: 832, height: 1216, batch_size: 1 } }, "2": { class_type: "KSampler", inputs: { steps: 25 } } } },
+    );
+    expect(receipt.consumed).toEqual(["match_input_resolution"]);
+    expect(receipt.carried).toEqual(["height", "steps", "width"]);
+    expect(receipt.dropped).toEqual([]);
+    expect(receipt.verdict).toBe("complete");
+  });
+
+  it("absent when no structural switch rode — the roster is not an always-present key", () => {
+    const receipt = graphReceiptOf(
+      { steps: 30 },
+      { workflow: { "1": { class_type: "KSampler", inputs: { steps: 30 } } } },
+    );
+    expect(receipt.consumed).toBeUndefined();
+  });
+
+  it("the fold carries the consumed union — a stage's steering is not lost at the run level", () => {
+    const row: GraphReceiptStageRow = {
+      stage: "s1",
+      nodes: 2,
+      populated: ["steps"],
+      carried: ["steps"],
+      dropped: [],
+      consumed: ["match_input_resolution"],
+      verdict: "complete",
+    };
+    expect(graphReceiptFoldOf([row]).consumed).toEqual(["match_input_resolution"]);
+    expect(graphReceiptFoldOf([{ ...row, consumed: undefined }]).consumed).toBeUndefined();
+  });
+});
+
+describe("the bake rides the fold (the first seat that carries one)", () => {  const plainRow: GraphReceiptStageRow = {
     stage: "qwen3-tts",
     nodes: 1,
     populated: ["voice"],
