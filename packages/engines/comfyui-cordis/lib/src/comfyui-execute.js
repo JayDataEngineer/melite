@@ -46,43 +46,52 @@ function engineGoneAtPress(err) {
         " — the engine process is down or restarting (a stop/restart landed under this run, or the unit died); the graph never ran." +
         " comfy_manage status names the unit's state; comfy_manage launch is the road back; the rerun rides the node cache");
 }
+/** WO-1 (the 2026-10-22 input-prep audit, cured 2026-11-12): the
+ *  engine's /prompt 4xx answers carry their own JSON dialect —
+ *  error.type/details plus node_errors naming the node and the
+ *  rejected value — and the SDK's HttpError HOLDS that body
+ *  (fields status/json). Left alone, the run face served only the
+ *  SDK's status line ("Endpoint Bad Request (400 …)"): loud but
+ *  VOICELESS. This folds the engine's own body in verbatim, on a
+ *  first press AND on a window-saved retry (the retry meets the
+ *  identical classification — a 4xx is the engine's verdict on the
+ *  graph either way); anything without the shape answers null and
+ *  the caller rethrows untouched. @param err - the submit error.
+ *  @returns the refusal, or null when the error is not the WO-1 shape. */
+function wo1Refusal(err) {
+    const status = err.status;
+    const json = err.json;
+    if (typeof status !== "number" || json === null || typeof json !== "object")
+        return null;
+    const body = json;
+    const parts = [];
+    const error = body["error"];
+    if (error !== null && typeof error === "object") {
+        const type = error["type"];
+        const details = error["details"];
+        if (typeof type === "string" && type !== "")
+            parts.push(type);
+        if (typeof details === "string" && details !== "")
+            parts.push(details);
+    }
+    else if (typeof error === "string" && error !== "") {
+        parts.push(error);
+    }
+    const nodeErrors = body["node_errors"];
+    if (nodeErrors !== null && typeof nodeErrors === "object") {
+        parts.push(...nodeErrorLines(nodeErrors));
+    }
+    const voice = parts.length > 0 ? parts.join("; ") : JSON.stringify(body);
+    return new ComfyError(`the engine refused the prompt — HTTP ${status}: ${voice}`);
+}
 export async function submitPrompt(client, graph, opts) {
     try {
         return await attemptSubmit(client, graph);
     }
     catch (err) {
-        // WO-1 (the 2026-10-22 input-prep audit, cured 2026-11-12): the
-        // engine's /prompt 4xx answers carry their own JSON dialect —
-        // error.type/details plus node_errors naming the node and the
-        // rejected value — and the SDK's HttpError HOLDS that body
-        // (fields status/json). Left alone, the run face served only the
-        // SDK's status line ("Endpoint Bad Request (400 …)"): loud but
-        // VOICELESS. Fold the engine's own body in verbatim; anything
-        // without that shape rethrows untouched.
-        const status = err.status;
-        const json = err.json;
-        if (typeof status === "number" && json !== null && typeof json === "object") {
-            const body = json;
-            const parts = [];
-            const error = body["error"];
-            if (error !== null && typeof error === "object") {
-                const type = error["type"];
-                const details = error["details"];
-                if (typeof type === "string" && type !== "")
-                    parts.push(type);
-                if (typeof details === "string" && details !== "")
-                    parts.push(details);
-            }
-            else if (typeof error === "string" && error !== "") {
-                parts.push(error);
-            }
-            const nodeErrors = body["node_errors"];
-            if (nodeErrors !== null && typeof nodeErrors === "object") {
-                parts.push(...nodeErrorLines(nodeErrors));
-            }
-            const voice = parts.length > 0 ? parts.join("; ") : JSON.stringify(body);
-            throw new ComfyError(`the engine refused the prompt — HTTP ${status}: ${voice}`);
-        }
+        const wo1 = wo1Refusal(err);
+        if (wo1 !== null)
+            throw wo1;
         // THE DEAD-ENGINE VOICE AT THE PRESS (B4b, 2026-11-27): a
         // refused connection at POST /prompt is the ENGINE leaving — a
         // restart/stop that landed under this run, or the unit dying —
@@ -106,6 +115,16 @@ export async function submitPrompt(client, graph, opts) {
                     return await attemptSubmit(client, graph);
                 }
                 catch (retryErr) {
+                    // THE RETRY MEETS THE IDENTICAL CLASSIFICATION (B12b debt,
+                    // 2026-11-29 — the coverage ratchet's +1: the retry's WO-1
+                    // escaped raw while a first press spoke the body verbatim).
+                    // A refused press the window saves is still the same press
+                    // — a 4xx on the retry is the engine's verdict on the
+                    // graph, never the window's, so it speaks before the
+                    // transport gate exactly like a first press.
+                    const retryWo1 = wo1Refusal(retryErr);
+                    if (retryWo1 !== null)
+                        throw retryWo1;
                     if (isTransportDownError(retryErr)) {
                         throw new ComfyError(engineGoneAtPress(retryErr) + pressWaitedVoice(window.waitedMs));
                     }

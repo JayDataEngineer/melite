@@ -197,7 +197,15 @@ describe("THE STEP-FRAME CONTRACTS (real engine wire, real tap)", () => {
     );
     warn.mockRestore();
     expect(voiced).toBe(true);
-    expect(folds.length).toBe(0); // no socket, no folds — never a killed run
+    // THE SOCKET-LESS BACKSTOP (B16, 2026-11-28 — the arm's old
+    // "no socket, no folds" corollary died here): the first /queue
+    // read that finds the prompt running reports the
+    // execution-start marker through the poll side, so a refused
+    // socket yields EXACTLY one fold — the marker, never step or
+    // progress frames (the dead socket emits no events). The run
+    // still settles on polls alone — never a killed run.
+    expect(folds.length).toBe(1);
+    expect(folds[0]?.updates).toEqual({ execution: "started" });
     expect(replaySuspect).toBe(false); // a DEAD tap withholds the verdict
   }, 15000);
 

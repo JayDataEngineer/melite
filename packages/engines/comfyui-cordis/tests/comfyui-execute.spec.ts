@@ -332,6 +332,48 @@ describe("submitPrompt (the receipt law)", () => {
     expect(caught?.message).toMatch(/a refused POST queues nothing — nothing ran twice/);
     expect(posts).toBe(2);
   });
+  it("a retry that meets the engine's verdict speaks it verbatim — the retry meets the identical classification (WO-1 on the second press, never the window's voice)", async () => {
+    // The coverage ratchet's +1 (2026-11-29): the retry's WO-1
+    // escaped raw while a first press spoke the body verbatim. A
+    // refused press the window saves is still the same press — a
+    // 4xx on the retry is the engine's verdict on the graph, never
+    // the window's, so it speaks before the transport gate exactly
+    // like a first press (no waited clause — the wait is not the
+    // story; the verdict is).
+    class HttpError extends Error {
+      status: number;
+      json: unknown;
+      constructor(message: string, status: number, json: unknown) {
+        super(message);
+        this.status = status;
+        this.json = json;
+      }
+    }
+    let posts = 0;
+    const cause = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8188"), { code: "ECONNREFUSED" });
+    const c = fakeClient({
+      queuePrompt: async () => {
+        posts++;
+        if (posts === 1) throw new TypeError("fetch failed", { cause });
+        throw new HttpError(
+          "Endpoint Bad Request (400 Bad Request): http://127.0.0.1:8188/prompt?clientId=x",
+          400,
+          {
+            error: { type: "prompt_outputs_failed_validation", details: "UpscaleModelLoader value not in list" },
+            node_errors: {
+              "7": { errors: [{ message: "Value not in list: 'RealESRGAN_x4plus' not in []" }], dependent_outputs: ["IMAGE.0"] },
+            },
+          },
+        );
+      },
+    });
+    const caught = await submitPrompt(c, { n: {} })
+      .then(() => null, (e: unknown) => e as Error);
+    expect(posts).toBe(2);
+    expect(caught).toBeInstanceOf(ComfyError);
+    expect(caught?.message).toMatch(/^the engine refused the prompt — HTTP 400: prompt_outputs_failed_validation/);
+    expect(caught?.message).not.toMatch(/the press waited/);
+  });
   it("an engine that stays down past the window fails the run with the waited time stated — the press never hangs past its bound", async () => {
     // The health read refuses too (the whole stack is down): the
     // window expires on its bound and the voice states the wait. The
