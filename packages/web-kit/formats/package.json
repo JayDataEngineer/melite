@@ -127,7 +127,7 @@
       "default": "./lib/index.js"
     }
   },
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "types": "./lib/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

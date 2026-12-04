@@ -14,7 +14,7 @@ TypeScript; DSH is the only web host.
 
 | Component | Version |
 | --- | --- |
-| Melite | `v0.3.0-rc.1` (the release tag — every workspace package stamps it) |
+| Melite | `v0.3.0-rc.2` (the release tag — every workspace package stamps it) |
 | DSH | `0.2.2-rc.5` |
 | ComfyUI | `0.47.1` |
 
