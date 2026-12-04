@@ -1,3 +1,4 @@
+// @contract infra-extensions-every-seat
 // provision-extensions manager channel — the config pin that admits
 // git-url installs and holds the estate-proven channel (Manager
 // 3.41's own Comfy-Org default raises InvalidChannel, its cache
