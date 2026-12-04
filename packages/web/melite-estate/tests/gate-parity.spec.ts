@@ -272,6 +272,14 @@ describe("THE CLIENT↔GATE PARITY WALL: the walk IS the gate's truth, every car
       // same named provision gap shape as rife47 above.
       "seedvr2_ema_3b_fp8_e4m3fn.safetensors":
         "public Comfy-Org SeedVR2 fp8 file; provision gap named in the ledger",
+      // the input-prep scale_model roster names UpscaleModelLoader FILES (2026-12-04, be6b32d76): public
+      // ESRGAN/UltraSharp files the operator seats in the engine's upscale_models dir; no family downloads
+      // them — the provision gap is named in the ledger (the same class as rife47.pth)
+      "4x-UltraSharp.pth": "public UltraSharp upscale file; operator-installed in the engine's upscale_models; provision gap named in the ledger",
+      "RealESRGAN_x4plus.pth": "public Real-ESRGAN upscale file; operator-installed in the engine's upscale_models; provision gap named in the ledger",
+      "RealESRGAN_x2plus.pth": "public Real-ESRGAN upscale file; operator-installed in the engine's upscale_models; provision gap named in the ledger",
+      "RealESRGANGeneral_x4v3.pth": "public Real-ESRGAN upscale file; operator-installed in the engine's upscale_models; provision gap named in the ledger",
+      "ESRGAN_x4.pth": "public ESRGAN upscale file; operator-installed in the engine's upscale_models; provision gap named in the ledger",
     };
     const FILE_SHAPE = /\.(safetensors|pth|ckpt|pt|bin|gguf|onnx)$/;
     const provisioned = new Set<string>();
