@@ -8,7 +8,7 @@
   "UpscaleModelLoader.0": {
     "class_type": "UpscaleModelLoader",
     "inputs": {
-      "model_name": "RealESRGAN_x4plus"
+      "model_name": "4x-UltraSharp.pth"
     }
   },
   "ImageUpscaleWithModel.0": {

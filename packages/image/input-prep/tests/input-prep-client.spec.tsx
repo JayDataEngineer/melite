@@ -639,9 +639,9 @@ describe('the studio (InputPrepStudio)', () => {
     expect(offered).toEqual(['', ...UPSCALE_MODELS])
     expect(select.value).toBe('')
     act(() => {
-      fireEvent.change(select, { target: { value: 'RealESRGAN_x4plus' } })
+      fireEvent.change(select, { target: { value: 'RealESRGAN_x4plus.pth' } })
     })
-    expect(select.value).toBe('RealESRGAN_x4plus')
+    expect(select.value).toBe('RealESRGAN_x4plus.pth')
     act(() => {
       fireEvent.change(select, { target: { value: '' } })
     })
@@ -664,13 +664,13 @@ describe('the studio (InputPrepStudio)', () => {
   it('THE MODEL CHOICE RIDES THE SAVED DOC (each choice schedules its own write; the sentinel unstateds)', () => {
     const onPatch = vi.fn()
     render(h(InputPrepStudio, owner(
-      { params: { source: IMG, scale_model: '4x-UltraSharp' } },
+      { params: { source: IMG, scale_model: '4x-UltraSharp.pth' } },
       { onPatch },
     )))
     act(() => {
-      fireEvent.change(screen.getByTestId('prep-scale-model'), { target: { value: 'ESRGAN_x4' } })
+      fireEvent.change(screen.getByTestId('prep-scale-model'), { target: { value: 'ESRGAN_x4.pth' } })
     })
-    expect(onPatch.mock.calls[0][0]).toMatchObject({ scale_model: 'ESRGAN_x4' })
+    expect(onPatch.mock.calls[0][0]).toMatchObject({ scale_model: 'ESRGAN_x4.pth' })
     act(() => {
       fireEvent.change(screen.getByTestId('prep-scale-model'), { target: { value: '' } })
     })

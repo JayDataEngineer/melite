@@ -91,11 +91,15 @@ describe("the prep action — byte-stability (the compatibility law)", () => {
   });
 
   it("the model-upscale arm holds its golden (the stated model rides; the with-model consumes the loader's OUTPUT handle)", () => {
-    const p = { ...PARAMS, scale_model: "RealESRGAN_x4plus" };
+    // The stated model is one the engine's combo SERVES (the wiring
+    // wall judges the value against the boot double's UpscaleModelLoader
+    // options; a roster name the store lacks is the runtime refusal
+    // "Value not in list", not a golden's business).
+    const p = { ...PARAMS, scale_model: "4x-UltraSharp.pth" };
     const graph = compose(p, "probe-model");
     assertGraphGolden(golden("prep-model-upscale"), graph, "the model-upscale arm");
     const loader = Object.values(graph).find((n) => n.class_type === "UpscaleModelLoader")!;
-    assert.equal(loader.inputs.model_name, "RealESRGAN_x4plus", "UpscaleModelLoader.model_name rides the stated value verbatim");
+    assert.equal(loader.inputs.model_name, "4x-UltraSharp.pth", "UpscaleModelLoader.model_name rides the stated value verbatim");
     const withModel = Object.values(graph).find((n) => n.class_type === "ImageUpscaleWithModel")!;
     assert.deepEqual(withModel.inputs.upscale_model, ["UpscaleModelLoader.0", 0], "ImageUpscaleWithModel consumes the loader's OUTPUT handle");
     assert.deepEqual(withModel.inputs.image, ["LoadImage.0", 0], "the load rides upstream of the model");
@@ -103,7 +107,7 @@ describe("the prep action — byte-stability (the compatibility law)", () => {
   });
 
   it("the full chain arm holds its golden (crop → model upscale → plain scale, in that order)", () => {
-    const p = { ...PARAMS, crop: { x: 0, y: 0, width: 800, height: 600 }, scale_model: "4x-UltraSharp", scale: { width: 512, height: 384 } };
+    const p = { ...PARAMS, crop: { x: 0, y: 0, width: 800, height: 600 }, scale_model: "4x-UltraSharp.pth", scale: { width: 512, height: 384 } };
     const graph = compose(p, "probe-full");
     assertGraphGolden(golden("prep-crop-model-scale"), graph, "the full chain");
     const withModel = Object.values(graph).find((n) => n.class_type === "ImageUpscaleWithModel")!;

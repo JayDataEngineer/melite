@@ -160,7 +160,7 @@ describe('THE THREE-PLANE AGREEMENT (image-3d wave-2 cure 3): rail == declaratio
 })
 
 describe('THE MODEL FACE JOINS THE AGREEMENT (the studio-card directive, 2026-11-08): rail == declaration == compose for scale_model, per media_type arm', () => {
-  const STATED_MODEL = 'RealESRGAN_x4plus'
+  const STATED_MODEL = 'RealESRGAN_x4plus.pth'
 
   /** The COMPOSE plane for the model face: the ImageUpscaleWithModel
    *  inputs + the loader's model_name when a stated scale_model

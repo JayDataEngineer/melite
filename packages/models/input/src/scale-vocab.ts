@@ -31,20 +31,22 @@ export const MIN_DIM = 8;
 
 /** The standard ComfyUI upscale-model roster (operator directive,
  *  2026-11-08 — the studio card: "parameters to upscale / downscale
- *  optionally, letting you choose the model"): the model files a
- *  user installs into models/upscale_models. GROUNDED: the live
- *  engine's UpscaleModelLoader.model_name COMBO is EMPTY today
- *  (object_info serves options: [] — no model files installed), so
- *  there is no live roster to cite; this declared set is the
- *  standard set the node ships for, and the ENGINE refuses loud
- *  when a picked file is absent — that refusal is the honest face,
- *  never a silent drop. */
+ *  optionally, letting you choose the model"): the model FILES a
+ *  user installs into models/upscale_models, spelled as the engine
+ *  lists them. UpscaleModelLoader.model_name is a file-name combo:
+ *  the 2026-12-04 census (data/tmp/object_info_prod.json) lists
+ *  "4x-UltraSharp.pth", and the engine refuses a bare stem with
+ *  "Value not in list" (the recorded refusal comfyui-execute.spec.ts
+ *  carries) — so every entry carries its extension, and a picked
+ *  file the store lacks still refuses loud at the engine: that
+ *  refusal is the honest face, never a silent drop. The law is
+ *  walled by tests/scale-vocab-files.spec.ts. */
 export const UPSCALE_MODELS = [
-  "RealESRGAN_x4plus",
-  "RealESRGAN_x2plus",
-  "RealESRGANGeneral_x4v3",
-  "4x-UltraSharp",
-  "ESRGAN_x4",
+  "RealESRGAN_x4plus.pth",
+  "RealESRGAN_x2plus.pth",
+  "RealESRGANGeneral_x4v3.pth",
+  "4x-UltraSharp.pth",
+  "ESRGAN_x4.pth",
 ] as const;
 
 /** The scale_model dropdown: the roster led by the "" unstated

@@ -119,11 +119,11 @@ describe("the input-prep compose gate", () => {
     // plain ImageScale rides downstream ONLY when dims are also
     // stated (a stated downsize after the model's xN).
     const g = new GraphBuilder();
-    def.compose(def.schema({ source: "upload.png", scale_model: "RealESRGAN_x4plus" }), DUMMY, g, "run_model");
+    def.compose(def.schema({ source: "upload.png", scale_model: "RealESRGAN_x4plus.pth" }), DUMMY, g, "run_model");
     const graph = g.toJSON() as Record<string, { class_type: string; inputs: Record<string, unknown> }>;
     const loader = Object.values(graph).find((n) => n.class_type === "UpscaleModelLoader");
     assert.ok(loader, "the stated model composes the loader");
-    assert.equal(loader!.inputs.model_name, "RealESRGAN_x4plus");
+    assert.equal(loader!.inputs.model_name, "RealESRGAN_x4plus.pth");
     const withModel = Object.values(graph).find((n) => n.class_type === "ImageUpscaleWithModel");
     assert.ok(withModel, "the with-model node composes");
     assert.deepEqual(withModel!.inputs.upscale_model, ["UpscaleModelLoader.0", 0], "the with-model consumes the loader's OUTPUT handle");
@@ -136,7 +136,7 @@ describe("the input-prep compose gate", () => {
     def.compose(def.schema({
       source: "upload.png",
       crop_x: 0, crop_y: 0, crop_width: 800, crop_height: 600,
-      scale_model: "ESRGAN_x4",
+      scale_model: "ESRGAN_x4.pth",
       scale_width: 512, scale_height: 384,
     }), DUMMY, g, "run_model_chain");
     const graph = g.toJSON() as Record<string, { class_type: string; inputs: Record<string, unknown> }>;
@@ -203,7 +203,7 @@ describe("the input-prep compose gate", () => {
       /audio lane \(LoadAudio → SaveAudio\) takes no image transforms — seated crop_x\/crop_y\/crop_width\/crop_height/,
     );
     assert.throws(
-      () => def.compose(def.schema({ source: "speech.wav", media_type: "audio", scale_width: 64, scale_height: 64, scale_model: "RealESRGAN_x4plus" }), DUMMY, new GraphBuilder(), "audio_scale_rider"),
+      () => def.compose(def.schema({ source: "speech.wav", media_type: "audio", scale_width: 64, scale_height: 64, scale_model: "RealESRGAN_x4plus.pth" }), DUMMY, new GraphBuilder(), "audio_scale_rider"),
       /seated scale_width\/scale_height, scale_model/,
     );
     assert.throws(

@@ -42,11 +42,11 @@ window.__ModuleLoader__.load({
 				"lanczos"
 			];
 			UPSCALE_MODELS = [
-				"RealESRGAN_x4plus",
-				"RealESRGAN_x2plus",
-				"RealESRGANGeneral_x4v3",
-				"4x-UltraSharp",
-				"ESRGAN_x4"
+				"RealESRGAN_x4plus.pth",
+				"RealESRGAN_x2plus.pth",
+				"RealESRGANGeneral_x4v3.pth",
+				"4x-UltraSharp.pth",
+				"ESRGAN_x4.pth"
 			];
 			SCALE_MODEL_OPTIONS = ["", ...UPSCALE_MODELS];
 		}));

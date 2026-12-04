@@ -21,7 +21,7 @@
   "UpscaleModelLoader.0": {
     "class_type": "UpscaleModelLoader",
     "inputs": {
-      "model_name": "4x-UltraSharp"
+      "model_name": "4x-UltraSharp.pth"
     }
   },
   "ImageUpscaleWithModel.0": {
