@@ -1,3 +1,55 @@
+/**
+ * @melite/harness-tools/doors — the HOST ROUTE plane of the melite
+ * tool package (split 2026-09-10: "Fix the gap, I need this to
+ * function like a server that accepts jobs and lumps them in the
+ * queue").
+ *
+ * WHY THE SPLIT: cordis injects are ALL required — the runtime has no
+ * optional-service marker (Inject.resolve normalizes every declared
+ * name to a hard wait). The estate/sdk compositions boot with NO
+ * webServer service, so a plugin that injects webServer can never
+ * activate there — which left the TOOL plane (profile-agnostic, the
+ * run doors melite_flow / run_status) hostage to a web-only service.
+ * The two planes now live as two loader entries from one package:
+ *
+ *   infer-tools        src/index.ts   inject ['tools']          — every
+ *                      profile, DSH's own headless included.
+ *   infer-tools-doors  src/doors.ts   inject ['webServer','llm',
+ *                      'tools'] — web profiles only (the editor ✦
+ *                      buttons' same-origin doors); the estate patch
+ *                      disables the row.
+ *
+ * The code is the door block of index.ts verbatim (2026-09-05 restore
+ * + 2026-09-06 route law): /melite-tools/catalog serves the LIVE tool
+ * schema + llm route list; /melite-tools/enhance is the ✦ Enhance
+ * door (one-shot + agent-sweep forms). One execution core,
+ * llm-complete.ts, shared with everything else.
+ *
+ * THE SEAT LAW (2026-12-04 — two presets carrying this row): the
+ * host's route table is process-global (dsh-host-webserver's
+ * register(): one Map per kind; a duplicate (kind, path) THROWS —
+ * "route patterns are a composition-level contract"), while DSH
+ * mounts every preset under its own scope and this row rides each
+ * preset that declares it. A second mount threw on its first route
+ * and the preset was marked broken. The routes now belong to a SEAT
+ * keyed by the webServer SERVICE (cordis returns a fresh traceable
+ * proxy of a Service on every read, so no two mounts see one object
+ * — `[Symbol.for('cordis.original')]` is the identity they share):
+ * the first mount registers, every mount joins through its own
+ * effect, the first LIVE mount serves (its closures, its ✦
+ * preference, its pending gate), and the last leave unregisters. A
+ * genuine collision — another plugin owning a path — still throws,
+ * and the rows already seated roll back.
+ *
+ * THE TOOL LIST IS SCOPE-FREE for the same reason: the web editor
+ * serves every preset's sessions, so /melite-tools/catalog and the
+ * MCP census the form-spec serve reads fold every live composition's
+ * tools (liveToolSchemas — the host-global view plus each retained
+ * preset revision's view). `tools.schemas()` with no scope is the
+ * GLOBAL layer alone (dsh-tools' own callers pass scopeOf(ctx)); a
+ * method read through the context proxy binds no caller scope.
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import Schema from '@deepseek-ai/schemastery';
 import type { LlmStreamSeam } from './llm-complete.js';
 import { mcpFormDoc } from '@melite/engine-mcp/formDoc';
@@ -34,10 +86,24 @@ export interface Config {
 export declare const Config: Schema<Config>;
 /** The shipped default: the operator's named card model. */
 export declare const DEFAULT_ENHANCE_PREFERENCE = "muse-spark-1.3-contributor";
-/** The seated MCP servers (folded LIVE from the tools seat's
- *  schemas: every mcp__<server>__<tool> name contributes its
- *  server; sorted for deterministic serving). Empty when none are
- *  seated — the census IS the truth, never a config copy. */
+/** The tool row the doors read (dsh-tools' projected schema: name,
+ *  description, parameters — the model-facing whitelist). */
+type ToolSchemaRow = ReturnType<CtxView['tools']['schemas']>[number];
+/** Every tool a live composition can call: the host-global view plus
+ *  each retained preset revision's own view, deduplicated by name
+ *  (first sighting wins — global before presets, presets in
+ *  retention order). The one reader behind every serve that lists
+ *  tools (the catalog, the MCP census): a list bound to one mount's
+ *  scope is wrong on every mount. An absent agentPresets service
+ *  folds to the global view alone.
+ *  @param c - the door's context (the optional-service probe).
+ *  @returns the folded rows, insertion-ordered. */
+export declare function liveToolSchemas(c: CtxView): ToolSchemaRow[];
+/** The seated MCP servers (folded LIVE from liveToolSchemas: every
+ *  mcp__<server>__<tool> name contributes its server, whichever
+ *  composition seats it; sorted for deterministic serving). Empty
+ *  when none are seated — the census IS the truth, never a config
+ *  copy. */
 export declare function seatedMcpServers(c: CtxView): string[];
 /** The OPTED-IN MCP servers (the estate's own engines seat: the
  *  config's mcpEngines field seats ids 'mcp:<server>' — the
@@ -93,7 +159,11 @@ interface CtxView {
         }>;
     };
     tools: {
-        schemas(): Array<{
+        /** The scoped view at `scope` (an opaque dsh-scope key — a preset
+         *  revision's), or the host-global layer when omitted: dsh-tools'
+         *  schemas(scope) READS its scope from the argument; a call
+         *  through the context proxy binds no caller scope. */
+        schemas(scope?: object): Array<{
             name: string;
             description?: string;
             parameters?: unknown;
@@ -219,5 +289,52 @@ export declare const estateStillActivating: (gate: PendingGateStamps, c: CtxView
  *  carries the code for discrimination), and every code the
  *  protocol declares today IS in the table. */
 export declare const REFUSAL_STATUS_OF: Readonly<Record<string, number>>;
+/** One route row as {@link buildDoors} declares it — the host's
+ *  register() contract verbatim; the seat registers each row as is. */
+export type DoorRoute = Parameters<CtxView['webServer']['register']>[0];
+/** One mount's contribution to the seat: its built doors (every mount
+ *  builds the same routes in the same order) and its effective ✦
+ *  preference — one process-global door cannot honor two. */
+export interface DoorsMount {
+    readonly routes: readonly DoorRoute[];
+    readonly preference: string | undefined;
+}
+/** The seat: the routes' process lifetime, which is no mount's. */
+export interface DoorsSeat {
+    /** the live mounts in join order; mounts[0] serves every request */
+    mounts: DoorsMount[];
+    /** the route disposers in registration order */
+    readonly disposers: Array<() => void>;
+}
+/** The webServer's process identity: the service behind the per-access
+ *  proxy (every read of a Service through a context is a NEW proxy —
+ *  no two mounts see one object); a stand-in without the marker is its
+ *  own key.
+ *  @param c - the mounting context.
+ *  @returns the key every mount of one host shares. */
+export declare function webServerKeyOf(c: CtxView): object;
+/** The seat's dispatch: the first live mount's handler for the route
+ *  at `index` answers (every mount builds the same routes in the same
+ *  order, so the index is the path). With no live mount the door
+ *  answers 503 — unreachable through the host (the last leave
+ *  unregisters in the same synchronous step), kept as the honest voice
+ *  for a request already dequeued.
+ *  @param seat - the seat the route was registered under.
+ *  @param index - the route's position in every mount's rows.
+ *  @param req - the host request.
+ *  @param res - the host response. */
+export declare function serveDoor(seat: DoorsSeat, index: number, req: IncomingMessage, res: ServerResponse): void;
+/** Seat a mount's doors at the host. The first mount registers every
+ *  route (the dispatch rides each row); a later mount joins and
+ *  registers nothing. A join whose ✦ preference differs from a seated
+ *  mount's is warned — the serving mount's preference answers while it
+ *  lives. A registration that throws (a genuine collision: another
+ *  plugin owns a path) unregisters the rows already seated and
+ *  rethrows: the host's composition contract stands.
+ *  @param c - the mounting context (the effect owner).
+ *  @param mount - the mount's built doors.
+ *  @returns the leave: drops the mount; the LAST leave unregisters
+ *   every route and retires the seat. */
+export declare function joinDoors(c: CtxView, mount: DoorsMount): () => void;
 export declare function apply(c: CtxView, config?: Config): void;
 //# sourceMappingURL=doors.d.ts.map

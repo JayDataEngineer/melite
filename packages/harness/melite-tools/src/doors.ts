@@ -24,6 +24,30 @@
  * schema + llm route list; /melite-tools/enhance is the ✦ Enhance
  * door (one-shot + agent-sweep forms). One execution core,
  * llm-complete.ts, shared with everything else.
+ *
+ * THE SEAT LAW (2026-12-04 — two presets carrying this row): the
+ * host's route table is process-global (dsh-host-webserver's
+ * register(): one Map per kind; a duplicate (kind, path) THROWS —
+ * "route patterns are a composition-level contract"), while DSH
+ * mounts every preset under its own scope and this row rides each
+ * preset that declares it. A second mount threw on its first route
+ * and the preset was marked broken. The routes now belong to a SEAT
+ * keyed by the webServer SERVICE (cordis returns a fresh traceable
+ * proxy of a Service on every read, so no two mounts see one object
+ * — `[Symbol.for('cordis.original')]` is the identity they share):
+ * the first mount registers, every mount joins through its own
+ * effect, the first LIVE mount serves (its closures, its ✦
+ * preference, its pending gate), and the last leave unregisters. A
+ * genuine collision — another plugin owning a path — still throws,
+ * and the rows already seated roll back.
+ *
+ * THE TOOL LIST IS SCOPE-FREE for the same reason: the web editor
+ * serves every preset's sessions, so /melite-tools/catalog and the
+ * MCP census the form-spec serve reads fold every live composition's
+ * tools (liveToolSchemas — the host-global view plus each retained
+ * preset revision's view). `tools.schemas()` with no scope is the
+ * GLOBAL layer alone (dsh-tools' own callers pass scopeOf(ctx)); a
+ * method read through the context proxy binds no caller scope.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import Schema from '@deepseek-ai/schemastery'
@@ -101,13 +125,39 @@ export const Config: Schema<Config> = Schema.object({
 /** The shipped default: the operator's named card model. */
 export const DEFAULT_ENHANCE_PREFERENCE = 'muse-spark-1.3-contributor'
 
-/** The seated MCP servers (folded LIVE from the tools seat's
- *  schemas: every mcp__<server>__<tool> name contributes its
- *  server; sorted for deterministic serving). Empty when none are
- *  seated — the census IS the truth, never a config copy. */
+/** The tool row the doors read (dsh-tools' projected schema: name,
+ *  description, parameters — the model-facing whitelist). */
+type ToolSchemaRow = ReturnType<CtxView['tools']['schemas']>[number]
+
+/** Every tool a live composition can call: the host-global view plus
+ *  each retained preset revision's own view, deduplicated by name
+ *  (first sighting wins — global before presets, presets in
+ *  retention order). The one reader behind every serve that lists
+ *  tools (the catalog, the MCP census): a list bound to one mount's
+ *  scope is wrong on every mount. An absent agentPresets service
+ *  folds to the global view alone.
+ *  @param c - the door's context (the optional-service probe).
+ *  @returns the folded rows, insertion-ordered. */
+export function liveToolSchemas(c: CtxView): ToolSchemaRow[] {
+  const rows = new Map<string, ToolSchemaRow>()
+  const scopes: Array<object | undefined> = [undefined]
+  for (const generation of presetGenerations(c)) scopes.push(generation.key)
+  for (const scope of scopes) {
+    for (const row of c.tools.schemas(scope)) {
+      if (!rows.has(row.name)) rows.set(row.name, row)
+    }
+  }
+  return [...rows.values()]
+}
+
+/** The seated MCP servers (folded LIVE from liveToolSchemas: every
+ *  mcp__<server>__<tool> name contributes its server, whichever
+ *  composition seats it; sorted for deterministic serving). Empty
+ *  when none are seated — the census IS the truth, never a config
+ *  copy. */
 export function seatedMcpServers(c: CtxView): string[] {
   const servers = new Set<string>()
-  for (const t of c.tools.schemas()) {
+  for (const t of liveToolSchemas(c)) {
     // STRIP THE PREFIX, TAKE THE REMAINDER (the MCP audit's H6): the
     // split-by-count form dropped a server whose TOOL name contains
     // "__" (four parts) from the census while the executor still
@@ -189,7 +239,7 @@ export function seatedMcpEngines(c: CtxView): string[] {
  *  on the wire). */
 export function mcpToolsOf(c: CtxView, server: string): McpToolRows {
   const prefix = `${MCP_WIRE_PREFIX}${server}__`
-  return c.tools.schemas()
+  return liveToolSchemas(c)
     .filter((t) => t.name.startsWith(prefix))
     .map((t) => ({
       value: t.name.slice(prefix.length),
@@ -233,7 +283,11 @@ interface CtxView {
     }>
   }
   tools: {
-    schemas(): Array<{ name: string; description?: string; parameters?: unknown }>
+    /** The scoped view at `scope` (an opaque dsh-scope key — a preset
+     *  revision's), or the host-global layer when omitted: dsh-tools'
+     *  schemas(scope) READS its scope from the argument; a call
+     *  through the context proxy binds no caller scope. */
+    schemas(scope?: object): Array<{ name: string; description?: string; parameters?: unknown }>
   }
   webServer: {
     /** The host's bound port (the own-origin seam reads it live). */
@@ -311,15 +365,34 @@ export interface PendingGateStamps {
  *  @returns the live scope contexts; an absent service (or one
  *  without generations) folds to an empty list — no exemption, the
  *  gate keeps its full sweep. */
-function presetScopeContexts(c: CtxView): object[] {
-  const service = c.get('agentPresets') as { generations?: { values?: () => Iterable<{ scope?: { ctx?: object } }> } & Iterable<{ scope?: { ctx?: object } }> } | undefined
+/** One retained preset revision as the doors read it — the service's
+ *  generation record: `scope.ctx` is the pending gate's membership
+ *  handle, `key` the opaque dsh-scope key a tools view takes
+ *  (liveToolSchemas). */
+interface PresetGeneration {
+  key?: object
+  scope?: { ctx?: object }
+}
+
+/** The live agentPresets generations (the retained preset revisions).
+ *  @param c - the door's context (the optional-service probe).
+ *  @returns the generation records; an absent service folds to an
+ *  empty list. */
+function presetGenerations(c: CtxView): PresetGeneration[] {
+  const service = c.get('agentPresets') as { generations?: { values?: () => Iterable<PresetGeneration> } & Iterable<PresetGeneration> } | undefined
   const generations = service?.generations
   if (generations === undefined) return []
   // the live service keeps a Map (key → generation): iterate its
   // VALUES; a plain iterable folds the same way
   const rows = typeof generations.values === 'function' ? generations.values() : generations
+  return [...rows]
+}
+
+/** The retained agent-preset revisions' scope contexts — the
+ *  membership half of {@link presetGenerations}. */
+function presetScopeContexts(c: CtxView): object[] {
   const contexts: object[] = []
-  for (const generation of rows) {
+  for (const generation of presetGenerations(c)) {
     const ctx = generation.scope?.ctx
     if (ctx !== undefined) contexts.push(ctx)
   }
@@ -589,7 +662,138 @@ export const REFUSAL_STATUS_OF: Readonly<Record<string, number>> = {
   'gateway/cancelled': 502,
 }
 
+/** One route row as {@link buildDoors} declares it — the host's
+ *  register() contract verbatim; the seat registers each row as is. */
+export type DoorRoute = Parameters<CtxView['webServer']['register']>[0]
+
+/** One mount's contribution to the seat: its built doors (every mount
+ *  builds the same routes in the same order) and its effective ✦
+ *  preference — one process-global door cannot honor two. */
+export interface DoorsMount {
+  readonly routes: readonly DoorRoute[]
+  readonly preference: string | undefined
+}
+
+/** The seat: the routes' process lifetime, which is no mount's. */
+export interface DoorsSeat {
+  /** the live mounts in join order; mounts[0] serves every request */
+  mounts: DoorsMount[]
+  /** the route disposers in registration order */
+  readonly disposers: Array<() => void>
+}
+
+/** One seat per webServer service — keyed by the service BEHIND
+ *  cordis's traceable proxies, weak so a retired host leaves no row. */
+const seats = new WeakMap<object, DoorsSeat>()
+
+/** cordis's own marker: a traceable proxy answers it with the
+ *  wrapped instance (cordis lib/index.js `symbols.original`). */
+const kCordisOriginal = Symbol.for('cordis.original')
+
+/** The webServer's process identity: the service behind the per-access
+ *  proxy (every read of a Service through a context is a NEW proxy —
+ *  no two mounts see one object); a stand-in without the marker is its
+ *  own key.
+ *  @param c - the mounting context.
+ *  @returns the key every mount of one host shares. */
+export function webServerKeyOf(c: CtxView): object {
+  const original: unknown = Reflect.get(c.webServer, kCordisOriginal)
+  return typeof original === 'object' && original !== null ? original : c.webServer
+}
+
+/** The seat's dispatch: the first live mount's handler for the route
+ *  at `index` answers (every mount builds the same routes in the same
+ *  order, so the index is the path). With no live mount the door
+ *  answers 503 — unreachable through the host (the last leave
+ *  unregisters in the same synchronous step), kept as the honest voice
+ *  for a request already dequeued.
+ *  @param seat - the seat the route was registered under.
+ *  @param index - the route's position in every mount's rows.
+ *  @param req - the host request.
+ *  @param res - the host response. */
+export function serveDoor(seat: DoorsSeat, index: number, req: IncomingMessage, res: ServerResponse): void {
+  const handler = seat.mounts[0]?.routes[index]?.handler
+  if (handler === undefined) {
+    const body = JSON.stringify({ error: 'melite-tools doors: no live mount' })
+    res.writeHead(503, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) })
+    res.end(body)
+    return
+  }
+  handler(req, res)
+}
+
+/** Seat a mount's doors at the host. The first mount registers every
+ *  route (the dispatch rides each row); a later mount joins and
+ *  registers nothing. A join whose ✦ preference differs from a seated
+ *  mount's is warned — the serving mount's preference answers while it
+ *  lives. A registration that throws (a genuine collision: another
+ *  plugin owns a path) unregisters the rows already seated and
+ *  rethrows: the host's composition contract stands.
+ *  @param c - the mounting context (the effect owner).
+ *  @param mount - the mount's built doors.
+ *  @returns the leave: drops the mount; the LAST leave unregisters
+ *   every route and retires the seat. */
+export function joinDoors(c: CtxView, mount: DoorsMount): () => void {
+  const key = webServerKeyOf(c)
+  let seat = seats.get(key)
+  if (seat === undefined) {
+    const created: DoorsSeat = { mounts: [], disposers: [] }
+    try {
+      mount.routes.forEach((row, index) => {
+        created.disposers.push(c.webServer.register({
+          kind: row.kind,
+          path: row.path,
+          handler: (req: IncomingMessage, res: ServerResponse) => serveDoor(created, index, req, res),
+        }))
+      })
+    } catch (error) {
+      for (const dispose of created.disposers) dispose()
+      throw error
+    }
+    seats.set(key, created)
+    seat = created
+  } else {
+    const seated = seat.mounts.find((live) => live.preference !== mount.preference)
+    if (seated !== undefined) {
+      c.logger.warn(`melite-tools doors: mounts disagree on enhancePreference (seated "${seated.preference ?? '(disabled)'}", joining "${mount.preference ?? '(disabled)'}") — the serving mount's preference answers while it lives`)
+    }
+  }
+  const joined = seat
+  joined.mounts.push(mount)
+  return () => {
+    joined.mounts = joined.mounts.filter((live) => live !== mount)
+    if (joined.mounts.length > 0) return
+    for (const dispose of joined.disposers) dispose()
+    seats.delete(key)
+  }
+}
+
+/** The card LLM preference as configured, else the shipped default.
+ *  An explicit empty string DISABLES the preference arm (the profile
+ *  pins pure host-default behavior); unset rides the operator's
+ *  default.
+ *  @param cfg - the row's config. */
+function preferenceOf(cfg: Config): string | undefined {
+  if (cfg.enhancePreference !== undefined) {
+    return cfg.enhancePreference.length > 0 ? cfg.enhancePreference : undefined
+  }
+  return DEFAULT_ENHANCE_PREFERENCE
+}
+
 export function apply(c: CtxView, config: Config = {}): void {
+  const routes = buildDoors(c, config)
+  c.effect(() => joinDoors(c, { routes, preference: preferenceOf(config) }), 'melite-tools: doors seat')
+}
+
+/** Build this mount's doors: every route row with its handlers closed
+ *  over the mounting context (its pending gate, its ✦ preference, its
+ *  logger). Pure construction — nothing is registered here; the seat
+ *  ({@link joinDoors}) owns the host.
+ *  @param c - the mounting context.
+ *  @param config - the row's config.
+ *  @returns the route rows in mount order (the seat's dispatch index). */
+function buildDoors(c: CtxView, config: Config): DoorRoute[] {
+  const routes: DoorRoute[] = []
   // R2b: the sweep rides the in-process seam (seats + door
   // listeners) — no origin, no port.
 
@@ -617,17 +821,6 @@ export function apply(c: CtxView, config: Config = {}): void {
     return undefined
   }
 
-  /** The card LLM preference as configured, else the shipped default.
-   *  An explicit empty string DISABLES the preference arm (the
-   *  profile pins pure host-default behavior); unset rides the
-   *  operator's default. */
-  const preferenceOf = (cfg: Config): string | undefined => {
-    if (cfg.enhancePreference !== undefined) {
-      return cfg.enhancePreference.length > 0 ? cfg.enhancePreference : undefined
-    }
-    return DEFAULT_ENHANCE_PREFERENCE
-  }
-
   /** A signal that fires when the HTTP caller goes away (aborts or
    *  closes) — the fuse leg for long LLM sweeps (row 13). */
   const reqClosedSignal = (req: import('node:http').IncomingMessage): AbortSignal => {
@@ -645,16 +838,18 @@ export function apply(c: CtxView, config: Config = {}): void {
       req.on('error', reject)
     })
 
-  c.effect(() => c.webServer.register({
+  routes.push({
     kind: 'exact',
     path: '/melite-tools/catalog',
     handler: (_req, res) => {
       // llmRoutes is the LIVE route list (2026-09-06: the card's model
       // picker is populated from here — never a restated copy). Best
       // effort: a broken llm seam must not take the proof route down.
+      // The tools ride liveToolSchemas: every live composition's
+      // tools, never one mount's scope (THE SEAT LAW, header).
       const respondCatalog = (llmRoutes: string[]): void => {
         const body = JSON.stringify({
-          tools: c.tools.schemas().map((s) => ({ name: s.name, description: s.description ?? '' })),
+          tools: liveToolSchemas(c).map((s) => ({ name: s.name, description: s.description ?? '' })),
           llmRoutes,
         })
         res.writeHead(200, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) })
@@ -665,7 +860,7 @@ export function apply(c: CtxView, config: Config = {}): void {
         () => respondCatalog([]),
       )
     },
-  }), 'melite-tools: catalog route')
+  })
 
   // The door's own handler seat (IncomingMessage/ServerResponse —
   // the file's inline node:http idiom): `unknown` forced a cast at
@@ -773,19 +968,19 @@ export function apply(c: CtxView, config: Config = {}): void {
           .catch(mapEnhanceError)
       }).catch((err: unknown) => respond(400, { error: `body read failed: ${err instanceof Error ? err.message : String(err)}` }))
   };
-  c.effect(() => c.webServer.register({
+  routes.push({
     kind: 'exact',
     path: '/melite-tools/enhance',
     handler: enhanceHandler,
-  }), 'melite-tools: enhance route')
+  })
   // THE 1:1 FLOW PORT'S PATH (2026-09-11): the editor card system's
   // per-field ✦ enhancer posted to /v1/llm/enhance — same handler,
   // second mount (the port's sources ride the old paths verbatim).
-  c.effect(() => c.webServer.register({
+  routes.push({
     kind: 'exact',
     path: '/v1/llm/enhance',
     handler: enhanceHandler,
-  }), 'melite-tools: enhance alias')
+  })
 
   // ── THE UPLOADS RAIL + INPUT PREVIEW (2026-09-11, the 1:1 flow
   // port's media plane): the editor card system's uploadToEstate
@@ -813,7 +1008,7 @@ export function apply(c: CtxView, config: Config = {}): void {
       await fs.mkdir(dir, { recursive: true })
       return dir
     }
-    c.effect(() => c.webServer.register({
+    routes.push({
       kind: 'exact',
       path: '/v1/uploads',
       handler: (req: IncomingMessage, res: ServerResponse) => {
@@ -870,8 +1065,8 @@ export function apply(c: CtxView, config: Config = {}): void {
           res.end(out)
         }).catch((e: unknown) => fail(500, 'uploads: ' + (e instanceof Error ? e.message : /* v8 ignore next -- fs throws Errors only (2026-09-12) */ String(e))))
       },
-    }), 'melite-tools: uploads rail')
-    c.effect(() => c.webServer.register({
+    })
+    routes.push({
       kind: 'prefix',
       path: '/v1/assets/inputs',
       handler: (req: IncomingMessage, res: ServerResponse) => {
@@ -914,7 +1109,7 @@ export function apply(c: CtxView, config: Config = {}): void {
           res.end(bytes)
         })().catch((e: unknown) => fail(500, 'inputs: ' + (e instanceof Error ? e.message : /* v8 ignore next -- fs throws Errors only (2026-09-12) */ String(e))))
       },
-    }), 'melite-tools: input preview')
+    })
   }
 
   // ── THE BINARY LORA DOOR (2026-10-17, the transport cure): the
@@ -929,7 +1124,7 @@ export function apply(c: CtxView, config: Config = {}): void {
   // ONE shared spelling (`resolveEngineLorasDir` — the same function
   // the manage plane's lora arms read, so the doors cannot disagree).
   {
-    c.effect(() => c.webServer.register({
+    routes.push({
       kind: 'exact',
       path: '/v1/uploads/lora',
       handler: (req: IncomingMessage, res: ServerResponse) => {
@@ -1047,7 +1242,7 @@ export function apply(c: CtxView, config: Config = {}): void {
           res.end(out)
         })().catch((e: unknown) => fail(500, 'lora door: ' + (e instanceof Error ? e.message : String(e))))
       },
-    }), 'melite-tools: binary lora door')
+    })
   }
 
   // ── THE /v1 PREFIX DOOR (2026-09-11 — production restore) ────────
@@ -1059,7 +1254,7 @@ export function apply(c: CtxView, config: Config = {}): void {
   // manage/skills/load/ledger — makeEstateRequest's seats law).
   // ONE prefix mount serves both: discovery first, seats beneath,
   // 404/502 JSON otherwise (same body shape the dead door served).
-  c.effect(() => c.webServer.register({
+  routes.push({
     kind: 'prefix',
     path: '/v1',
     handler: (req, res) => {
@@ -1363,7 +1558,8 @@ export function apply(c: CtxView, config: Config = {}): void {
       }
       return serve()
     },
-  }), 'melite-tools: /v1 prefix door')
+  })
+  return routes
 
 // THE /POSER PREFIX MOUNT IS DELETED (the operator's law, 2026-09-16:
   // NO PROXIES — no prefix passthrough of another server's URL space.

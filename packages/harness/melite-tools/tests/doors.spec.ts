@@ -285,7 +285,7 @@ void SIG
 // ── apply wiring ──────────────────────────────────────────────────
 
 describe('doors apply', () => {
-  test('inject names the web-only plane; seven routes mount with labels (the /poser prefix mount died with the no-proxy law, 2026-09-16)', () => {
+  test('inject names the web-only plane; seven routes mount under ONE seat effect per mount (the /poser prefix mount died with the no-proxy law, 2026-09-16; the seat law, 2026-12-04)', () => {
     assert.deepEqual(inject, ['webServer', 'llm', 'tools'])
     const h = boot({ defaultModel: DEFAULT_MODEL })
     assert.deepEqual(
@@ -300,8 +300,11 @@ describe('doors apply', () => {
         'prefix /v1',
       ],
     )
-    assert.equal(h.labels.length, 7)
-    assert.ok(h.labels[0].includes('catalog'))
+    // ONE effect per mount — the seat (the routes' lifetime is the
+    // host's, not the mount's: doors-seat.spec.ts rides the law; the
+    // seven per-route effects this arm used to count were what made a
+    // second preset's mount throw on the duplicate path)
+    assert.deepEqual(h.labels, ['melite-tools: doors seat'])
   })
 
   test('config defaults when omitted', () => {
