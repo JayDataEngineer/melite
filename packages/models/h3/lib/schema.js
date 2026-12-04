@@ -491,6 +491,16 @@ export const paramSchema = z.object({
     // slug rode its own 'naming' tab — a SIXTH tab for ONE row. It
     // rides General now (no group extra), the tab dies at the rail.
     output_name: z.string().max(64).pattern(OUTPUT_NAME_SLUG_RE).description("Output name").extra('extra', bag({ order: null, wtype: 'text', tooltip: "Names the delivered files: the composed film and re-shoot plates are BORN with this stem beside the machinery prefix (h3_t4_film_<name>_00001_.mp4). Absent = the machinery name, byte-frozen." })),
+    // THE DISK HAND-OFF (2026-12-03, the chain persistence): saves
+    // every window's delivered joint AV latent under `<runId>/chain/`
+    // in the Motion Context chain format (MiniMaxH3MotionContextSaveLatent;
+    // one clip per window, clip_index = the 1-based window k) so a
+    // FINISHED film can be upscaled later by MiniMaxH3ChainUpscale with
+    // its joins held across the chain. Off (default) composes nothing
+    // extra — the frozen film goldens stay byte-identical. General (no
+    // group): an output concern, not the Second Pass post chain — the
+    // upscale that reads the chain is a separate run.
+    persist_latent: z.boolean().description("Save window latents (chain)").default(false).extra('extra', bag({ order: null, wtype: 'boolean', tooltip: "Save each window's video+audio latent under the run's chain/ folder (the Motion Context chain format). The finished film can then be upscaled later by H3 Chain Upscale with the joins held across the chain. Off (default) writes nothing extra." })),
     // THE LEGACY ALIASES (renderer-era spellings of the mod switches)
     // — gate-admitted for old drafts, never user surface: the MODS
     // own the switches (the operator's law), one face each.

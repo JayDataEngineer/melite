@@ -167,16 +167,28 @@ describe("h3 chain selection door — the refusal", () => {
     );
   });
 
-  it("a listed run whose scenes carry no revision refuses naming the scene and the route=chain cure (never a raw JSONDecodeError three nodes in)", async () => {
+  it("a listed run whose scenes carry no revision refuses naming the scene and the real cure (never a raw JSONDecodeError three nodes in)", async () => {
     const { client } = fakeClient({
       "/melite/h3-chain-checkpoints?run=run_singlepass": {
         status: 200,
         body: { run_name: "run_singlepass", scenes: [{ scene: 1, revisions: [], latest: "" }] },
       },
     });
-    await assert.rejects(
-      resolveH3ChainSelections(client as never, managerGraph("run_singlepass")),
-      /run 'run_singlepass' scene 1 carries no saved checkpoint revision[\s\S]*route=chain/s,
+    // THE VOICE LAW (2026-12-03): the tail named a `route=chain` key
+    // that exists nowhere and told the operator to "press a film with
+    // the chain route first" — a door the film spine never had (it
+    // carries motion in-graph, checkpoints nothing). The refusal now
+    // names the one condition that makes a run resumable.
+    const err = await assert.rejects(
+      async () => resolveH3ChainSelections(client as never, managerGraph("run_singlepass")),
+      (e: Error) => {
+        assert.match(e.message, /run 'run_singlepass' scene 1 carries no saved checkpoint revision/);
+        assert.match(e.message, /masked-edit chain saved per-scene checkpoints/);
+        assert.match(e.message, /a plain film render leaves none/);
+        assert.doesNotMatch(e.message, /route=chain|chain route first/,
+          "the phantom route key and the impossible film door never come back");
+        return true;
+      },
     );
   });
 

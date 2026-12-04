@@ -390,6 +390,14 @@ export interface LayerA {
      *  patches it; the GUI writes it) — the orphan-row wall's law:
      *  a served row with no carrier is the panel-lie class. */
     output_name?: string;
+    /** THE DISK HAND-OFF (2026-12-03, the chain persistence): the
+     *  served `persist_latent` switch — true-gated (absent = off, the
+     *  family default), carried end-to-end like output_name (hydrated
+     *  from the doc, emitted only on its true pole, cleared by the
+     *  serializer's OFF-pole delete ride when flipped back off). At
+     *  the compose it saves every window's joint AV latent under
+     *  `<runId>/chain/` for a later Motion Context chain upscale. */
+    persist_latent?: boolean;
     /** (Layer A NLE law, 2026-08-31; the stitch RESTORED 2026-09-21;
      * the DIALOGUE HALF same day; the valve's SECOND ARM 2026-09-24)
      * Positioned AUDIO CLIPS — the Music row as a DaVinci track: each

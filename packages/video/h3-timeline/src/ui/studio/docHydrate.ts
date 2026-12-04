@@ -178,6 +178,8 @@ export function hydrateLayerA(rawDoc: Record<string, unknown> | undefined): Laye
       ? raw.sla_dense_steps.trim() : undefined,
     sla_disable_fp16_accum: raw?.sla_disable_fp16_accum === true,
     sharpen_enabled: raw?.sharpen_enabled === true,
+    // the disk hand-off (true-gated; absent = off)
+    persist_latent: raw?.persist_latent === true,
     sharpen_method: raw?.sharpen_method === "rcas" || raw?.sharpen_method === "adaptive_usm" || raw?.sharpen_method === "high_pass" || raw?.sharpen_method === "deconvolution"
       ? raw.sharpen_method : undefined,
     sharpen_strength: optNum("sharpen_strength"),
@@ -389,6 +391,8 @@ export const LAYERA_KEY_UNIVERSE: ReadonlySet<string> = new Set([
   // the true-gated switch riders + their stamps
   "sr_switch", "sr_model", "sr_resolution", "sr_color_correction",
   "second_pass_enabled", "refine_lora", "refine_strength", "refine_steps", "refine_denoise",
+  // the disk hand-off (true-gated; the OFF pole clears a base-carried true)
+  "persist_latent",
   // the re-shoot master + its clip and dials (the stuck-switch cure,
   // 2026-11-12): the true-gated master riders the delete pole when
   // flipped back off — the same OFF-POLE law as second_pass_enabled.
@@ -470,6 +474,10 @@ export function serializeLayerA(a: LayerA, base?: Record<string, unknown>): Reco
   // THE SLA MASTER SWITCH rides only when OFF (absent = on — the
   // family default; a false is the real override compose reads).
   if (a.sla_enabled === false) out.sla_enabled = false
+  // THE DISK HAND-OFF rides only when ON (absent = off — the family
+  // default; the sr_switch ride law). No rider keys: the compose
+  // derives the clip prefix, index, pin and prompt itself.
+  if (a.persist_latent === true) out.persist_latent = true
   // THE BAKE'S STATED DIALS (study §5/§7.2; value-arms ARMs 13/14):
   // ride only when STATED away from the declared default (absent =
   // the family default the compose owns) — the override-ride law of

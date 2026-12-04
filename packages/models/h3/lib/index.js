@@ -56,6 +56,9 @@ export const DECL = {
             "refine_denoise",
             "upscale_route",
             "upscale_model",
+            // the disk hand-off (2026-12-03): true-gated, authored on the
+            // panel, carried by the Layer-A serializer's ON pole
+            "persist_latent",
             "audio_clips",
             "audio_stem",
             // THE BAKE'S STATED DIALS + the attention backend (audit A7,
@@ -369,6 +372,11 @@ export const DECL = {
         // own knobs on the lane surface): the sub-gate + its closed file
         // surface ride beside the refine seats, witnessed at ARM 37.
         "upscale_route", "upscale_model",
+        // THE DISK HAND-OFF (2026-12-03, the chain persistence): the gated
+        // chain-save switch — declared so the census judges it (a param the
+        // family DECLARES with no witness row reds; the row is the
+        // SaveLatent mount, gate-on present / gate-off absent).
+        "persist_latent",
         "attention_backend",
         "sr_switch", "sr_resolution", "sr_model", "sr_color_correction",
         "ref_image_size",

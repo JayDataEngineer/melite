@@ -8,19 +8,29 @@ description: The video-edit card's recipe grammar — use when composing or stee
 A video edit is a RECIPE: one OPERATION over a source clip, its
 INGREDIENT SLOTS (each takes a file kind — or nothing), and its
 DIALS. There are no named routes, no pills, no posture menu: every
-"preset" you may remember is a starting cell of the same schema,
-and the card renders the recipe as CHECKABLE SECTIONS over the one
-door. Check a box, the section's dials seed; uncheck, its
-seed-only dials strip; hand-moved dials survive both. The wire is
-the one bag — section ids never ride it.
+"preset" you may remember is a starting cell of the same schema.
+Seed a cell's dials and the run IS that cell; seed two cells'
+dials and it is both at once. Nothing renders as a checkbox layer
+over the door — the face is the bag's own field grammar — and the
+wire is the one bag: section ids never ride it.
 
-## The six sections (the recipe card)
+## The six cells (starting points, not routes)
 
-- `repair-region` — hold everything outside a region and its
-  sound: identity anchors to the source itself, denoise 0.32.
-- `identity-swap` — re-render the region whole: anchors to a
-  replacement still + the track run's mannequin, denoise 1 (push
-  toward 0.55 to keep source motion riding through).
+- `repair-region` — hold everything outside a mask and its sound:
+  identity anchors to the source itself, denoise 0.32, keep_audio
+  on. The mask is RECEIVED, not tracked: `mask_source: static-png`,
+  one staged PNG per entry (the track card's pixel-max union is the
+  recommended bridge; the chain resizes it to its own geometry).
+  With no window stated it runs the WHOLE film under the carry
+  split; a tiled bag states `window_length` per entry (the Source &
+  Window row) and the carrier derives every start.
+- `identity-swap` — re-render the region whole: the region tracked
+  frame by frame (`mask_source: region`), anchors to a replacement
+  still + a mannequin video, denoise 1 (push toward 0.55 to keep
+  source motion riding through). The mannequin is a MOTION CARRIER:
+  any video clip may be bound — the source clip itself is valid when
+  the motion is already in the shot, and no track run is ever
+  required.
 - `whole-frame-restyle` — nothing held: self anchors, denoise 0.6
   (0.8 is the identity boil; the door refuses beyond it).
 - `refine-2x` — the learned second pass rides this chain's own

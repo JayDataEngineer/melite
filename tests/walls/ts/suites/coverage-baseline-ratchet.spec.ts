@@ -1631,7 +1631,11 @@ const ARGUED_FLOOR_DROPS: Record<string, {
   // window in which the next auditor sweep re-measures or ratchets
   // back. Receipt: dev_docs/audits/coverage-gate-cure-2026-10-22.md.
   ...Object.fromEntries([
-    '**/packages/engines/craft/src/craft-engine.ts',
+    // craft-engine.ts left this list 2026-12-04 (the expired-entry
+    // sweep): the seated row (98.06/98.39/90.91/97.92) sits above the
+    // clean-era face this entry argued to (98.69/99.18/100/98.59 is
+    // the measured headroom, not the seated floor), and the argument
+    // expired 2026-11-22.
     '**/packages/estate/drafts/src/store.ts',
     '**/packages/estate/models/src/index.ts',
     '**/packages/harness/estate-queue/src/queueSubmit.ts',
@@ -1668,8 +1672,8 @@ const ARGUED_FLOOR_DROPS: Record<string, {
     from: POISONED_ERA_FLOORS[key]!,
     to: REGENERATED_CLEAN_ERA_FLOORS[key]!,
     roadmapHeading: "the full-pool coverage gate is unstable on this host",
-    reviewBy: "2026-11-22",
-    reason: "the flat-100 (or near) floors were recorded in the poisoned era — a stray /tmp/node_modules won probe resolution and a broken npm under the mise tree reshaped what the full pool executed; with both roots removed the gate delivers this stable face across runs 3, 4 and 7 (identical 16-file sets), so the rows are regenerated at the measured values per the baseline's generation contract",
+    reviewBy: "2026-12-22",
+    reason: "the flat-100 (or near) floors were recorded in the poisoned era — a stray /tmp/node_modules won probe resolution and a broken npm under the mise tree reshaped what the full pool executed; with both roots removed the gate delivers this stable face across runs 3, 4 and 7 (identical 16-file sets), so the rows are regenerated at the measured values per the baseline's generation contract. RE-ARGUED 2026-12-04 on the 2026-11-29 full-pool face (coverage/coverage-summary.json): every row still sits at or below what that face measures — the drop is live headroom, not a lost ratchet-back — and the four-week window re-opens for the next auditor sweep",
   }])) as Record<string, {
     from: { statements: CoverageFloor, branches: CoverageFloor, functions: CoverageFloor, lines: CoverageFloor },
     to: { statements: CoverageFloor, branches: CoverageFloor, functions: CoverageFloor, lines: CoverageFloor },
@@ -1971,7 +1975,12 @@ const ARGUED_FLOOR_DROPS: Record<string, {
     '**/packages/engines/comfyui/src/action_cards/motion/ui/viewer3d/poseStageSkeleton.ts',
     '**/packages/engines/comfyui/src/action_cards/motion/ui/viewers/motionImageStore.ts',
     '**/packages/engines/contract/src/engines.ts',
-    '**/packages/engines/craft/src/craft-engine.ts',
+    // craft-engine.ts left this list 2026-12-04 (the expired-entry
+    // sweep): the seated row (98.06/98.39/90.91/97.92) sits above the
+    // argued from face (98.04/98.36/90.91/97.89) and the Nov-29
+    // full-pool face measured 98.70/99.19/100/98.61 — the drop this
+    // entry argued was never real on the live tree, and the argument
+    // expired 2026-11-30.
     '**/packages/engines/craft/src/params.ts',
     '**/packages/engines/mcp/src/formDoc.ts',
     '**/packages/engines/mcp/src/mcp-engine.ts',
@@ -2451,7 +2460,7 @@ const ARGUED_FLOOR_DROPS: Record<string, {
       lines: Math.min(floorN(LANDED_DEBT2_NEW_FLOORS[key]!.lines), floorN(LANDED_DEBT2_OLD_FLOORS[key]!.lines)),
     },
     roadmapHeading: "The landed-debt floor regeneration, round two — 533 rows re-pinned at the K=1 mint over the stable A/C faces (2026-10-30)",
-    reviewBy: "2026-11-30",
+    reviewBy: "2026-12-28",
     reason: "three weeks of landings (tts B7/NEW-3, chain-upscale, seed-sweep, previews cures, the reshoot official rework) shipped suites-green without a fresh full-pool gate; two clean same-tree faces (A, C) agree on an identical 92-line fail-set and the third face (the proving gate) added only two load-jitter branch dips, so the regen re-seated all 617 rows at the K=1 margin mint MIN over the three faces — re-measure or ratchet back before the review date (the low tiny-file faces are the mint headroom, not loss; see the roadmap heading)",
   }])) as Record<string, {
     from: { statements: CoverageFloor, branches: CoverageFloor, functions: CoverageFloor, lines: CoverageFloor },

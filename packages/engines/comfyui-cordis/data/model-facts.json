@@ -232,6 +232,9 @@
     "ComfyUI-WD14-Tagger": [
       "WD14Tagger|pysssss"
     ],
+    "Comfyui-MMH3-UltimateUpscale": [
+      "MMH3UltimateUpscale"
+    ],
     "Comfyui-PlagueKind-Nodes": [
       "H3AdaLNLoRAFix",
       "H3SLAAttention",

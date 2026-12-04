@@ -90,6 +90,7 @@ export declare const paramSchema: z<Schemastery.ObjectS<NoInfer<{
     noise_seed: z<number, number, "plain">;
     fps_seconds: z<number, number, "plain">;
     output_name: z<string, string, "plain">;
+    persist_latent: z<boolean, boolean, "defined">;
     interp_switch: z<boolean, boolean, "plain">;
     sharpen_switch: z<boolean, boolean, "plain">;
     sla_switch: z<boolean, boolean, "plain">;
@@ -163,6 +164,7 @@ export declare const paramSchema: z<Schemastery.ObjectS<NoInfer<{
     noise_seed: z<number, number, "plain">;
     fps_seconds: z<number, number, "plain">;
     output_name: z<string, string, "plain">;
+    persist_latent: z<boolean, boolean, "defined">;
     interp_switch: z<boolean, boolean, "plain">;
     sharpen_switch: z<boolean, boolean, "plain">;
     sla_switch: z<boolean, boolean, "plain">;
@@ -291,6 +293,7 @@ export declare const carrier: z<Schemastery.ObjectS<NoInfer<{
     noise_seed: z<number, number, "plain">;
     fps_seconds: z<number, number, "plain">;
     output_name: z<string, string, "plain">;
+    persist_latent: z<boolean, boolean, "defined">;
     interp_switch: z<boolean, boolean, "plain">;
     sharpen_switch: z<boolean, boolean, "plain">;
     sla_switch: z<boolean, boolean, "plain">;
@@ -364,6 +367,7 @@ export declare const carrier: z<Schemastery.ObjectS<NoInfer<{
     noise_seed: z<number, number, "plain">;
     fps_seconds: z<number, number, "plain">;
     output_name: z<string, string, "plain">;
+    persist_latent: z<boolean, boolean, "defined">;
     interp_switch: z<boolean, boolean, "plain">;
     sharpen_switch: z<boolean, boolean, "plain">;
     sla_switch: z<boolean, boolean, "plain">;

@@ -100,6 +100,7 @@ const LAYER_A_ALL_KEYS: string[] = [
   "sampler_name", "sched_name",
   "refine_lora", "refine_strength", "refine_steps", "refine_denoise",
   "upscale_route", "upscale_model",
+  "persist_latent",
   "second_pass_enabled",
   "attention_backend",
   "sla_enabled",
@@ -158,7 +159,7 @@ function populatedMax(): Record<string, unknown> {
     else if (key === "refmod_identity") populated[key] = 1000
     else if (key === "refmod_save") populated[key] = false
     else if (key === "seed") populated.seed = 7
-    else if (key === "sharpen_enabled" || key === "interpolate_enabled" || key === "sr_switch" || key === "second_pass_enabled") populated[key] = true
+    else if (key === "sharpen_enabled" || key === "interpolate_enabled" || key === "sr_switch" || key === "second_pass_enabled" || key === "persist_latent") populated[key] = true
     // pin-equals-default booleans: TRUE is the hydrated state (the
     // ride law emits the override when the state exists)
     else if (key === "sla_protect_audio" || key === "sla_stabilize_motion" || key === "sla_disable_fp16_accum") populated[key] = true
@@ -411,6 +412,25 @@ describe("the studio contract wall (Layer A writes only card truth)", () => {
     const on = { ...hydrateLayerA({ seed: 1 } as never), second_pass_enabled: true }
     const savedOn = serializeLayerA(on, base)
     expect(savedOn.second_pass_enabled).toBe(true)
+  })
+
+  // THE DISK HAND-OFF round trip (2026-12-03, persist_latent): the
+  // same true-gated law for the chain-persistence switch — the press
+  // lands in the saved doc (the compose reads the doc, never state),
+  // a flip back off deletes a base-carried true, and a never-stated
+  // doc emits nothing (absent = off = the family default). The
+  // chain-persist wall (models-h3) judges the compose hop this
+  // seat hands it.
+  it("persist_latent round-trips: ON lands true, OFF deletes the base's true, never-stated emits nothing", () => {
+    const on = { ...hydrateLayerA({ seed: 1 } as never), persist_latent: true }
+    expect(serializeLayerA(on).persist_latent, "the ON press lands in the doc").toBe(true)
+    expect(hydrateLayerA({ seed: 1, persist_latent: true } as never).persist_latent, "the hydrate reads the doc's true").toBe(true)
+    const base = { seed: 1, persist_latent: true }
+    const off = { ...hydrateLayerA(base as never), persist_latent: false }
+    expect(serializeLayerA(off, base).persist_latent, "the OFF press deletes the base's true (never silently stays on)").toBe(null)
+    const fresh = serializeLayerA(hydrateLayerA({ seed: 1 } as never))
+    expect("persist_latent" in fresh, "a never-stated switch emits nothing (absent = off)").toBe(false)
+    expect(hydrateLayerA({ seed: 1, persist_latent: "true" } as never).persist_latent, "a wire-string 'true' never reads as ON").toBe(false)
   })
 
   // AUDIT A4 (journey-closure 2026-11-07): the DELETE RIDE universe

@@ -117,9 +117,18 @@
   {
     "name": "comfyui-h3-motion-context",
     "url": "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context.git",
-    "ref": "429e952ae5c09b54f44cb6e3bef7331d998f0656",
+    "ref": "81f782e09f509c990fc141dbb316db2132440699",
     "required": true,
-    "desc": "BASE pack for H3 motion context: MiniMaxH3MotionContext, MotionContextTrim, MotionContextSaveLatent, MotionContextLoadLatent. Owns the four shared class names under coexistence with the MultiRef fork. Name = the real install dir (mcp registry id); pinned at the v0.5.1 tag the estate runs (core 0.34.0 required by ext 0.4.0+). 2026-10-12: the registry id resolved in NO Manager cache (890-row new tier, 5931-row root) — redeclared as the exact url+ref the reference estate executes.",
+    "desc": "BASE pack for H3 motion context: MiniMaxH3MotionContext (+ the v0.8.0 hold modes), MotionContextTrim, MotionContextSaveLatent, MotionContextLoadLatent, and the v0.8.0 chain family (ChainUpscale, ChainCheckpointManager, the chain adapters). Owns the four shared class names under coexistence with the MultiRef fork. Name = the real install dir (mcp registry id); pinned at the v0.8.0 tag (main HEAD, 2026-11-29; core 0.34.0 required). 2026-12-03: re-pinned from v0.5.1 for the upstream methods adoption — Save Latent gained the pin_frames/prompt inputs the chain persistence writes, and Chain Upscale is the one-node disk upscale the prior-run arm re-homes onto. Its Chain Upscale node imports the MMH3 Ultimate Upscale pack's upscaler code at RUN time (the sys.modules scan in disk_upscale.py) — the pack below is a required runtime companion.",
+    "pip": [],
+    "_source": "engines/comfyui-cordis:packages/engines/comfyui-cordis/models/video/h3-timeline/nodes.yaml"
+  },
+  {
+    "name": "Comfyui-MMH3-UltimateUpscale",
+    "url": "https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale.git",
+    "ref": "0d0df43132486115a24cacf6eddaaabd1b7dd980",
+    "required": true,
+    "desc": "The H3 3D latent upscaler CODE the Motion Context chain node executes (MMH3UltimateUpscale + its param/split classes). MIT, zero pip deps, .safetensors -only loader (the estate's bf16 latent upscaler qualifies). REQUIRED because MiniMaxH3ChainUpscale resolves its upscaler functions by scanning sys.modules at run time and raises \"Install or update Comfyui-MMH3-UltimateUpscale\" when the pack is absent — MC imports cleanly without it, so a missing pack surfaces only when a chain upscale press fires. Pinned at main HEAD 0d0df43 (2026-11-25; upstream ships no release tags). Deep imports its nodes/ modules: the pack's __init__.py must stay at the repo root.",
     "pip": [],
     "_source": "engines/comfyui-cordis:packages/engines/comfyui-cordis/models/video/h3-timeline/nodes.yaml"
   },

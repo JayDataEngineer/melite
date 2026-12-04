@@ -1933,6 +1933,14 @@ const CENSUS_DOCS = {
     length: 124, output_name: "chase",
     calls: [SHOT(), SHOT({ text: LAWFUL_TEXT_CARRIED, start_frame: 56, end_frame: 124 })],
   },
+  // THE DISK HAND-OFF (2026-12-03, the chain persistence): the film
+  // doc with the chain save gated ON — the census gate row proves the
+  // SaveLatent mounts, and that the SAME film with the gate off
+  // composes none (the frozen-golden pole).
+  chain: {
+    length: 124, persist_latent: true,
+    calls: [SHOT(), SHOT({ text: LAWFUL_TEXT_CARRIED, start_frame: 56, end_frame: 124 })],
+  },
   // ARM 22b — the call-level guide alias.
   alias: { length: 56, calls: [SHOT({ image_name: "data/input/alias.png" })] },
   // ARM 47 — the any-frame pins lane.
@@ -2007,6 +2015,10 @@ const CENSUS_ROWS: readonly CensusRow[] = [
     classes: ["FrameInterpolate", "SeedVR2VideoUpscaler", "ImageSharpenKJ"],
   },
   { kind: "gate", param: "sharpen_enabled", on: "second", off: "no_sharpen", classes: ["ImageSharpenKJ"] },
+  // the disk hand-off: the chain save is a MOUNT — on the gated film,
+  // off on the same film ungated (the class is the whole witness; the
+  // inputs the mount carries are chain-persist.spec.ts's arms).
+  { kind: "gate", param: "persist_latent", on: "chain", off: "film", classes: ["MiniMaxH3MotionContextSaveLatent"] },
   { kind: "at", param: "sharpen_method", doc: "second", cls: "ImageSharpenKJ", input: "method", value: "adaptive_usm" },
   { kind: "at", param: "sharpen_radius", doc: "second", cls: "ImageSharpenKJ", input: "method.radius", value: 2.5 },
   { kind: "at", param: "sharpen_strength", doc: "second", cls: "ImageSharpenKJ", input: "method.strength", value: 0.55 },

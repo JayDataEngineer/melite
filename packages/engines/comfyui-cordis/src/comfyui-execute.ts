@@ -1214,8 +1214,9 @@ export async function resolveH3ChainSelections(
     if (blank !== undefined) {
       throw new ComfyError(
         `H3 chain selection: run '${runName}' scene ${String(blank["scene"] ?? "?")} carries no saved checkpoint revision — ` +
-          "the chain store lists the run but not its scene latents. The upscale arm resumes a run that used route=chain (each scene checkpoints); " +
-          "a single-pass film leaves none, so name a chain run or press a film with the chain route first",
+          "the chain store lists the run but not its scene latents. This arm resumes a run whose masked-edit chain saved " +
+          "per-scene checkpoints (the edit door's chain run); a plain film render leaves none, because the film spine " +
+          "carries motion in-graph and checkpoints nothing — name a run that saved edit-chain scenes",
       );
     }
     const sceneNumbers = rows.map((s): number => Number(s["scene"])).sort((a, b): number => a - b);

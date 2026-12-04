@@ -815,6 +815,23 @@ function renderH3Film(
     const declaredRefCount = wireList(p.ref_images).length + wireList(p.ref_videos).length + wireList(p.ref_audios).length
     const hasRefs = declaredRefCount + wireList(rb.images).length + wireList(rb.videos).length + wireList(rb.audios).length > 0
     const chainLike = i > 0 && overlap > 0
+    // THE CHAIN'S CONTIGUITY LAW (2026-12-03, the D1 audit's U4 — a
+    // BLOCKER found by riding the pack's own reader): the Motion
+    // Context chain upscaler joins every clip to the one before it. It
+    // reads each clip's recorded pin from clip 2 on and REFUSES THE
+    // WHOLE CHAIN when one records 0 — "clip N records no pin: it was
+    // made without context, so it does not continue clip N-1"
+    // (upscale_plan.py:426-434, chain_pin). A 'cut' is exactly that:
+    // window k starts from nothing, so it has no head to hold and no
+    // overlap for the joined movie to drop. Refuse at compose (zero
+    // GPU) rather than mint a chain folder the upscale door rejects
+    // outright — the refusal costs one press, the silent chain costs
+    // the whole upscale after the film's GPU minutes.
+    if (p.persist_latent === true && i > 0 && overlap === 0) {
+      throw new Error(
+        `h3-timeline window ${k}: persist_latent is on but its seam is a cut — the Motion Context chain joins every window to the one before it and refuses a clip that records no carried pin. Render the parts as separate films (split at the cut), or turn persist_latent off.`,
+      )
+    }
     let sf = num(call.start_frame)
     let ef = num(call.end_frame)
     // THE ADMITTED ROW (brief M-T3/L4, 2026-11-20): the whole-doc
@@ -2239,6 +2256,11 @@ function renderH3Window(
     // Every film window k>=2 chains, t4r included. THE WALL: a
     // stamped window with no Continuation node is a broken seam —
     // card-gap pins it ("the stamped seam wall").
+    // carriedHead: the length of this window's carried opening (0 for
+    // an opener or a cut) — the chain persistence below records it as
+    // the clip's pin_frames (Chain Upscale holds the previous clip's
+    // finished upscale over exactly these frames).
+    let carriedHead = 0
     if (isChain || isT4r) {
       const prev = p.__prev as WindowHandles | undefined
       /* v8 ignore next 1 -- the film loop stamps __iteration on every window k≥2 before the render (the seam block mounts only when it did) */
@@ -2246,6 +2268,7 @@ function renderH3Window(
       /* v8 ignore next 1 -- the film loop stamps __overlap on every window k≥2 before the render (the seam block mounts only when it did) */
       const overlap = (p.__overlap as number) ?? 0
       if (prev !== undefined && overlap > 0) {
+        carriedHead = overlap
         // THE KEYFRAME CARRY (the third carry mode): the continuation
         // below chains the latent AND the prior window's decoded
         // FINAL FRAME is pinned as this window's first-frame guide —
@@ -2627,6 +2650,31 @@ function renderH3Window(
     delivered = { images: postImage, audio: vadec }
   }
 
+  // THE DISK HAND-OFF (2026-12-03, persist_latent — gated OFF by
+  // default; the un-gated film composes byte-identically): one
+  // Motion Context chain clip per window under `<runId>/chain/`, the
+  // latent the film SHOWS (latOut — the decode's own input, post
+  // refine / in-run upscale), keyed by the 1-based window k. The
+  // recorded facts Chain Upscale reads back per clip: pin_frames =
+  // this window's carried head (the frames it holds from clip k-1's
+  // finished upscale), prompt = the window's own text (the upscale's
+  // per-clip refine re-conditions on it).
+  //
+  // THE SOCKET LAW (nodes.py:1414-1429, verified on the v0.8.0
+  // source): pin_frames/prompt/geiru_drop are declared
+  // `forceInput: True` — "Inputs only, never widgets" — so they ride
+  // PRIMITIVE NODES, never literals. That is also the wire the
+  // upstream example graphs ride (`v0.8 fl2va.json`).
+  if (p.persist_latent === true) {
+    g.node('MiniMaxH3MotionContextSaveLatent', {
+      latent: latOut,
+      filename_prefix: `${runId}/chain/clip`,
+      clip_index: k,
+      pin_frames: g.node('PrimitiveInt', { value: carriedHead }).out(0),
+      prompt: g.node('PrimitiveString', { value: prompt }).out(0),
+    })
+  }
+
   // (every family path delivers — both arms save the window's clip;
   // no null arm: the family dispatch is exhaustive over FAMILIES.
   // The old MotionContextSaveLatent persistence died with the seam —
@@ -2828,6 +2876,13 @@ export const film: ComfyActionSpec<Record<string, unknown>, H3Facts> = {
     // checkpoint (single-member vocabulary, the sr_model precedent).
     { name: "upscale_route", type: "enum", options: ["off", "latent_2x"] },
     { name: "upscale_model", type: "enum", options: ["minimax_h3_latent_upscaler_3d_bf16.safetensors"] },
+    // THE DISK HAND-OFF (2026-12-03, the chain persistence): the
+    // gated chain-save switch — served by the carrier schema (General
+    // tab), read by the compose (one MiniMaxH3MotionContextSaveLatent
+    // per window), so the family door ADVERTISES it: a served row the
+    // door omits is exactly the undeclaredServed class this wall
+    // names. Boolean, no bounds; absent = off.
+    { name: "persist_latent", type: "boolean" },
     // THE RE-SHOOT SURFACE (feature 024): the commission rides the
     // card's RESHOOT_MOD bag now (the fourth-mod-bag unification,
     // §8) — the door's flat rows died with the schema group; the

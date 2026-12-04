@@ -8163,6 +8163,7 @@ window.__ModuleLoader__.load({
 				sla_dense_steps: typeof raw?.sla_dense_steps === "string" && /^\s*[0-9]+(-[0-9]+)?(\s*,\s*[0-9]+(-[0-9]+)?)*\s*$/.test(raw.sla_dense_steps) ? raw.sla_dense_steps.trim() : void 0,
 				sla_disable_fp16_accum: raw?.sla_disable_fp16_accum === true,
 				sharpen_enabled: raw?.sharpen_enabled === true,
+				persist_latent: raw?.persist_latent === true,
 				sharpen_method: raw?.sharpen_method === "rcas" || raw?.sharpen_method === "adaptive_usm" || raw?.sharpen_method === "high_pass" || raw?.sharpen_method === "deconvolution" ? raw.sharpen_method : void 0,
 				sharpen_strength: optNum("sharpen_strength"),
 				sharpen_radius: optNum("sharpen_radius"),
@@ -8329,6 +8330,7 @@ window.__ModuleLoader__.load({
 			"refine_strength",
 			"refine_steps",
 			"refine_denoise",
+			"persist_latent",
 			"upscale_route",
 			"upscale_model",
 			"refmod_mode",
@@ -8377,6 +8379,7 @@ window.__ModuleLoader__.load({
 				if (a.upscale_model != null && a.upscale_model !== "") out.upscale_model = a.upscale_model;
 			}
 			if (a.sla_enabled === false) out.sla_enabled = false;
+			if (a.persist_latent === true) out.persist_latent = true;
 			if (a.refmod_mode != null) out.refmod_mode = a.refmod_mode;
 			if (a.refmod_pool != null) out.refmod_pool = a.refmod_pool;
 			if (a.refmod_identity != null) out.refmod_identity = a.refmod_identity;
