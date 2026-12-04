@@ -942,11 +942,52 @@ describe('G10 — the dsh host peer train', () => {
       'a covered seed answers empty').toEqual([])
     expect(gates.servedStackGaps(set, ['@melite/card-base', '@melite/media-preview']),
       'a seed row with no tarball names the seat (the media-preview face)').toEqual(['@melite/media-preview'])
+
+    // THE HOST IS NOT A SEAT (publish run 47446560153, 2026-12-04): the
+    // seed names @deepseek-ai/dsh-base and @deepseek-ai/dsh-web-app — the
+    // HOST PLATFORM's own bundles, shipped with the installed dsh CLI and
+    // pinned by the rehearsal to its DSH_VERSION. Melite never mints them,
+    // so demanding a tarball made this law unsatisfiable from the day it
+    // landed: no publish ran green 11-22 → 12-04 (the import crash hid
+    // it). A row is covered by a tarball OR a host pin. Both sides judged.
+    const HOST = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
+    const seedWithHost = ['@melite/harness-tools', ...HOST]
+    expect(gates.servedStackGaps(['@melite/harness-tools'], seedWithHost, HOST),
+      'a host-pinned row is covered — the host ships it, never a Melite tarball').toEqual([])
+    expect(gates.servedStackGaps(['@melite/harness-tools'], seedWithHost),
+      'with NO host list the host rows are named (the third argument is what excuses them)').toEqual(HOST)
+    expect(gates.servedStackGaps(['@melite/harness-tools'], ['@melite/harness-tools', '@melite/media-preview', ...HOST], HOST),
+      'a MELITE seat with no tarball is still named beside excused host rows').toEqual(['@melite/media-preview'])
+
     const rehearsal = readFileSync(join(ROOT, 'tools', 'release-rehearsal.mjs'), 'utf8')
     expect(rehearsal, 'the refusal must ride the imported coverage function').toContain("from './served-stack.mjs'")
-    expect(rehearsal, 'the gate must be the CALL over the verified set + the seed rows — an unused import guards nothing')
-      .toMatch(/const stackGaps = servedStackGaps\(Object\.keys\(inners\), SEED_BUNDLES\)/)
+    expect(rehearsal, 'the gate must be the CALL over the verified set + the seed rows + the host list — an unused import guards nothing')
+      .toMatch(/const stackGaps = servedStackGaps\(Object\.keys\(inners\), SEED_BUNDLES, HOST_BUNDLES\)/)
     expect(rehearsal, 'the refusal must die() before the container work, not warn after the dump').toMatch(/stackGaps\.length > 0[\s\S]{0,120}die\(/)
+    // ONE TRUTH: the list that excuses a row is the list that pins it.
+    // Two hand-kept copies drift — the disease this fix cures.
+    expect(rehearsal, 'HOST_BUNDLES is declared before the coverage call reads it')
+      .toMatch(/const HOST_BUNDLES = \[[^\]]*\][\s\S]*const stackGaps = servedStackGaps\(/)
+    const hostDecl = rehearsal.match(/const HOST_BUNDLES = \[([\s\S]*?)\]/)
+    expect(hostDecl, 'HOST_BUNDLES is declared as a literal array').not.toBeNull()
+    const declared = [...hostDecl![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]!)
+    expect(declared.sort(), 'the declared host list is exactly the two host bundles the seed names')
+      .toEqual([...HOST].sort())
+    for (const name of declared) {
+      expect(name, 'a host row is never a Melite package — the list excuses host names ONLY').toMatch(/^@deepseek-ai\//)
+    }
+    expect(rehearsal, 'the host pin loop reads HOST_BUNDLES — the pin and the coverage check share one list')
+      .toMatch(/for \(const b of HOST_BUNDLES\) dependencies\[b\] = DSH_VERSION/)
+    expect(rehearsal, 'no second hand-kept pin of a host bundle survives beside the loop')
+      .not.toMatch(/dependencies\['@deepseek-ai\/dsh-(base|web-app)'\]\s*=/)
+    // the seed really names both host rows — otherwise this arm judges a shape the seed no longer has
+    const seed = JSON.parse(readFileSync(join(ROOT, 'packages/web/melite-card-view/e2e/profile-seed/package.json'), 'utf8')) as
+      { dsh: { profile: { bundles: string[] } } }
+    for (const name of HOST) {
+      expect(seed.dsh.profile.bundles, `the real seed names ${name} (the law's subject)`).toContain(name)
+      expect(seed.dsh.profile.bundles.filter((b) => b.startsWith('@deepseek-ai/')),
+        'every @deepseek-ai seed row is a known host bundle — a new one must join HOST_BUNDLES consciously').toEqual(declared.filter((b) => seed.dsh.profile.bundles.includes(b)))
+    }
   })
 
   it('the cold-consumer rehearsal imports NOTHING an install must provide (the rc.2 rehearsal burn, 2026-12-04)', () => {

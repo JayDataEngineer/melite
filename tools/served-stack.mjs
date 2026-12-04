@@ -18,10 +18,21 @@
  *  dragged the whole mint toolchain in and the rehearsal died with
  *  ERR_MODULE_NOT_FOUND before the npm door. tools/release-artifacts.mjs
  *  re-exports this function — the gates' public surface is unchanged.
+ *
+ *  THE HOST IS NOT A SEAT (publish run 47446560153, 2026-12-04): the
+ *  seed names TWO rows Melite never mints — @deepseek-ai/dsh-base and
+ *  @deepseek-ai/dsh-web-app, the host platform's own bundles. They
+ *  ship with the installed dsh CLI, and the rehearsal pins them to its
+ *  DSH_VERSION itself. Demanding a Melite tarball for them made this
+ *  law unsatisfiable the day it landed (no publish ran green from
+ *  11-22 to 12-04 — the import crash hid it). A row is covered when the
+ *  dist carries it OR the host provides it; hostBundles is the
+ *  rehearsal's own pin list, never a second hand-kept roster.
  * @param {string[]} setNames package names present in the dist set
  * @param {string[]} seedBundles bundle rows the served stack seeds
- * @returns {string[]} seed rows with no tarball behind them
+ * @param {string[]} [hostBundles] rows the installed host provides
+ * @returns {string[]} seed rows with neither a tarball nor a host pin
  */
-export function servedStackGaps (setNames, seedBundles) {
-  return seedBundles.filter((b) => !setNames.includes(b))
+export function servedStackGaps (setNames, seedBundles, hostBundles = []) {
+  return seedBundles.filter((b) => !setNames.includes(b) && !hostBundles.includes(b))
 }

@@ -55,6 +55,20 @@ const SKEW_PINNED = [
   'dsh-storage-domain',
   'dsh-subprocess-local',
 ]
+// THE HOST IS NOT A SEAT (2026-12-04): the seed names the host
+// platform's own bundles; they ship with the installed dsh CLI, never
+// in a Melite dist. The rehearsal pins them to DSH_VERSION (below), and
+// the served-stack coverage call reads THIS list — one truth for the
+// pin and the coverage check. The postfixed form is the dependency key.
+// dsh-base: the base bundle every profile loads. dsh-web-app: the
+// webServer provider every real web profile carries — without it
+// `dsh web` activates nothing to serve and the melite web plugins sit
+// pending forever. Both pin to the CLI's own version so an unversioned
+// row never resolves the registry's stale tag (the peer-skew wall).
+const HOST_BUNDLES = [
+  '@deepseek-ai/dsh-base',
+  '@deepseek-ai/dsh-web-app',
+]
 
 const WEB_PORT = '3217'
 const STRIP_EXT = /\.(js|mjs|cjs|css|d\.ts)$/
@@ -144,8 +158,9 @@ if (!rootPkg) die('manifest has no @melite/harness-tools row')
 // the seed names but this dist lacks cannot resolve, dsh skips it with
 // a warning, and the dump check reds only after a full boot. Refuse
 // here: the gap means the dist predates the seat joining the stack —
-// mint fresh. The media-preview class, caught at the door.
-const stackGaps = servedStackGaps(Object.keys(inners), SEED_BUNDLES)
+// mint fresh. The media-preview class, caught at the door. The host's
+// own bundles ride HOST_BUNDLES (the pin below), never a Melite tarball.
+const stackGaps = servedStackGaps(Object.keys(inners), SEED_BUNDLES, HOST_BUNDLES)
 if (stackGaps.length > 0) {
   die(`the dist set predates the served stack — no tarball for: ${stackGaps.join(', ')}; mint fresh`)
 }
@@ -251,11 +266,7 @@ const dependencies = Object.fromEntries(
 // and the peer-skew wall disables the member — storage-domain took
 // storageDomain down, api-gateway took the web app's connection down,
 // and the boot died with entries pending on services that never came
-dependencies['@deepseek-ai/dsh-base'] = DSH_VERSION
-// the web app plugin is the webServer provider every real web profile
-// carries — without it `dsh web` activates nothing to serve and the
-// melite web plugins sit pending forever
-dependencies['@deepseek-ai/dsh-web-app'] = DSH_VERSION
+for (const b of HOST_BUNDLES) dependencies[b] = DSH_VERSION
 for (const m of SKEW_PINNED) dependencies['@deepseek-ai/' + m] = DSH_VERSION
 const seed = {
   name: `dsh-profile-${PROFILE}`,
