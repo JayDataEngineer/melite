@@ -81,11 +81,16 @@ describe("THE TWO-ROOT LAW — the upload door's folder is the run's folder", ()
     expect(Object.keys(out.uploaded)).toEqual([join(REPO, NAME)]);
     const staged = Object.values(out.uploaded);
     expect(staged, "one staged name").toHaveLength(1);
+    // EngineJson is a recursive union: narrow one level at a time, each refusal names its finding
     const node: EngineJson | undefined = out.graph.n;
-    if (node === undefined || node === null || typeof node !== "object" || Array.isArray(node)) {
+    if (node === undefined || node === null || Array.isArray(node) || typeof node !== "object") {
       throw new Error("node n is not an object in the staged graph");
     }
-    expect(node.inputs.image, "the node carries the engine-staged name").toBe(staged[0]);
+    const inputs: EngineJson | undefined = node.inputs;
+    if (inputs === undefined || inputs === null || Array.isArray(inputs) || typeof inputs !== "object") {
+      throw new Error("node n carries no inputs object in the staged graph");
+    }
+    expect(inputs.image, "the node carries the engine-staged name").toBe(staged[0]);
   });
 
   it("the process cwd keeps serving estate-relative names when the repo root is not configured there", async () => {
