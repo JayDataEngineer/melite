@@ -59,7 +59,7 @@ const gates = req('../../../../tools/release-artifacts.mjs') as {
   stripPackedTarballs: (files: string[]) => void
   publishableTarballs: (files: string[]) => string[]
   overlayNameOffender: (packageName: string, overlay: string, packed: Map<string, Set<string>>) => string | null
-  servedStackGaps: (setNames: string[], seedBundles: string[]) => string[]
+  servedStackGaps: (setNames: string[], seedBundles: string[], hostBundles?: string[]) => string[]
   versionCoherenceOffender: (innerFiles: Map<string, { inner: { name: string, version: string } }>, tag: string) => string | null
   publintOffender: (tarName: string, f: string) => Promise<void>
   DSH_PEER_TRAIN: string
