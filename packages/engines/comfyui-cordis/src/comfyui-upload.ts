@@ -13,6 +13,7 @@ import type { Client } from "@stable-canvas/comfyui-client";
 // loader cannot link the index's extensionless sibling exports;
 // rootsManifest.ts itself imports nothing).
 import { rootsManifest, searchedVoice } from "@melite/contracts/rootsManifest";
+import { resolveRepoRoot } from "./comfyui-config.ts";
 import { ComfyError } from "./comfyui-types.ts";
 import type { EngineJson } from "./comfyui-types.ts";
 
@@ -584,7 +585,17 @@ export async function uploadReferenced(
         return seen[hit] as string;
       }
     }
-    const cand: string = isAbsolute(p) ? p : join(process.cwd(), p);
+    let cand: string = isAbsolute(p) ? p : join(process.cwd(), p);
+    // THE TWO-ROOT ARM (2026-12-04, the prod-web burn): the upload door
+    // saves an upload under `<resolveRepoRoot()>/data/input/` and hands
+    // the bench that estate-relative name — so the name is ALSO sought
+    // under the configured repo root, the door's own rule. A lane that
+    // sets MELITE_REPO_ROOT while standing its process elsewhere saved
+    // every upload in one folder and looked for it in another.
+    if (!isAbsolute(p) && !isFile(cand)) {
+      const rooted: string = join(resolveRepoRoot(), p);
+      if (isFile(rooted)) cand = rooted;
+    }
     if (!isFile(cand)) {
       // THE ENGINE-BIRTH POINTER ARM (2026-10-28 — the
       // preview-after-harvest burn): nine graphs died on nodes
