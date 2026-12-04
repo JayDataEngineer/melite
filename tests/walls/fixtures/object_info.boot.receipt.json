@@ -1,12 +1,12 @@
 {
- "derived_at": "2026-11-22T21:46:14.193Z",
+ "derived_at": "2026-12-04T18:30:35.761Z",
  "tool": "scripts/regen-node-vocab.mjs --boot",
  "source": {
   "path": "data/tmp/object_info_prod.json",
-  "sha256": "5de9832eeab708d45d15f0fa260fc5103c55803fc0e1f7dc4b2686cb2ed3f2fd",
-  "mtime_ms": 1795383973091.6921,
-  "class_count": 1889,
-  "origin": "live"
+  "sha256": "4150062ef02c7a6d6c9a933d8c2d2371c60822bdf841d0ddd846fe41877a1aac",
+  "mtime_ms": 1796400135125.2458,
+  "class_count": 2591,
+  "origin": "capture"
  },
  "bootstrap_seed": {
   "path": "tests/walls/fixtures/object_info.boot.bootstrap.json",
@@ -25,8 +25,15 @@
   "added": [],
   "pruned": [],
   "updated": [
-   "CrossViewWarp",
-   "MiniMaxH3RefModsLoader"
+   "CLIPLoader",
+   "CheckpointLoaderSimple",
+   "LTX_lora_loader",
+   "LoraLoader",
+   "LoraLoaderModelOnly",
+   "MiniMaxH3RefModsLoader",
+   "UNETLoader",
+   "UpscaleModelLoader",
+   "VAELoader"
   ],
   "reordered_keys": 0
  }

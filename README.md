@@ -68,7 +68,7 @@ verbatim.
 Seat Melite into a DSH profile — the official DSH way, one command:
 
 ```sh
-dsh plugin --profile melite add "github:JayDataEngineer/melite#v0.3.0-rc.1"
+dsh plugin --profile melite add "github:JayDataEngineer/melite#v0.3.0-rc.2"
 ```
 
 Installs are pinned to the release tag — they never move on their own.
@@ -84,7 +84,7 @@ not an install door. The ledger of tags cut without mints is
 1. Seat — the official DSH way, one command:
 
 ```sh
-dsh plugin --profile melite add "github:JayDataEngineer/melite#v0.3.0-rc.1"
+dsh plugin --profile melite add "github:JayDataEngineer/melite#v0.3.0-rc.2"
 ```
 
 2. Boot:
