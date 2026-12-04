@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
@@ -943,10 +943,45 @@ describe('G10 — the dsh host peer train', () => {
     expect(gates.servedStackGaps(set, ['@melite/card-base', '@melite/media-preview']),
       'a seed row with no tarball names the seat (the media-preview face)').toEqual(['@melite/media-preview'])
     const rehearsal = readFileSync(join(ROOT, 'tools', 'release-rehearsal.mjs'), 'utf8')
-    expect(rehearsal, 'the refusal must ride the imported coverage function').toContain("from './release-artifacts.mjs'")
+    expect(rehearsal, 'the refusal must ride the imported coverage function').toContain("from './served-stack.mjs'")
     expect(rehearsal, 'the gate must be the CALL over the verified set + the seed rows — an unused import guards nothing')
       .toMatch(/const stackGaps = servedStackGaps\(Object\.keys\(inners\), SEED_BUNDLES\)/)
     expect(rehearsal, 'the refusal must die() before the container work, not warn after the dump').toMatch(/stackGaps\.length > 0[\s\S]{0,120}die\(/)
+  })
+
+  it('the cold-consumer rehearsal imports NOTHING an install must provide (the rc.2 rehearsal burn, 2026-12-04)', () => {
+    // THE BURN (publish run 47375210346): the rehearsal job checks
+    // the repo out into a fresh container and installs nothing. On
+    // 2026-11-22 (23c62e553) the rehearsal began importing ONE pure
+    // function from tools/release-artifacts.mjs, which loads the
+    // tarball scanner and its dev-only dictionaries. Six green
+    // publish runs predated that import, no publish ran in between,
+    // and the next one died with ERR_MODULE_NOT_FOUND: leo-profanity
+    // before the npm door. THE LAW: every STATIC import reachable
+    // from tools/release-rehearsal.mjs is a node: builtin or a local
+    // file — the closure is walked, not a frozen roster.
+    const TOOLS = join(ROOT, 'tools')
+    const seen = new Set<string>()
+    const bare: string[] = []
+    const walk = (file: string): void => {
+      if (seen.has(file)) return
+      seen.add(file)
+      const text = readFileSync(file, 'utf8')
+      const clause = /^\s*(?:import|export)\s(?!(?:const|let|var|function|class|default|async)\b)[\s\S]*?\sfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gmu
+      for (const m of text.matchAll(clause)) {
+        const spec = m[1] ?? m[2] ?? ''
+        if (spec.startsWith('.') || spec.startsWith('/')) {
+          const next = join(dirname(file), spec)
+          if (existsSync(next)) walk(next)
+          continue
+        }
+        bare.push(`${relative(TOOLS, file)} -> ${spec}`)
+      }
+    }
+    walk(join(TOOLS, 'release-rehearsal.mjs'))
+    expect(seen.size, 'the walk reached the rehearsal and its local imports').toBeGreaterThan(1)
+    expect(bare.filter((row) => !/^\S+ -> node:/.test(row)),
+      'a bare specifier the fresh container cannot resolve').toEqual([])
   })
 
   it('the consumer-proof toolchains ride the train floor (the v0.3.0-alpha rehearsal burn, 2026-11-19)', () => {

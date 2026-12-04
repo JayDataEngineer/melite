@@ -30,7 +30,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 const SCRATCH = '/var/tmp/melite-scratch'
 import { join, resolve } from 'node:path'
 import { stripLeakageComments } from './strip-artifact-comments.mjs'
-import { servedStackGaps } from './release-artifacts.mjs'
+import { servedStackGaps } from './served-stack.mjs'
 
 const CONTAINER = 'melite-rehearsal'
 const IMAGE = 'node:22-bookworm'
