@@ -55,19 +55,26 @@ function remotesOf(cloneDir) {
  *  @param workspace the engine workspace root.
  *  @returns the matching directory name, or "" when none is. */
 export function installedDirFor(url, workspace) {
+    return installedDirsFor(url, workspace)[0] ?? "";
+}
+/** Every custom_nodes dir in one workspace whose git remote IS this
+ *  url. A tree can carry MORE THAN ONE clone of a pack — Manager's
+ *  renamed dir beside a hand-named one (2026-12-04: the live tree held
+ *  comfyui-h3-motion-context at v0.5.1 beside ComfyUI-H3-Motion-Context)
+ *  — and each clone carries its own HEAD.
+ *  @param url the declared git remote.
+ *  @param workspace the engine workspace root.
+ *  @returns the matching dir names, sorted. */
+export function installedDirsFor(url, workspace) {
     const want = normRemote(url);
     let kids = [];
     try {
         kids = readdirSync(join(workspace, "custom_nodes")).sort();
     }
     catch {
-        return "";
+        return [];
     }
-    for (const k of kids) {
-        if (remotesOf(join(workspace, "custom_nodes", k)).includes(want))
-            return k;
-    }
-    return "";
+    return kids.filter((k) => remotesOf(join(workspace, "custom_nodes", k)).includes(want));
 }
 /** True if some custom_nodes clone's git remote IS this url (the
  *  Manager renames install dirs; matching the remote is exact).
@@ -113,6 +120,40 @@ export function landedIn(url, roots) {
     }
     return null;
 }
+/** Every verify root whose custom_nodes carries a clone with this
+ *  remote: on the two-tree estate a row can sit in BOTH trees, and
+ *  each clone carries its own HEAD.
+ *  @param url the declared git remote.
+ *  @param roots the verify roots, IaC first (see verifyRoots).
+ *  @returns every seat, in root order. */
+export function landedSeatsIn(url, roots) {
+    const seats = [];
+    for (const root of roots) {
+        for (const dir of installedDirsFor(url, root))
+            seats.push({ root, dir });
+    }
+    return seats;
+}
+/** The seats whose landed HEAD disagrees with the declared pin — the
+ *  clones the converge arm removes and re-queues. THE PIN IS THE TRUTH
+ *  IN EVERY TREE (2026-12-04): the IaC runtime sat at the pin while the
+ *  LIVE engine's tree carried v0.5.1 against a v0.8.0 pin; the
+ *  first-seat lookup (landedIn) saw only the clean tree and skipped
+ *  the row, and the engine-tree-sync wall held the red alone.
+ *  @param name the row name, for the verdict text.
+ *  @param url the declared git remote.
+ *  @param ref the declared pin ("" for registry rows — never drifted).
+ *  @param roots the verify roots.
+ *  @returns each drifted seat with its verdict, in root order. */
+export function driftedSeats(name, url, ref, roots) {
+    const out = [];
+    for (const seat of landedSeatsIn(url, roots)) {
+        const verdict = seatVerdict(url, ref, seat, [seat.root]);
+        if (verdict !== "")
+            out.push({ seat, verdict });
+    }
+    return out;
+}
 /** The installed clone's HEAD commit, for ref-pin verification.
  *  @param workspace the engine workspace root.
  *  @param dir the custom_nodes dir name Manager installed.
@@ -139,7 +180,7 @@ export function installedHead(workspace, dir) {
  *  2026-10-17 the read spans EVERY verify root (the two-tree
  *  estate: the clone sits in whichever tree Manager's engine runs
  *  from) and the verdict names the tree it read.
- *  @param name the row name, for the verdict text.
+ *  @param name the row name (the caller's log line carries it).
  *  @param url the declared git remote.
  *  @param ref the declared pin ("" for registry rows).
  *  @param roots the verify roots, IaC first (see verifyRoots).
@@ -148,12 +189,32 @@ export function landedVerdict(name, url, ref, roots) {
     if (ref === undefined || ref === "")
         return "";
     const seat = landedIn(url, roots);
-    const head = seat === null ? "" : installedHead(seat.root, seat.dir);
-    if (head === "" || seat === null) {
-        return "reports no landed commit in any verify tree — the declared " +
-            "ref " + ref + " cannot be verified (no custom_nodes clone in " +
-            roots.join(", ") + " carries remote " + url + ")";
-    }
+    if (seat === null)
+        return unverifiable(url, ref, roots);
+    return seatVerdict(url, ref, seat, roots);
+}
+/** The refusal for a pin no clone can report.
+ *  @param url the declared git remote.
+ *  @param ref the declared pin.
+ *  @param roots the verify roots that were searched.
+ *  @returns the verdict text. */
+function unverifiable(url, ref, roots) {
+    return "reports no landed commit in any verify tree — the declared " +
+        "ref " + ref + " cannot be verified (no custom_nodes clone in " +
+        roots.join(", ") + " carries remote " + url + ")";
+}
+/** The landed-HEAD verdict for ONE clone — the specific dir is read,
+ *  never the row's first dir in its tree (two clones of one pack can
+ *  sit side by side, each at its own commit).
+ *  @param url the declared git remote.
+ *  @param ref the declared pin.
+ *  @param seat the clone's root and dir.
+ *  @param roots the verify roots, for the refusal text.
+ *  @returns "" when the clone sits at the pin. */
+function seatVerdict(url, ref, seat, roots) {
+    const head = installedHead(seat.root, seat.dir);
+    if (head === "")
+        return unverifiable(url, ref, roots);
     if (!head.startsWith(ref) && !ref.startsWith(head)) {
         return "landed at " + head.slice(0, 10) + " in " + seat.root +
             " but the declaration pins " + ref.slice(0, 10) +
@@ -315,42 +376,63 @@ export async function stepExtensions() {
             counts.failed += 1;
             continue;
         }
-        const seat = landedIn(url, roots);
-        if (seat !== null) {
+        const seats = landedSeatsIn(url, roots);
+        if (seats.length > 0) {
             // AN ALREADY-PRESENT ROW IS STILL A DECLARED ROW: the law is
-            // that every pinned row's LANDED HEAD is verified, not only the
-            // ones this run installed.
-            const drift = landedVerdict(name, url, ref, [seat.root]);
-            if (drift !== "") {
-                // THE PIN IS THE TRUTH, SO THE ESTATE CONVERGES (the IaC
-                // law, operator 2026-10-15): a drifted head is re-queued
-                // through Manager's git-url door at the declared ref — the
-                // run ends either at the pin or red, never at a silent
-                // acceptance of the drift.
-                warn("  [" + name + "] " + drift + " — converging to the declared ref");
-                if (DRY) {
-                    planned += 1;
-                    continue;
-                }
-                // the shared-dep guard owns this push too: a converged row
-                // still hands Manager the venv (the same pip leg runs)
-                const convergeDir = url.split("/").pop() ?? "";
-                const convergeDeltas = rowSharedDepDeltas(join(repo(), "vendor", "comfyui_extensions"), convergeDir);
-                if (convergeDeltas.length > 0) {
-                    warn("  [" + name + "] BLOCKED — the pack's pip leg would move a pinned shared dep under the live engine:");
-                    for (const delta of convergeDeltas) {
-                        warn("    " + delta);
-                    }
-                    counts.blocked += 1;
-                    continue;
-                }
-                rmSync(join(seat.root, "custom_nodes", seat.dir), { recursive: true, force: true });
-                pending.push({ name, url, ref });
+            // that every pinned row's LANDED HEAD is verified IN EVERY
+            // TREE, not only the first tree that holds a clone.
+            const drifts = driftedSeats(name, url, ref, roots);
+            if (drifts.length === 0) {
+                counts.skipped += 1;
+                info("  [" + name + "] already in custom_nodes at the declared ref (" +
+                    seats.map((s) => s.root).join(", ") + ") — skipping");
                 continue;
             }
-            counts.skipped += 1;
-            info("  [" + name + "] already in custom_nodes at the declared ref" +
-                " (" + seat.root + ") — skipping");
+            // THE PIN IS THE TRUTH, SO THE ESTATE CONVERGES (the IaC
+            // law, operator 2026-10-15): a drifted head is re-queued
+            // through Manager's git-url door at the declared ref — the
+            // run ends either at the pin or red, never at a silent
+            // acceptance of the drift.
+            for (const d of drifts) {
+                warn("  [" + name + "] " + d.verdict + " — converging to the declared ref");
+            }
+            if (DRY) {
+                planned += 1;
+                continue;
+            }
+            // the shared-dep guard owns this push too: a converged row
+            // still hands Manager the venv (the same pip leg runs)
+            const convergeDir = url.split("/").pop() ?? "";
+            const convergeDeltas = rowSharedDepDeltas(join(repo(), "vendor", "comfyui_extensions"), convergeDir);
+            if (convergeDeltas.length > 0) {
+                warn("  [" + name + "] BLOCKED — the pack's pip leg would move a pinned shared dep under the live engine:");
+                for (const delta of convergeDeltas) {
+                    warn("    " + delta);
+                }
+                counts.blocked += 1;
+                continue;
+            }
+            // A tree that keeps a seat at the pin (a duplicate clone) needs
+            // no install — Manager's door would only answer "Already
+            // exists"; a tree that lost its only seat is re-queued.
+            const needingInstall = new Set();
+            for (const d of drifts) {
+                rmSync(join(d.seat.root, "custom_nodes", d.seat.dir), { recursive: true, force: true });
+                needingInstall.add(d.seat.root);
+            }
+            for (const s of seats) {
+                if (!drifts.some((d) => d.seat.root === s.root && d.seat.dir === s.dir)) {
+                    needingInstall.delete(s.root);
+                }
+            }
+            if (needingInstall.size === 0) {
+                counts.skipped += 1;
+                info("  [" + name + "] converged — a seat at the declared ref remains (" +
+                    seats.filter((s) => !drifts.some((d) => d.seat.root === s.root && d.seat.dir === s.dir))
+                        .map((s) => join(s.root, "custom_nodes", s.dir)).join(", ") + ")");
+                continue;
+            }
+            pending.push({ name, url, ref });
             continue;
         }
         if (DRY) {

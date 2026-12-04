@@ -44,7 +44,10 @@ import {
   ensureManagerPinnedConfig,
   installedDirFor,
   installedHead,
+  driftedSeats,
+  installedDirsFor,
   landedIn,
+  landedSeatsIn,
   landedVerdict,
   urlInstalled,
   verifyRoots,
@@ -345,6 +348,55 @@ describe("the two-tree verify (landedIn + verifyRoots)", () => {
     assert.match(verdict, /no custom_nodes clone in/);
     assert.match(verdict, new RegExp(
       (iac + ", " + live).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  });
+
+  it("THE PIN IN EVERY TREE: a row cloned in BOTH trees is judged per seat — the drifted seat is named, the clean one never is (2026-12-04)", () => {
+    // THE BURN: the IaC runtime sat at the pin while the LIVE engine's
+    // tree carried v0.5.1 against the v0.8.0 pin. landedIn returned the
+    // first (clean) seat and the step skipped the row — the
+    // engine-tree-sync wall held the red alone. The cure judges every
+    // seat: the drift is seen wherever the clone sits.
+    const iacB = mkTree("both-iac", true);
+    const liveB = mkTree("both-live", true);
+    const cloneB = join(liveB, "custom_nodes", "melite-kimodo-nodes");
+    const pin = execSync("git rev-parse HEAD",
+      { cwd: join(iacB, "custom_nodes", "melite-kimodo-nodes"), encoding: "utf8", env: gitEnv }).trim();
+    execSync("git commit -q --allow-empty -m drifted", { cwd: cloneB, encoding: "utf8", env: gitEnv });
+    assert.deepEqual(landedSeatsIn(url, [iacB, liveB]).map((s) => s.root), [iacB, liveB],
+      "a row can sit in both trees — every seat is seen")
+    const drifts = driftedSeats("melite-kimodo-nodes", url, pin, [iacB, liveB]);
+    assert.equal(drifts.length, 1, "exactly the drifted seat converges")
+    assert.equal(drifts[0]?.seat.root, liveB, "the drifted seat is the live tree's clone")
+    assert.match(drifts[0]?.verdict ?? "", /landed at .* but the declaration pins/)
+    assert.deepEqual(landedIn(url, [iacB, liveB]), { root: iacB, dir: "melite-kimodo-nodes" },
+      "the first-seat lookup alone saw only the clean tree — the shape that skipped the row")
+    assert.deepEqual(driftedSeats("melite-kimodo-nodes", url, pin, [iacB]), [],
+      "a clean seat is never converged")
+    assert.deepEqual(driftedSeats("melite-kimodo-nodes", url, "", [iacB, liveB]), [],
+      "a registry row (no pin) is never drifted")
+  });
+
+  it("TWO CLONES IN ONE TREE: every dir with the remote is a seat — the stale Manager-named duplicate is seen beside the hand-named clone (2026-12-04)", () => {
+    // THE BURN: the live tree held comfyui-h3-motion-context at v0.5.1
+    // beside ComfyUI-H3-Motion-Context at the pin; the single-dir lookup
+    // returned one and the engine-tree-sync wall held the other's red.
+    const root = mkTree("dup", true);
+    const pinDir = join(root, "custom_nodes", "melite-kimodo-nodes");
+    const stale = join(root, "custom_nodes", "Melite-Kimodo-Nodes-renamed");
+    mkdirSync(stale, { recursive: true });
+    execSync("git init -q . && git config user.email t@t && git config user.name t && " +
+      "git commit -q --allow-empty -m stale",
+      { cwd: stale, encoding: "utf8", env: gitEnv });
+    execSync("git remote add origin " + url, { cwd: stale, encoding: "utf8", env: gitEnv });
+    const pin = execSync("git rev-parse HEAD", { cwd: pinDir, encoding: "utf8", env: gitEnv }).trim();
+    assert.deepEqual(installedDirsFor(url, root),
+      ["Melite-Kimodo-Nodes-renamed", "melite-kimodo-nodes"], "both dirs carry the remote");
+    assert.deepEqual(landedSeatsIn(url, [root]).map((s) => s.dir),
+      ["Melite-Kimodo-Nodes-renamed", "melite-kimodo-nodes"], "both are seats of one root");
+    const drifts = driftedSeats("melite-kimodo-nodes", url, pin, [root]);
+    assert.equal(drifts.length, 1);
+    assert.equal(drifts[0]?.seat.dir, "Melite-Kimodo-Nodes-renamed", "only the stale duplicate converges");
+    assert.equal(drifts[0]?.seat.root, root);
   });
 
   it("verifyRoots: no live root declared → the IaC runtime alone", () => {

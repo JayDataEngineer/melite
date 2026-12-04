@@ -8,6 +8,15 @@ import type { EndpointConfig } from "./provision-config.js";
  *  @param workspace the engine workspace root.
  *  @returns the matching directory name, or "" when none is. */
 export declare function installedDirFor(url: string, workspace: string): string;
+/** Every custom_nodes dir in one workspace whose git remote IS this
+ *  url. A tree can carry MORE THAN ONE clone of a pack — Manager's
+ *  renamed dir beside a hand-named one (2026-12-04: the live tree held
+ *  comfyui-h3-motion-context at v0.5.1 beside ComfyUI-H3-Motion-Context)
+ *  — and each clone carries its own HEAD.
+ *  @param url the declared git remote.
+ *  @param workspace the engine workspace root.
+ *  @returns the matching dir names, sorted. */
+export declare function installedDirsFor(url: string, workspace: string): string[];
 /** True if some custom_nodes clone's git remote IS this url (the
  *  Manager renames install dirs; matching the remote is exact).
  *  @param url the declared git remote.
@@ -36,6 +45,34 @@ export declare function landedIn(url: string, roots: readonly string[]): {
     root: string;
     dir: string;
 } | null;
+/** Every verify root whose custom_nodes carries a clone with this
+ *  remote: on the two-tree estate a row can sit in BOTH trees, and
+ *  each clone carries its own HEAD.
+ *  @param url the declared git remote.
+ *  @param roots the verify roots, IaC first (see verifyRoots).
+ *  @returns every seat, in root order. */
+export declare function landedSeatsIn(url: string, roots: readonly string[]): Array<{
+    root: string;
+    dir: string;
+}>;
+/** The seats whose landed HEAD disagrees with the declared pin — the
+ *  clones the converge arm removes and re-queues. THE PIN IS THE TRUTH
+ *  IN EVERY TREE (2026-12-04): the IaC runtime sat at the pin while the
+ *  LIVE engine's tree carried v0.5.1 against a v0.8.0 pin; the
+ *  first-seat lookup (landedIn) saw only the clean tree and skipped
+ *  the row, and the engine-tree-sync wall held the red alone.
+ *  @param name the row name, for the verdict text.
+ *  @param url the declared git remote.
+ *  @param ref the declared pin ("" for registry rows — never drifted).
+ *  @param roots the verify roots.
+ *  @returns each drifted seat with its verdict, in root order. */
+export declare function driftedSeats(name: string, url: string, ref: string, roots: readonly string[]): Array<{
+    seat: {
+        root: string;
+        dir: string;
+    };
+    verdict: string;
+}>;
 /** The installed clone's HEAD commit, for ref-pin verification.
  *  @param workspace the engine workspace root.
  *  @param dir the custom_nodes dir name Manager installed.
@@ -54,7 +91,7 @@ export declare function installedHead(workspace: string, dir: string): string;
  *  2026-10-17 the read spans EVERY verify root (the two-tree
  *  estate: the clone sits in whichever tree Manager's engine runs
  *  from) and the verdict names the tree it read.
- *  @param name the row name, for the verdict text.
+ *  @param name the row name (the caller's log line carries it).
  *  @param url the declared git remote.
  *  @param ref the declared pin ("" for registry rows).
  *  @param roots the verify roots, IaC first (see verifyRoots).
