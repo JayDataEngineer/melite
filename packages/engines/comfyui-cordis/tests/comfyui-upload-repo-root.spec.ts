@@ -21,6 +21,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { uploadReferenced } from "../src/comfyui-upload.ts";
+import type { EngineJson } from "../src/comfyui-types.ts";
 import type { Client } from "@stable-canvas/comfyui-client";
 
 const DIR = join(tmpdir(), "melite-two-roots-" + process.pid);
@@ -80,7 +81,11 @@ describe("THE TWO-ROOT LAW — the upload door's folder is the run's folder", ()
     expect(Object.keys(out.uploaded)).toEqual([join(REPO, NAME)]);
     const staged = Object.values(out.uploaded);
     expect(staged, "one staged name").toHaveLength(1);
-    expect(out.graph.n?.inputs.image, "the node carries the engine-staged name").toBe(staged[0]);
+    const node: EngineJson | undefined = out.graph.n;
+    if (node === undefined || node === null || typeof node !== "object" || Array.isArray(node)) {
+      throw new Error("node n is not an object in the staged graph");
+    }
+    expect(node.inputs.image, "the node carries the engine-staged name").toBe(staged[0]);
   });
 
   it("the process cwd keeps serving estate-relative names when the repo root is not configured there", async () => {
