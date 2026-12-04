@@ -1789,6 +1789,24 @@ describe('binary lora door', () => {
     )
   })
 
+  test('ONE families value that is not a family id refuses 400 at the parser guard, before the body is read', async () => {
+    // The shelf law's one guard: a value with spaces or symbols is no
+    // subfolder name, and the refusal comes before the bytes are held.
+    withDir()
+    const h = boot({})
+    const { status, body } = await call(h.routes, '/v1/uploads/lora', {
+      method: 'POST',
+      url: '/v1/uploads/lora?filename=' + encodeURIComponent(TAG + 'bad-family.safetensors') + '&families=' + encodeURIComponent('Not A Family!'),
+      raw: LORA_BYTES.toString('latin1'),
+      headers: {
+        'content-type': 'application/octet-stream',
+        'content-length': String(LORA_BYTES.byteLength),
+      },
+    })
+    assert.equal(status, 400)
+    assert.match(JSON.stringify(body), /families must be comma-separated family ids/)
+  })
+
   test('THE OPERATOR STRENGTH QUERY (the mods-plane button, 2026-11-15): ?strength= seats the row default and echoes it — absent stays the door 1', async () => {
     const dir = withDir()
     const h = boot({})

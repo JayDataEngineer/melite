@@ -1188,11 +1188,12 @@ function buildDoors(c: CtxView, config: Config): DoorRoute[] {
           }
           // THE SHELF LAW (lora_fetch's own, the pixel-anim cure):
           // exactly one family lands under <loras>/<family>/ so the
-          // tray (presence = row) serves it; zero or many land flat
+          // tray (presence = row) serves it; zero or many land flat.
+          // Every family id already passed the parser guard above —
+          // the same regex on the same tokens; a second test here
+          // could never fire (the 2026-12-04 coverage red was that
+          // dead branch).
           const family = families.length === 1 ? families[0] : ''
-          if (family !== '' && !/^[a-z0-9][a-z0-9-]*$/i.test(family)) {
-            return fail(400, 'families must be family ids (the loras subfolder name): ' + family)
-          }
           const dir = family !== '' ? root + '/' + family : root
           const bytes = await readBody(req)
           const landed = installUserLoraBuffer(filename, bytes, dir)
