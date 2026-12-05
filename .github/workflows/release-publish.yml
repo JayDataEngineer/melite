@@ -268,14 +268,29 @@ jobs:
           if [ "$last" = "1" ]; then
             echo "last publish exit was 1 (permanent) — refusing to re-arm"; exit 1
           fi
+          # THE WALK PUBLISHES FROM THE RELEASE AFTER ITS FIRST MINT
+          # (rc.2, 2026-12-05 — publish run 47461151821). A mint-mode
+          # walk used to re-arm in mint mode, so a five-per-walk set
+          # re-minted and re-clobbered all 86 release assets on EVERY
+          # walk. The seventh walk's upload met one transient GitHub
+          # 502: --clobber had already deleted five assets when their
+          # re-uploads died, the Mint failed, and the chain stopped —
+          # this re-arm sits downstream of a dead Mint — leaving the
+          # release page at 81 of 86. The assets exist once the first
+          # walk has minted them; every later walk fetches that frozen
+          # set (the release-assets lane: fifteen green walks on the
+          # 0.3.0-alpha publish, 2026-11-19). Zero upload mutations per
+          # walk, and every npm tarball is the release page's own bytes.
+          next_dist="${{ inputs.dist }}"
+          if [ "$next_dist" = "mint" ]; then next_dist="release-assets"; fi
           # The ${{ inputs.attempts }} substitution must sit INSIDE the
           # arithmetic — $(({{ ... }})) leaves the literal braces for
           # bash, whose operand error silently killed every re-arm.
           gh workflow run release-publish.yml --ref "$GITHUB_REF_NAME" \
-            -f tag="${{ inputs.tag }}" -f dist="${{ inputs.dist }}" \
+            -f tag="${{ inputs.tag }}" -f dist="$next_dist" \
             -f attempts=$((${{ inputs.attempts }} - 1)) \
             -f limit="${{ inputs.limit }}"
-          echo "re-armed: $((${{ inputs.attempts }} - 1)) walks left"
+          echo "re-armed: $((${{ inputs.attempts }} - 1)) walks left ($next_dist)"
 
       - name: The walk's end-state alarm (out of attempts, set incomplete)
         # The pacing handoffs render green now (operator 2026-11-19),

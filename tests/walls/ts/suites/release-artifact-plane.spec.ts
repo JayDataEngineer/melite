@@ -13,9 +13,10 @@ import { describe, it, expect } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { delimiter, dirname, join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
+import { parse as parseYaml } from 'yaml'
 
 // ---- portable spawn seats (class B R3, 2026-10-31) ----
 // The live-smoke used to seat pnpm at the hardcoded
@@ -1059,4 +1060,105 @@ describe('G10 — the dsh host peer train', () => {
       ).toBeGreaterThanOrEqual(0)
     }
   })
+
+  // THE WALK PUBLISHES FROM THE RELEASE AFTER ITS FIRST MINT (rc.2,
+  // publish run 47461151821, 2026-12-05). A mint-mode walk re-armed in
+  // mint mode, so the five-per-walk chain re-minted and re-clobbered all
+  // 86 release assets on EVERY walk; the seventh met one transient
+  // GitHub 502 mid-clobber (five assets deleted, their re-uploads dead),
+  // the Mint failed, and the chain stopped — the re-arm sits downstream
+  // of a dead Mint — with the release page at 81 of 86. The successor
+  // now dispatches into the release-assets lane (fifteen green walks on
+  // the 0.3.0-alpha publish, 2026-11-19). This arm RUNS the step: the
+  // runner's ${{ }} substitution is performed here, a recording gh sits
+  // on PATH, and the dispatched argv is the evidence. The re-arm's
+  // standing laws (complete → no successor; permanent → stop for a
+  // human; no exit → nothing to re-arm) had no executed judge before —
+  // they run here too.
+  it.skipIf(process.platform === 'win32')(
+    'the publish walk publishes FROM THE RELEASE after its first mint — the re-arm step, RUN (rc.2 run 47461151821, 2026-12-05)',
+    () => {
+      type Step = { name?: string; 'if'?: string; run?: string }
+      type Job = { 'if'?: string; steps?: Step[] }
+      const doc = parseYaml(readFileSync(join(ROOT, '.github', 'workflows', 'release-publish.yml'), 'utf8')) as Record<string, unknown>
+      const jobs = doc.jobs as Record<string, Job>
+      const step = jobs.publish?.steps?.find((s) => s.name?.startsWith('Re-arm the walk'))
+      expect(step, 'the publish job carries the Re-arm step').toBeDefined()
+      expect(step?.['if'], 'the re-arm stands down once the walk budget is spent').toContain('inputs.attempts > 1')
+      const script = step?.run
+      expect(script, 'the Re-arm step is a run: block this harness can execute').toBeTypeOf('string')
+
+      const INPUTS = { tag: 'v9.9.9-wall', attempts: 30, limit: 5 } as const
+      const walk = (dist: string, publishExit: string | null) => {
+        const dir = mkdtempSync(join(tmpdir(), 'melite-re-arm-'))
+        try {
+          const scenario: Record<string, string | number> = { ...INPUTS, dist }
+          const substituted = script!.replace(/\$\{\{\s*inputs\.(\w+)\s*\}\}/g, (_whole, key: string) => {
+            const value = scenario[key]
+            expect(value, `the Re-arm step reads inputs.${key} — the harness must carry it`).toBeDefined()
+            return String(value)
+          })
+          writeFileSync(join(dir, 'step.sh'), substituted)
+          const bin = join(dir, 'bin')
+          mkdirSync(bin)
+          // a recording gh: one line per invocation, its argv — no network, no dispatch
+          writeFileSync(join(bin, 'gh'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$REARM_LOG"\n', { mode: 0o755 })
+          if (publishExit !== null) writeFileSync(join(dir, '.publish-exit'), publishExit)
+          const r = spawnSync('bash', [join(dir, 'step.sh')], {
+            cwd: dir,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
+              GITHUB_REF_NAME: 'main',
+              REARM_LOG: join(dir, 'gh.log'),
+            },
+          })
+          const log = join(dir, 'gh.log')
+          const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter((l) => l !== '') : []
+          return { code: r.status, calls, out: `${r.stdout}${r.stderr}` }
+        } finally {
+          rmSync(dir, { recursive: true, force: true })
+        }
+      }
+
+      // THE LAW
+      const afterMint = walk('mint', '4')
+      expect(afterMint.code, afterMint.out).toBe(0)
+      expect(afterMint.calls, 'a batch boundary (exit 4) re-arms exactly one successor').toHaveLength(1)
+      const successor = afterMint.calls[0] ?? ''
+      expect(successor, "a mint walk's successor publishes FROM THE RELEASE — never a re-mint").toContain('-f dist=release-assets')
+      expect(successor, 'the successor keeps the tag').toContain(`-f tag=${INPUTS.tag}`)
+      expect(successor, 'the budget is spent by one').toContain('-f attempts=29')
+      expect(successor, 'the batch size rides along').toContain(`-f limit=${INPUTS.limit}`)
+      expect(successor, 'the successor is dispatched on the ref the walk ran on').toContain('--ref main')
+      expect(afterMint.out, 'the log names the lane the successor runs in').toContain('(release-assets)')
+      const fromRelease = walk('release-assets', '3')
+      expect(fromRelease.code, fromRelease.out).toBe(0)
+      expect(fromRelease.calls, 'a window-blocked release-assets walk re-arms exactly one successor').toHaveLength(1)
+      expect(fromRelease.calls[0], 'a release-assets walk stays one').toContain('-f dist=release-assets')
+
+      // THE STANDING RE-ARM LAWS, RUN
+      const complete = walk('mint', '0')
+      expect(complete.code, complete.out).toBe(0)
+      expect(complete.calls, 'exit 0 — the set is complete; no successor').toHaveLength(0)
+      const permanent = walk('mint', '1')
+      expect(permanent.code, 'exit 1 — a permanent publish failure stops the chain for a human').toBe(1)
+      expect(permanent.calls, 'no successor is dispatched behind a permanent failure').toHaveLength(0)
+      const silent = walk('mint', null)
+      expect(silent.code, silent.out).toBe(0)
+      expect(silent.calls, 'no exit recorded — nothing to re-arm').toHaveLength(0)
+
+      // THE DISPATCH IS ONE THE WORKFLOW ACCEPTS, INTO A LANE THAT EXISTS
+      const on = (doc.on ?? doc.true ?? doc.True) as {
+        workflow_dispatch: { inputs: Record<string, { type?: string; options?: string[]; default?: string }> }
+      }
+      const dist = on.workflow_dispatch.inputs.dist
+      expect(dist?.type, 'dist is a choice input — an unknown lane is refused at dispatch').toBe('choice')
+      expect(dist?.options, 'both lanes are declared').toEqual(['mint', 'release-assets'])
+      expect(jobs.fetch?.['if'], 'the fetch lane is the release-assets lane').toBe("inputs.dist == 'release-assets'")
+      expect(jobs.pack?.['if'], 'the mint lane is the mint lane').toBe("inputs.dist == 'mint'")
+      expect(jobs.rehearse?.['if'], 'a skipped mint does not skip the sequence (needs propagates skips)').toMatch(/needs\.pack\.result == 'skipped'/)
+    },
+  )
 })
