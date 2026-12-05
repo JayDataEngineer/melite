@@ -1104,7 +1104,9 @@ describe('G10 — the dsh host peer train', () => {
           // a recording gh: one line per invocation, its argv — no network, no dispatch
           writeFileSync(join(bin, 'gh'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$REARM_LOG"\n', { mode: 0o755 })
           if (publishExit !== null) writeFileSync(join(dir, '.publish-exit'), publishExit)
-          const r = spawnSync('bash', [join(dir, 'step.sh')], {
+          // census-allow: the subject IS a bash artifact — a workflow step that runs on ubuntu-24.04 only;
+          // argv-form (no -c, no shell string), and the arm is win32-skipped above
+          const r = spawnSync('bash', [join(dir, 'step.sh')], { // census-allow
             cwd: dir,
             encoding: 'utf8',
             env: {
