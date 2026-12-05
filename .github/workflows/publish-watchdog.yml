@@ -1,19 +1,26 @@
 # Never-die watchdog for the release publish sequence. The publish
-# workflow self-re-arms on publish-lane throttle failures (the exit-4
-# handoff ladder), but five separate strandings showed what that design
-# misses: a `cancelled` conclusion re-arms nothing, a fast-fail in the
-# mint or fetch jobs bypasses the ladder entirely, and with no operator
-# watching a dead line stays dead. This workflow is the external
-# heartbeat that owns the terminal condition: as long as the census of
-# published versions is incomplete, exactly one publish walk must be
-# alive. It listens to publish completions for the fast path and runs
-# on a 15-minute schedule as the ground truth — GITHUB_TOKEN-dispatched
-# runs do not re-fire workflow_run events (GitHub's recursion guard),
-# so the schedule is what makes this never-die, not the listener.
+# workflow re-arms itself at every batch boundary, but a dead walk
+# dispatches nothing: a Mint fast-fail (rc.2, run 47461151821 — one
+# transient GitHub 502 mid-clobber left the release at 81 of 86 assets),
+# a cancelled run, a run that never starts. This workflow is the external
+# heartbeat: as long as the newest release's set is holed or its npm
+# census is incomplete, exactly one publish walk must be alive. It runs
+# every 15 minutes; the listener is a fast path only
+# (GITHUB_TOKEN-dispatched runs do not re-fire workflow_run events).
 #
-# Sequence-scoped: RELEASE_TAG/RELEASE_VERSION name the sequence this
-# watchdog serves. When a future release sequence starts, retire or
-# re-point this file in the same change that moves the version.
+# NOTHING here is per-sequence and NOTHING here switches it off. The
+# judge is tools/publish-watchdog.mjs: it derives the sequence from the
+# release's own release-manifest.json, arms a MINT when the release set
+# is holed, a release-assets walk when the set is whole and the census
+# is incomplete, and exits 2 — red, arming nothing — when it cannot
+# decide. The first watchdog (2026-10-30) read a RELEASE_TAG env pair
+# and tools/release-set.json and disabled itself at census complete; the
+# next three sequences were walked with it pointed at v0.2.2-alpha and
+# switched off.
+#
+# The one disable left is GitHub's (scheduled workflows stop after 60
+# days without repository activity). The publish workflow's Mint wakes
+# this workflow at the start of every sequence (`gh workflow enable`).
 
 name: Publish watchdog
 
@@ -22,10 +29,6 @@ on:
     workflows: ["Release publish (melite)"]
     types: [completed]
   schedule:
-    # Every 15 minutes. Scheduled workflows auto-disable after 60 days
-    # of repository inactivity; the census reaching the release set's
-    # own count retires this watchdog (disables its workflow) before
-    # that matters.
     - cron: '*/15 * * * *'
   workflow_dispatch: {}
 
@@ -37,89 +40,26 @@ concurrency:
   group: publish-watchdog
   cancel-in-progress: false
 
-env:
-  RELEASE_TAG: v0.2.2-alpha
-  RELEASE_VERSION: 0.2.2-alpha
-
 jobs:
   watchdog:
     name: Census, then one alive walk
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 1
           persist-credentials: false
 
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
 
-      - name: A publish walk is alive — stand down
-        id: alive
+      - name: The judge reads the release and arms at most one walk
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          count=$(gh run list \
-            --workflow "Release publish (melite)" \
-            --status in_progress --limit 5 --json databaseId --jq 'length')
-          queued=$(gh run list \
-            --workflow "Release publish (melite)" \
-            --status queued --limit 5 --json databaseId --jq 'length')
-          total=$((count + queued))
-          echo "alive=$total" >> "$GITHUB_OUTPUT"
-          if [ "$total" -gt 0 ]; then
-            echo "a publish walk is alive or queued; nothing to do"
-          fi
-
-      - name: Census — how much of the sequence is live on npm
-        if: steps.alive.outputs.alive == '0'
-        id: census
-        run: |
-          # The release set is tools/release-set.json — the authoritative
-          # inner names of the sequence's release tarballs (the same law
-          # release-artifacts.mjs checks and make-offline-install.mjs
-          # consumes), frozen for this sequence. Probes are keyless
-          # registry reads.
-          node -e '
-            const { readFileSync } = require("node:fs");
-            const { execFileSync } = require("node:child_process");
-            const set = JSON.parse(readFileSync("tools/release-set.json", "utf8"));
-            if (set.tag !== process.env.RELEASE_TAG || set.version !== process.env.RELEASE_VERSION) {
-              console.error(`release-set.json names ${set.tag} — watchdog targets ${process.env.RELEASE_TAG}`);
-              process.exit(1);
-            }
-            let live = 0; const missing = [];
-            for (const name of set.names) {
-              try {
-                execFileSync("npm", ["view", `${name}@${process.env.RELEASE_VERSION}`, "version"],
-                  { stdio: "ignore" });
-                live += 1;
-              } catch { missing.push(name); }
-            }
-            console.log(`live=${live}/${set.count} missing=[${missing.join(" ")}]`);
-            const fs = require("node:fs");
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `live=${live}\n`);
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `count=${set.count}\n`);
-          '
-
-      - name: Sequence complete — retire the watchdog
-        if: steps.alive.outputs.alive == '0' && steps.census.outputs.live == steps.census.outputs.count
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "census ${{ steps.census.outputs.live }}/${{ steps.census.outputs.count }} — the release sequence is fully published; retiring this watchdog"
-          gh workflow disable publish-watchdog.yml --repo "$GITHUB_REPOSITORY"
-
-      - name: Arm one walk
-        if: steps.census.outcome == 'success' && steps.census.outputs.live != steps.census.outputs.count
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run release-publish.yml \
+          node tools/publish-watchdog.mjs \
+            --repo "$GITHUB_REPOSITORY" \
             --ref "$GITHUB_REF_NAME" \
-            -f tag="$RELEASE_TAG" \
-            -f dist=release-assets \
-            -f attempts=30 \
-            -f limit=5
-          echo "watchdog armed one publish walk (release-assets path)"
+            --publish-workflow release-publish.yml \
+            --json

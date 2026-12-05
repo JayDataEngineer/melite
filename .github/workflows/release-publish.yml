@@ -62,6 +62,13 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
+      # The mint is the start of a publish sequence: it wakes the never-
+      # die watchdog (publish-watchdog.yml). The only disable left is
+      # GitHub's — scheduled workflows stop after 60 days without
+      # repository activity — and a sequence that begins after a quiet
+      # stretch must not walk unwatched. Scoped to this job: the publish
+      # job (the npm token) carries no actions scope.
+      actions: write
     steps:
       # Complete history: the release scripts read tags.
       - uses: actions/checkout@v6
@@ -101,6 +108,12 @@ jobs:
           path: dist/npm/*
           if-no-files-found: error
           retention-days: 7
+
+      - name: The sequence exists — wake the watchdog
+        # Idempotent: enabling an active workflow changes nothing.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable publish-watchdog.yml --repo "$GITHUB_REPOSITORY"
 
   fetch:
     name: Fetch the release assets (the gated mint)
